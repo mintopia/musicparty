@@ -104,6 +104,8 @@ This server runs the **front door** surface: three tools reach every jCodeMunch 
 
 ## Repo rules
 
+ - Codebase mapping subagents: jcodemunch MCP and Sonnet / Terra.
+ - When work is complete, before merging or finishing, run /no-comments or $no-comments
  - UI follows the design system in `DESIGN.md` (tokens, components, named rules); keep it current with `/impeccable document` when the visual system changes.
 
 ### Local Deployment for Development
