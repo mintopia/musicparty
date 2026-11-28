@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Party;
 use App\Models\PartyModSetting;
+use App\Models\PlayedSong;
 use App\Models\UpcomingSong;
 use App\Mods\ModExtensions;
 use App\Mods\Whamageddon\Whamageddon;
@@ -135,4 +137,24 @@ it('returns no decoration for a request without whamageddon data', function () {
     $request = WhamageddonFixtures::upcoming($party);
 
     expect(app(ModExtensions::class)->decorationFor($party, $request->song, $request))->toBeNull();
+});
+
+it('decorates the now-playing payload while the decorated request plays and leaves normal tracks alone', function () {
+    $party = WhamageddonFixtures::party(['enabled' => true]);
+    new Whamageddon($party)->enable();
+    $upcoming = $party->upcoming()->sole();
+    $normal = UpcomingSong::factory()->for($party)->create();
+
+    Party::whereKey($party->id)->update(['song_id' => $upcoming->song_id]);
+    PlayedSong::factory()->for($party)->create(['song_id' => $upcoming->song_id, 'upcoming_song_id' => $upcoming->id, 'played_at' => now()]);
+    $playing = $party->fresh()->getState()->now;
+
+    expect($playing['decoration'])->toBe(['displayName' => 'Whamageddon', 'class' => 'whamageddon'])
+        ->and($playing['css_classes'])->toBe('whamageddon')
+        ->and($playing['fallback_name'])->toBe('Whamageddon');
+
+    Party::whereKey($party->id)->update(['song_id' => $normal->song_id]);
+    PlayedSong::factory()->for($party)->create(['song_id' => $normal->song_id, 'upcoming_song_id' => $normal->id, 'played_at' => now()->addSecond()]);
+
+    expect($party->fresh()->getState()->now['decoration'])->toBeNull();
 });

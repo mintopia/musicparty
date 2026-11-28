@@ -6,6 +6,7 @@ use App\Casts\MillisecondTimestamp;
 use App\Events\Party\UpdatedEvent;
 use App\Exceptions\VoteException;
 use App\Models\Traits\ToString;
+use App\Mods\ModExtensions;
 use App\Services\Music\Data\PlaybackSource;
 use App\Services\PlaybackStatus;
 use Database\Factories\PartyFactory;
@@ -315,13 +316,35 @@ class Party extends Model
             'name' => $this->name,
             'backup_playlist_id' => $this->backup_playlist_id,
             'status' => app(PlaybackStatus::class)->forParty($this),
-            'now' => $this->song?->toApi(),
+            'now' => $this->nowPlayingApi($current),
             'current' => $current?->toApi(),
             'next' => $next?->toApi(),
             'show_qrcode' => $this->show_qrcode,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function nowPlayingApi(?PlayedSong $current): ?array
+    {
+        $song = $this->song;
+        if ($song === null) {
+            return null;
+        }
+        $data = $song->toApi();
+        if ($current === null || $current->song_id !== $song->id || $current->upcoming_song_id === null) {
+            return $data;
+        }
+
+        $decoration = app(ModExtensions::class)->decorationFor($this, $song, $current->upcoming);
+        $data['fallback_name'] = $decoration->displayName ?? 'From Fallback Playlist';
+        $data['css_classes'] = $decoration->cssClass ?? '';
+        $data['decoration'] = $decoration?->toArray();
+
+        return $data;
     }
 
     public function getMember(User $user): PartyMember
