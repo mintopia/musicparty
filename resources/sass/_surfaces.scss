@@ -35,3 +35,12 @@
 :where(.table, .card-table, .pagination, .badge, time) {
     font-variant-numeric: tabular-nums;
 }
+
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible,
+.form-check-input:focus-visible {
+    outline: 2px solid var(--mp-focus-ring);
+    outline-offset: 2px;
+    box-shadow: none;
+}
