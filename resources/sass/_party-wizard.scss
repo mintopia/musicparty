@@ -71,11 +71,11 @@
 .mp-wizard .card-footer { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
 .mp-wizard h2.mp-step-title { font-size: 1.25rem; margin: 0 0 0.25rem; }
 .mp-wizard .setting-row:last-child { border-bottom: 0; }
-.mp-wizard .mp-sec { padding-inline: 0; }
 .mp-wizard .mp-sub { margin: 0.25rem 0 0; color: var(--tblr-secondary-color); white-space: normal; }
 
-.mp-sec {
+.mp-wizard .mp-sec {
     margin: 0;
+    padding-inline: 0;
     padding-block: 1rem 0.5rem;
     border-block-end: 1px solid var(--tblr-border-color);
     color: var(--tblr-secondary-color);
