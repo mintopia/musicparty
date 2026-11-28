@@ -4,16 +4,20 @@ import EmptyState from '@/components/EmptyState.vue';
 import Pagination from '@/components/Pagination.vue';
 import TrackRow from '@/components/TrackRow.vue';
 
-withDefaults(
+const props = withDefaults(
     defineProps<{
         tracks: Paginator<TrackAnnotation>;
         canDownvote?: boolean;
         emptyTitle?: string;
         albumRoute?: (id: string) => LinkTarget;
         artistRoute?: (id: string) => LinkTarget;
+        numbered?: boolean;
     }>(),
-    {canDownvote: false, emptyTitle: 'No tracks found'},
+    {canDownvote: false, emptyTitle: 'No tracks found', numbered: false},
 );
+
+const positionOf = (index: number): number =>
+    (props.tracks.current_page - 1) * (props.tracks.per_page ?? props.tracks.data.length) + index + 1;
 
 const emit = defineEmits<{
     request: [track: TrackAnnotation];
@@ -27,9 +31,10 @@ const emit = defineEmits<{
     <div v-else>
         <div class="list-group list-group-flush">
             <TrackRow
-                v-for="track in tracks.data"
+                v-for="(track, index) in tracks.data"
                 :key="`${track.provider_id}:${track.id}`"
                 :track="track"
+                :track-number="numbered ? positionOf(index) : undefined"
                 :can-downvote="canDownvote"
                 :album-route="albumRoute"
                 :artist-route="artistRoute"

@@ -16,6 +16,7 @@ const props = withDefaults(
         removable?: boolean;
         scheduledLabel?: string;
         fallbackName?: string;
+        trackNumber?: number;
         decoration?: TrackDecoration;
         albumRoute?: (id: string) => LinkTarget;
         artistRoute?: (id: string) => LinkTarget;
@@ -31,6 +32,7 @@ const props = withDefaults(
         removable: false,
         scheduledLabel: undefined,
         fallbackName: undefined,
+        trackNumber: undefined,
     },
 );
 
@@ -72,7 +74,10 @@ const castVote = (value: -1 | 0 | 1): void => emit('vote', props.track, value);
         data-test="track-row"
     >
         <div class="row align-items-center" :class="compact ? 'g-3' : 'g-2'">
-            <div class="col-auto">
+            <div v-if="trackNumber !== undefined" class="col-auto track-number" data-test="track-number">
+                {{ trackNumber }}
+            </div>
+            <div v-else class="col-auto">
                 <component
                     :is="albumRoute ? 'a' : 'span'"
                     :href="albumRoute ? href(albumRoute(track.album.id)) : undefined"
@@ -112,7 +117,12 @@ const castVote = (value: -1 | 0 | 1): void => emit('vote', props.track, value);
                         · {{ track.album.name }}</span
                     >
                 </div>
-                <div class="text-secondary" :class="{'d-none': compact}" data-test="track-album">
+                <div
+                    v-if="trackNumber === undefined"
+                    class="text-secondary"
+                    :class="{'d-none': compact}"
+                    data-test="track-album"
+                >
                     <a v-if="albumRoute" :href="href(albumRoute(track.album.id))">{{ track.album.name }}</a>
                     <template v-else>{{ track.album.name }}</template>
                 </div>
@@ -202,6 +212,13 @@ const castVote = (value: -1 | 0 | 1): void => emit('vote', props.track, value);
 </template>
 
 <style scoped>
+.track-number {
+    width: 2.5rem;
+    color: var(--tblr-secondary);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
 .track-main {
     min-width: 0;
     overflow-wrap: anywhere;

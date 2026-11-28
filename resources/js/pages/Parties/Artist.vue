@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DetailHeader from '@/components/Search/DetailHeader.vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import {partyCrumbs} from '@/lib/breadcrumbs';
 import Toast from '@/components/Toast.vue';
@@ -100,20 +101,15 @@ async function vote(track: TrackAnnotation, value: -1 | 0 | 1): Promise<void> {
                 <a :href="searchUrl" class="btn btn-primary">Back to search</a>
             </EmptyState>
             <template v-else>
-                <div class="page-header mt-0 d-flex align-items-center">
-                    <img
-                        v-if="artist.image_url"
-                        :src="artist.image_url"
-                        :alt="artist.name"
-                        class="rounded-circle me-3"
-                        width="160"
-                        height="160"
-                        data-test="artist-image"
-                    />
-                    <div>
-                        <h1 data-test="artist-name">{{ artist.name }}</h1>
-                    </div>
-                </div>
+                <DetailHeader
+                    :title="artist.name"
+                    :image-url="artist.image_url"
+                    round
+                    image-test="artist-image"
+                    title-test="artist-name"
+                >
+                    <div class="text-secondary">Artist</div>
+                </DetailHeader>
                 <h2 class="h3">Top tracks</h2>
                 <div v-if="tracks" class="card mb-4">
                     <TrackList

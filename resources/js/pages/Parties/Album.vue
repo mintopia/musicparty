@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DetailHeader from '@/components/Search/DetailHeader.vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import {partyCrumbs} from '@/lib/breadcrumbs';
 import Toast from '@/components/Toast.vue';
@@ -104,41 +105,34 @@ async function vote(track: TrackAnnotation, value: -1 | 0 | 1): Promise<void> {
                 <a :href="searchUrl" class="btn btn-primary">Back to search</a>
             </EmptyState>
             <template v-else>
-                <div class="page-header mt-0 d-flex align-items-center">
-                    <img
-                        v-if="album.image_url"
-                        :src="album.image_url"
-                        :alt="album.name"
-                        class="rounded me-3"
-                        width="160"
-                        height="160"
-                        data-test="album-art"
-                    />
-                    <div>
-                        <h1 data-test="album-name">{{ album.name }}</h1>
-                        <div class="text-secondary" data-test="album-artists">
-                            <template v-for="(artist, index) in album.artists" :key="artist.id">
-                                <template v-if="index > 0">, </template>
-                                <Link
-                                    :href="
-                                        showArtist({party: party.code, artist: artist.id}).url +
-                                        (query ? `?query=${encodeURIComponent(query)}` : '')
-                                    "
-                                    class="text-reset"
-                                    >{{ artist.name }}</Link
-                                >
-                            </template>
-                        </div>
-                        <div class="text-secondary" data-test="album-meta">
-                            <template v-if="album.release_year">{{ album.release_year }} · </template>
-                            {{ album.track_count }} {{ album.track_count === 1 ? 'track' : 'tracks' }}
-                        </div>
+                <DetailHeader
+                    :title="album.name"
+                    :image-url="album.image_url"
+                    image-test="album-art"
+                    title-test="album-name"
+                >
+                    <div class="fs-3" data-test="album-artists">
+                        <template v-for="(artist, index) in album.artists" :key="artist.id">
+                            <template v-if="index > 0">, </template>
+                            <Link
+                                :href="
+                                    showArtist({party: party.code, artist: artist.id}).url +
+                                    (query ? `?query=${encodeURIComponent(query)}` : '')
+                                "
+                                >{{ artist.name }}</Link
+                            >
+                        </template>
                     </div>
-                </div>
+                    <div class="text-secondary" data-test="album-meta">
+                        <template v-if="album.release_year">{{ album.release_year }} · </template>
+                        {{ album.track_count }} {{ album.track_count === 1 ? 'track' : 'tracks' }}
+                    </div>
+                </DetailHeader>
                 <div v-if="tracks" class="card">
                     <TrackList
                         :tracks="tracks"
                         :can-downvote="party.downvotes"
+                        numbered
                         empty-title="No tracks on this album"
                         :artist-route="
                             (id: string) =>
