@@ -22,6 +22,7 @@ use App\Services\Music\Spotify\SpotifyMusicProvider;
 use App\Services\PartyHeaderProps;
 use App\Services\Requests\TrackEligibility;
 use App\Services\Search\PartySearchSuggestions;
+use App\Services\Search\TopResultPicker;
 use App\Support\LeakyBucket;
 use App\Support\SearchRelevance;
 use Closure;
@@ -119,24 +120,19 @@ class PartySearchController extends Controller
             return $this->searchError('busy', self::SEARCH_BUSY_MESSAGE);
         }
 
-        $topArtist = $this->exactArtistMatch($query, $found->artists->items);
-        $tracks = $found->tracks->items;
-        $topTrack = null;
-        if ($topArtist === null && $tracks !== []) {
-            $topTrack = $tracks[0];
-        }
-        $tracks = array_slice($tracks, 0, self::SEARCH_OVERVIEW_TRACKS);
+        $pick = TopResultPicker::pick($query, $found->tracks->items, $found->albums->items, $found->artists->items);
 
         $annotated = array_map(
             fn ($annotation): array => new TrackAnnotationResource($annotation)->resolve(),
-            $eligibility->annotate($party, $member, $tracks),
+            $eligibility->annotate($party, $member, $found->tracks->items),
         );
-        $top = null;
-        if ($topArtist !== null) {
-            $top = ['kind' => 'artist', 'artist' => $this->artistResult($topArtist)];
-        } elseif ($topTrack !== null) {
-            $top = ['kind' => 'track', 'track' => $annotated[0]];
-        }
+        $top = match ($pick['type'] ?? null) {
+            SearchType::Track => ['kind' => 'track', 'track' => $annotated[$pick['index']]],
+            SearchType::Album => ['kind' => 'album', 'album' => $this->albumResult($found->albums->items[$pick['index']])],
+            SearchType::Artist => ['kind' => 'artist', 'artist' => $this->artistResult($found->artists->items[$pick['index']])],
+            null => null,
+        };
+        $annotated = array_slice($annotated, 0, self::SEARCH_OVERVIEW_TRACKS);
 
         $albums = array_map($this->albumResult(...), $found->albums->items);
         $artists = array_map($this->artistResult(...), $found->artists->items);
@@ -203,31 +199,6 @@ class PartySearchController extends Controller
             'capped' => $found->total > SpotifyMusicProvider::SEARCH_MAX_OFFSET,
             'items' => $paginator->toArray(),
         ];
-    }
-
-    /**
-     * @param  list<Artist>  $artists
-     */
-    protected function exactArtistMatch(string $query, array $artists): ?Artist
-    {
-        $needle = $this->normaliseName($query);
-        foreach ($artists as $artist) {
-            if ($this->normaliseName($artist->ref->name) === $needle) {
-                return $artist;
-            }
-        }
-
-        return null;
-    }
-
-    protected function normaliseName(string $name): string
-    {
-        $lower = mb_strtolower(trim($name));
-        $stripped = preg_replace('/[^\p{L}\p{N}\s]+/u', '', $lower) ?? $lower;
-        $withoutArticle = preg_replace('/^the\s+/u', '', trim($stripped)) ?? $stripped;
-        $normalised = trim(preg_replace('/\s+/u', ' ', $withoutArticle) ?? $withoutArticle);
-
-        return $normalised === '' ? $lower : $normalised;
     }
 
     /**

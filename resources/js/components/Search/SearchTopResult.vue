@@ -46,6 +46,23 @@ const votes = computed(() => track.value?.queue.score ?? 0);
                     </a>
                 </div>
             </template>
+            <template v-else-if="top.kind === 'album'">
+                <div class="top-cover">
+                    <SearchCover :src="top.album.image_url" :alt="top.album.name" icon="ti-disc" />
+                </div>
+                <div>
+                    <div class="fs-1 fw-bold lh-sm" data-test="top-name">{{ top.album.name }}</div>
+                    <div class="text-secondary mt-1">
+                        Album · {{ top.album.artists.map((artist) => artist.name).join(', ') }}
+                    </div>
+                </div>
+                <div>
+                    <a :href="href(albumRoute(top.album.id))" class="btn btn-outline-primary" data-test="top-see-album">
+                        See album
+                        <i class="icon ti ti-chevron-right ms-1"></i>
+                    </a>
+                </div>
+            </template>
             <template v-else-if="track">
                 <a :href="href(albumRoute(track.album.id))" class="top-cover" data-test="top-art">
                     <SearchCover :src="track.album.image_url" :alt="track.album.name" />

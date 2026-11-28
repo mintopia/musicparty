@@ -205,6 +205,18 @@ describe('Party search overview', () => {
         expect(wrapper.findAll('[data-test="tracks-section"] [data-test="track-row"]')).toHaveLength(4);
     });
 
+    it('shows an album as the Top result with See album and no Add', () => {
+        const wrapper = mountSearch(overview({top: {kind: 'album', album: album('al1', {name: 'Closing Time'})}}), {
+            query: 'Closing Time',
+        });
+
+        expect(wrapper.get('[data-test="top-name"]').text()).toBe('Closing Time');
+        expect(wrapper.get('[data-test="top-see-album"]').attributes('href')).toBe(
+            '/parties/ABCD/albums/al1?query=Closing%20Time',
+        );
+        expect(wrapper.find('[data-test="top-request"]').exists()).toBe(false);
+    });
+
     it('links See all to the single-type view for each section and the tiles to their pages', () => {
         const wrapper = mountSearch(overview(), {query: 'Closing Time'});
 

@@ -353,7 +353,10 @@ export interface ArtistResult {
 
 export type SearchType = 'track' | 'album' | 'artist';
 
-export type SearchTopResult = {kind: 'track'; track: TrackAnnotation} | {kind: 'artist'; artist: ArtistResult};
+export type SearchTopResult =
+    | {kind: 'track'; track: TrackAnnotation}
+    | {kind: 'artist'; artist: ArtistResult}
+    | {kind: 'album'; album: AlbumResult};
 
 export interface SearchOverviewResults {
     view: 'overview';

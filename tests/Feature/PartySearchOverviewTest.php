@@ -54,12 +54,22 @@ it('makes Spotify\'s first track the top result and repeats it in the tracks lis
         ->where('results.artists.0.id', 'x1'));
 });
 
-it('never makes an album the top result even when its name equals the query', function () {
+it('makes an album the top result only when its name equals the query and no track title does', function () {
     $this->fake->respond('search', FakeSpotify::searchResponse([FakeSpotify::track('t1')], [FakeSpotify::album('a1', 'Closing Time')]));
 
     ($this->visit)(['query' => 'closing time'], fn (Assert $loaded) => $loaded
-        ->where('results.top.kind', 'track')
-        ->where('results.top.track.id', 't1'));
+        ->where('results.top.kind', 'album')
+        ->where('results.top.album.id', 'a1'));
+});
+
+it('prefers a later track whose title matches the query over the first track', function () {
+    $this->fake->respond('search', FakeSpotify::searchResponse(
+        array_map(fn (int $n) => FakeSpotify::track("t{$n}", $n === 6 ? 'Last Christmas' : "Other {$n}"), range(1, 6)),
+    ));
+
+    ($this->visit)(['query' => 'last christmas'], fn (Assert $loaded) => $loaded
+        ->where('results.top.track.id', 't6')
+        ->has('results.tracks', 4));
 });
 
 it('makes an artist with the exact name the top result and keeps every track', function (string $query) {
