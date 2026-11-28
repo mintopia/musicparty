@@ -14,12 +14,10 @@ import Spotify from '@/pages/Users/Spotify.vue';
 const inertia = vi.hoisted(() => ({
     submitted: [] as {method: string; url: string; data: Record<string, unknown>}[],
     errors: {} as Record<string, string>,
-    site: {terms: null, privacyPolicy: null} as {terms: string | null; privacyPolicy: string | null},
 }));
 
 vi.mock('@inertiajs/vue3', () => ({
     Head: {render: () => null},
-    usePage: () => ({props: {site: inertia.site}}),
     Link: {props: ['href'], template: '<a :href="href"><slot /></a>'},
     useForm: (initial: Record<string, unknown>) => {
         const form = reactive({
@@ -119,25 +117,6 @@ describe('user pages', () => {
         expect(wrapper.findComponent(PartyInviteCard).exists()).toBe(false);
         expect(wrapper.text()).not.toContain('straight back');
         expect(wrapper.find('a.btn-discord').exists()).toBe(true);
-    });
-
-    it('links terms and privacy policy on login when set', () => {
-        inertia.site = {terms: 'https://example.test/terms', privacyPolicy: 'https://example.test/privacy'};
-        const wrapper = mount(Login, {props: {providers: []}});
-        const links = wrapper.findAll('a[target=_blank]');
-        expect(links.map((link) => link.attributes('href'))).toEqual([
-            'https://example.test/terms',
-            'https://example.test/privacy',
-        ]);
-        expect(links[0].attributes('rel')).toBe('noopener');
-        expect(wrapper.text()).toContain('Terms and Conditions \u00b7 Privacy Policy');
-        inertia.site = {terms: null, privacyPolicy: null};
-    });
-
-    it('shows no terms or privacy links on login when unset', () => {
-        const wrapper = mount(Login, {props: {providers: []}});
-        expect(wrapper.text()).not.toContain('Terms and Conditions');
-        expect(wrapper.text()).not.toContain('Privacy Policy');
     });
 
     it('submits signup with PUT and shows terms links and errors', async () => {

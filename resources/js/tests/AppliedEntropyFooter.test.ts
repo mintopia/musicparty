@@ -60,7 +60,8 @@ describe.each([
         const footer = wrapper.get('footer.ae-footer');
         expect(footer.get('.container-xl .ae-footer__credit').attributes('href')).toBe('https://appliedentropy.dev');
         expect(footer.text()).toContain('© 2026 · MIT licence');
-        expect(footer.text()).not.toMatch(/Terms|Privacy|GitHub|All rights reserved|Mintopia/);
+        expect(footer.get('.ae-footer__site-links').text()).toBe('Terms and Conditions · Privacy Policy');
+        expect(footer.text()).not.toMatch(/GitHub|All rights reserved|Mintopia/);
     });
 });
 

@@ -3,6 +3,7 @@ import {Head, Link, usePage} from '@inertiajs/vue3';
 import {computed, ref} from 'vue';
 import AppliedEntropyFooter from '@/components/AppliedEntropyFooter.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
+import SiteLegalLinks from '@/components/SiteLegalLinks.vue';
 import {useColorMode} from '@/composables/useColorMode';
 import {useSuspensionSync} from '@/composables/useSuspensionSync';
 import {flaggedCountFor, useFlaggedCountSync} from '@/composables/useFlaggedCounts';
@@ -187,6 +188,7 @@ useSuspensionSync();
             </main>
             <footer class="footer footer-transparent ae-footer d-print-none mt-auto">
                 <div class="container-xl">
+                    <SiteLegalLinks />
                     <AppliedEntropyFooter />
                 </div>
             </footer>

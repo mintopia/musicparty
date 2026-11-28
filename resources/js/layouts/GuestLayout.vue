@@ -4,6 +4,7 @@ import {computed} from 'vue';
 import defaultCover from '@/../img/cover.jpg';
 import AppliedEntropyFooter from '@/components/AppliedEntropyFooter.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
+import SiteLegalLinks from '@/components/SiteLegalLinks.vue';
 import {useColorMode} from '@/composables/useColorMode';
 import {home} from '@/routes';
 import type {SharedProps} from '@/types';
@@ -40,6 +41,7 @@ useColorMode();
                 </div>
                 <footer class="footer footer-transparent ae-footer d-print-none mt-auto">
                     <div class="container-xl">
+                        <SiteLegalLinks />
                         <AppliedEntropyFooter />
                     </div>
                 </footer>
