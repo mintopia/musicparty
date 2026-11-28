@@ -14,6 +14,7 @@ type UpdatedPayload = {
     score: number;
     user: string | null;
     user_id: number | null;
+    created_at?: string | null;
     version?: number;
 };
 
@@ -21,6 +22,14 @@ type RemovedPayload = {id: number; played?: boolean; version?: number};
 
 const UPDATED = 'UpcomingSong\\UpdatedEvent';
 const REMOVED = 'UpcomingSong\\RemovedEvent';
+
+const FRESH_SECONDS = 60;
+
+function freshAgo(createdAt: string | null | undefined): string | null {
+    const created = createdAt ? Date.parse(createdAt) : Number.NaN;
+
+    return Date.now() - created < FRESH_SECONDS * 1000 ? 'just now' : null;
+}
 
 export function useQueueSync(party: string, only: string[], tracks: () => TrackAnnotation[]): void {
     const appliedVersions = new Map<number, number>();
@@ -54,7 +63,7 @@ export function useQueueSync(party: string, only: string[], tracks: () => TrackA
                     vote: sameRequest ? track.queue.vote : null,
                     requested_by: payload.user,
                     requested_by_you: viewerId !== null && payload.user_id === viewerId,
-                    requested_ago: sameRequest ? track.queue.requested_ago : null,
+                    requested_ago: sameRequest ? track.queue.requested_ago : freshAgo(payload.created_at),
                 };
             });
     };
