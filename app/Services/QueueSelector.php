@@ -77,7 +77,13 @@ class QueueSelector
         }
 
         foreach ($selected as $request) {
-            if ($request->fresh()?->queued_at !== null) {
+            $latest = $request->fresh();
+            if ($latest === null) {
+                Log::debug("{$party}: {$request->song} was removed before it could be sent to the player");
+
+                continue;
+            }
+            if ($latest->queued_at !== null) {
                 Log::debug("{$party}: {$request->song} was already sent to the player");
 
                 continue;

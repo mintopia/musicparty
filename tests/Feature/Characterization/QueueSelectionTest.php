@@ -106,6 +106,19 @@ it('does not resend a Request that already has queued_at set', function () {
     expect(sentIds())->toBe(['WAIT']);
 });
 
+it('skips a Request that was removed after it was picked', function () {
+    $party = selectionParty();
+    $removed = waitingRequest($party, 'GONE', 9);
+    $kept = waitingRequest($party, 'KEPT', 1);
+    $selector = Mockery::mock(QueueSelector::class, [app(MusicProviderFactory::class), app(FallbackPlaylist::class)])->makePartial();
+    $selector->shouldReceive('pick')->andReturn(collect([$removed, $kept]));
+    $removed->newQuery()->whereKey($removed->id)->delete();
+
+    $selector->sendNext($party);
+
+    expect(sentIds())->toBe(['KEPT']);
+});
+
 it('also sends requests with a zero or negative score when not weighted', function () {
     $party = selectionParty();
     waitingRequest($party, 'NEG', -3);
