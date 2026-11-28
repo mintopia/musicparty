@@ -40,7 +40,7 @@ const hasAny = computed(() => props.suggestions.nowPlaying !== null || props.sug
             </div>
         </section>
         <section v-if="suggestions.artists.length" aria-labelledby="most-requested-h" data-test="suggest-artists">
-            <h2 id="most-requested-h" class="section-title mb-3">Most requested at this party</h2>
+            <h2 id="most-requested-h" class="section-title mb-3">Most requested</h2>
             <SearchTileRow round>
                 <ArtistTile
                     v-for="artist in suggestions.artists"
