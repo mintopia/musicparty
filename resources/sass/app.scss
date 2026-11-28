@@ -2,6 +2,7 @@
 @use 'tokens';
 @use 'type';
 @use 'contrast';
+@use 'surfaces';
 @use 'brands';
 @use 'footer';
 @use 'code-editor';
@@ -71,6 +72,7 @@ html #nprogress .peg {
 
 .mp-link-card .card-body {
     display: grid;
+    align-content: start;
     gap: 12px;
 }
 

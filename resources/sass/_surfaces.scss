@@ -1,0 +1,37 @@
+:root,
+[data-bs-theme] {
+    --mp-selection: color-mix(in oklab, var(--tblr-primary) 26%, transparent);
+    --mp-scrollbar-thumb: color-mix(in oklab, var(--tblr-body-color) 32%, transparent);
+    --mp-focus-ring: var(--mp-text-primary);
+}
+
+:root {
+    accent-color: var(--tblr-primary);
+}
+
+[data-bs-theme='dark'] {
+    --mp-selection: color-mix(in oklab, var(--tblr-primary) 55%, transparent);
+}
+
+::selection {
+    background: var(--mp-selection);
+    color: inherit;
+}
+
+:where(input, textarea, [contenteditable]) {
+    caret-color: var(--tblr-primary);
+}
+
+:root,
+[data-bs-theme] {
+    scrollbar-color: var(--mp-scrollbar-thumb) transparent;
+}
+
+:where(a, summary, [role='button'], [tabindex]:not([tabindex='-1'])):focus-visible {
+    outline: 2px solid var(--mp-focus-ring);
+    outline-offset: 2px;
+}
+
+:where(.table, .card-table, .pagination, .badge, time) {
+    font-variant-numeric: tabular-nums;
+}
