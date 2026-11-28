@@ -11,7 +11,7 @@ defineProps<{providers: {code: string; name: string}[]}>();
     <GuestLayout title="Music Party">
         <Head title="Music Party" />
         <div class="text-center">
-            <h2 class="h3 mb-1">Join the party</h2>
+            <h1 class="h3 mb-1">Join the party</h1>
             <p class="text-secondary">Enter the four-letter code from the TV.</p>
         </div>
         <div class="mb-4">

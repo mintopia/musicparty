@@ -25,12 +25,13 @@ useColorMode();
     <Head :title="title ?? name">
         <link v-if="site.favicon" rel="shortcut icon" :href="site.favicon" />
     </Head>
+    <a class="mp-skip" href="#main">Skip to content</a>
     <div class="d-flex flex-column min-vh-100">
         <div class="row g-0 flex-fill">
             <div
                 class="col-12 col-lg-6 col-xl-4 border-top-wide border-primary d-flex flex-column justify-content-center"
             >
-                <div class="container container-tight mt-auto px-lg-5">
+                <main id="main" class="container container-tight mt-auto px-lg-5 py-4">
                     <div class="mb-4 text-center">
                         <a id="site-brand" :href="home().url" class="navbar-brand navbar-brand-autodark">
                             <img v-if="logo" :src="logo" :alt="name" />
@@ -39,7 +40,7 @@ useColorMode();
                     </div>
                     <FlashMessages centered />
                     <slot />
-                </div>
+                </main>
                 <footer class="footer footer-transparent ae-footer d-print-none mt-auto">
                     <div class="container-xl">
                         <AppliedEntropyFooter>
