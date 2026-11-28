@@ -102,7 +102,47 @@ function placeAtPosition(item: LegacyUpcomingSong): void {
     upcoming.value.splice(Math.min(item.position - 1, upcoming.value.length), 0, item);
 }
 
+const appliedVersions = new Map<number, number>();
+let resyncSequence = 0;
 let resyncTimer: ReturnType<typeof setTimeout> | null = null;
+
+function isStale(id: number, version: number | undefined): boolean {
+    if (version === undefined) {
+        return false;
+    }
+    if (version < (appliedVersions.get(id) ?? 0)) {
+        return true;
+    }
+    appliedVersions.set(id, version);
+
+    return false;
+}
+
+function applyUpdate(payload: LegacyUpcomingSong): void {
+    if (isStale(payload.id, payload.version)) {
+        return;
+    }
+    const existing = upcoming.value.find((song) => song.id === payload.id);
+    if (
+        existing === undefined &&
+        payload.position !== undefined &&
+        !listComplete.value &&
+        payload.position > upcoming.value.length + 1
+    ) {
+        return;
+    }
+    addOrUpdateItem(payload, true);
+    if (payload.random_order && existing !== undefined) {
+        return;
+    }
+    placeAtPosition(upcoming.value.find((song) => song.id === payload.id) ?? payload);
+}
+
+function applyRemoval(payload: {id: number; version?: number}): void {
+    if (!isStale(payload.id, payload.version)) {
+        removeItem(payload.id);
+    }
+}
 
 function scheduleResync(): void {
     if (resyncTimer !== null) {
@@ -138,7 +178,6 @@ async function vote(songId: number, value: number): Promise<void> {
         const updated = response.data.data as LegacyUpcomingSong;
         addOrUpdateItem(updated);
         placeAtPosition(updated);
-        scheduleResync();
     } catch (error) {
         if (axios.isAxiosError(error) && [400, 403, 429].includes(error.response?.status ?? 0)) {
             showMessage((error.response?.data as {message: string}).message);
@@ -256,7 +295,8 @@ async function getPage({loaded, error}: LoadAction): Promise<void> {
         const items = await fetchPage(page.value);
         if (items.length > 0) {
             page.value += 1;
-            items.forEach((item) => addOrUpdateItem(item));
+            const incoming = new Set(items.map((item) => item.id));
+            upcoming.value = [...upcoming.value.filter((song) => !incoming.has(song.id)), ...items];
         }
         loaded(items.length, PAGE_SIZE);
     } catch {
@@ -265,14 +305,21 @@ async function getPage({loaded, error}: LoadAction): Promise<void> {
 }
 
 async function resync(): Promise<void> {
+    const sequence = ++resyncSequence;
+    const pageCount = Math.max(1, page.value - 1);
     try {
-        const fresh = await fetchPage(1);
+        const pages = await Promise.all(Array.from({length: pageCount}, (_, index) => fetchPage(index + 1)));
+        if (sequence !== resyncSequence) {
+            return;
+        }
         const votes = new Map(upcoming.value.map((song) => [song.id, song.vote]));
-        upcoming.value = fresh.map((song) => ({...song, vote: votes.get(song.id) ?? song.vote}));
-        listComplete.value = fresh.length < PAGE_SIZE;
-        page.value = fresh.length < PAGE_SIZE ? 1 : 2;
+        upcoming.value = pages.flat().map((song) => ({...song, vote: votes.get(song.id) ?? song.vote}));
+        listComplete.value = pages[pages.length - 1].length < PAGE_SIZE;
+        page.value = pageCount + 1;
     } catch {
-        showMessage('Could not refresh the queue.');
+        if (sequence === resyncSequence) {
+            showMessage('Could not refresh the queue.');
+        }
     }
 }
 
@@ -289,14 +336,8 @@ const echo = useEcho();
 const channel = echo.privateChannel(`party.${props.party}`) as {
     listen<T>(event: string, cb: (payload: T) => void): unknown;
 };
-channel.listen<LegacyUpcomingSong>('UpcomingSong\\UpdatedEvent', (payload) => {
-    addOrUpdateItem(payload, true);
-    sortUpcoming();
-    scheduleResync();
-});
-channel.listen<{id: number}>('UpcomingSong\\RemovedEvent', (payload) => {
-    removeItem(payload.id);
-});
+channel.listen<LegacyUpcomingSong>('UpcomingSong\\UpdatedEvent', applyUpdate);
+channel.listen<{id: number; version?: number}>('UpcomingSong\\RemovedEvent', applyRemoval);
 echo.onReconnect(() => void resync());
 
 onBeforeUnmount(() => {

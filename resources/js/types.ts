@@ -174,6 +174,7 @@ export interface LegacyUpcomingSong extends LegacyTrack {
     held?: boolean;
     random_order?: boolean;
     position?: number;
+    version?: number;
 }
 
 export interface PlaybackState {
