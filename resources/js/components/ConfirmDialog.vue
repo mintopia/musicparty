@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {useId} from 'vue';
+import {nextTick, ref, useId, watch} from 'vue';
 
 const props = withDefaults(
     defineProps<{
@@ -13,6 +13,18 @@ const props = withDefaults(
 );
 
 const titleId = useId();
+const cancelButton = ref<HTMLButtonElement | null>(null);
+
+watch(
+    () => props.modelValue,
+    async (open) => {
+        if (open) {
+            await nextTick();
+            cancelButton.value?.focus();
+        }
+    },
+    {immediate: true},
+);
 
 const emit = defineEmits<{
     confirm: [];
@@ -40,6 +52,7 @@ function cancel(): void {
             aria-modal="true"
             :aria-labelledby="titleId"
             @click.self="cancel"
+            @keydown.esc="cancel"
         >
             <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
                 <div class="modal-content">
@@ -49,7 +62,12 @@ function cancel(): void {
                         <slot />
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-link link-secondary me-auto" @click="cancel">
+                        <button
+                            ref="cancelButton"
+                            type="button"
+                            class="btn btn-link link-secondary me-auto"
+                            @click="cancel"
+                        >
                             {{ props.cancelLabel }}
                         </button>
                         <button type="button" class="btn btn-danger" @click="confirm">{{ props.confirmLabel }}</button>

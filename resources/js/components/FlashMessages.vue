@@ -43,6 +43,12 @@ function dismiss(key: string): void {
         role="alert"
     >
         {{ message.text }}
-        <a v-if="!props.centered" class="btn-close" aria-label="close" @click.prevent="dismiss(message.key)"></a>
+        <button
+            v-if="!props.centered"
+            type="button"
+            class="btn-close"
+            aria-label="Dismiss"
+            @click="dismiss(message.key)"
+        ></button>
     </div>
 </template>
