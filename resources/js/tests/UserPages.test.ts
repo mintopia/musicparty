@@ -216,4 +216,38 @@ describe('user pages', () => {
         await wrapper.find('form').trigger('submit');
         expect(inertia.submitted[0]).toMatchObject({method: 'delete', url: '/profile/accounts/7'});
     });
+
+    it('lists what unlinking Spotify changes and what is unaffected', () => {
+        const wrapper = mount(LinkedAccountDelete, {
+            props: {
+                account: {
+                    id: 7,
+                    providerName: 'Spotify',
+                    providerCode: 'spotify',
+                    name: 'Jessica Smith',
+                    usedForLogin: false,
+                },
+                otherLogins: ['Discord'],
+                parties: [
+                    {code: 'KXQB', name: 'Coyote LAN 26'},
+                    {code: 'LMNO', name: 'Lounge Mix'},
+                ],
+            },
+        });
+        expect(wrapper.find('h2').text()).toBe('Unlink Spotify from Jessica Smith?');
+        expect(wrapper.find('[data-test="unlink-parties"]').text()).toContain('Coyote LAN 26, Lounge Mix');
+        expect(wrapper.find('[data-test="unlink-unaffected"]').text()).toBe('You can still log in with Discord.');
+        expect(wrapper.find('[data-test="unlink-login"]').exists()).toBe(false);
+    });
+
+    it('warns when the account is used to log in', () => {
+        const wrapper = mount(LinkedAccountDelete, {
+            props: {
+                account: {id: 3, providerName: 'Discord', providerCode: 'discord', usedForLogin: true},
+                otherLogins: ['Steam'],
+            },
+        });
+        expect(wrapper.find('[data-test="unlink-login"]').text()).toContain('no longer be able to log in with Discord');
+        expect(wrapper.find('[data-test="unlink-unaffected"]').text()).toContain('Steam');
+    });
 });

@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\SocialCallbackRejectedException;
 use App\Models\LinkedAccount;
+use App\Models\Party;
 use App\Models\SocialProvider;
+use App\Services\Music\MusicProviderFactory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -45,12 +47,38 @@ class LinkedAccountController extends Controller
         }
 
         $linkedaccount->loadMissing('provider');
+        $code = $linkedaccount->provider?->code;
+        $isSpotify = in_array($code, ['spotify', 'spotifysearch'], true);
+
+        $otherLogins = $linkedaccount->user->accounts()
+            ->whereKeyNot($linkedaccount->id)
+            ->whereHas('provider', fn ($query) => $query->where('auth_enabled', true))
+            ->with('provider')
+            ->get()
+            ->map(fn (LinkedAccount $account): ?string => $account->provider?->name)
+            ->filter()
+            ->unique()
+            ->values();
+
+        $parties = $isSpotify
+            ? $linkedaccount->user->parties()
+                ->where('provider_id', MusicProviderFactory::DEFAULT_PROVIDER_ID)
+                ->orderBy('name')
+                ->get(['code', 'name'])
+                ->map(fn (Party $party): array => ['code' => $party->code, 'name' => $party->name])
+                ->values()
+            : collect();
 
         return Inertia::render('Users/LinkedAccountDelete', [
             'account' => [
                 'id' => $linkedaccount->id,
+                'providerCode' => $code,
                 'providerName' => $linkedaccount->provider?->name,
+                'name' => $linkedaccount->name,
+                'usedForLogin' => (bool) $linkedaccount->provider?->auth_enabled,
             ],
+            'otherLogins' => $otherLogins,
+            'parties' => $parties,
         ]);
     }
 
