@@ -1,5 +1,6 @@
 <?php
 
+use App\Events\UpcomingSong\UpdatedEvent;
 use App\Models\PartyMember;
 use App\Models\UpcomingSong;
 use App\Mods\ModExtensions;
@@ -10,6 +11,7 @@ use App\Services\Queue\QueueListing;
 use App\Services\QueueSelector;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\Sanctum;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -63,11 +65,14 @@ it('runs a bounded number of queries when picking regardless of queue size', fun
 });
 
 it('lists a page with a fixed query count regardless of queue size', function () {
+    Event::fake([UpdatedEvent::class]);
     $party = dashboardParty();
     $user = dashboardUser($party, 'user');
     foreach (range(1, 20) as $i) {
         dashboardRequest($party, ['user_id' => $user->id, 'queued_at' => null]);
     }
+    app(QueueListing::class)->page($party, 0, 20);
+    QueueListing::forget($party->id);
     $small = queryCount(fn () => app(QueueListing::class)->page($party, 0, 20));
     QueueListing::forget($party->id);
 
@@ -131,6 +136,7 @@ it('renders the party page queue in selector order without flagging a next reque
 });
 
 it('does not rescore the queue for repeat listings within the cache window and refreshes after a change', function () {
+    Event::fake([UpdatedEvent::class]);
     $party = dashboardParty();
     $first = dashboardRequest($party, ['score' => 2, 'queued_at' => null]);
     $selector = Mockery::spy(app(QueueSelector::class));

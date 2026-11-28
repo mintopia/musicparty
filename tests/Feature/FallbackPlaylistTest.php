@@ -14,7 +14,7 @@ function fallbackParty(?string $playlistId = 'BACKUP'): Party
 {
     Queue::fake();
     $party = Party::factory()->create(['backup_playlist_id' => $playlistId]);
-    Cache::flush();
+    Cache::lock('laravel_unique_job:'.RefreshFallbackPlaylist::class.':'.$party->id)->forceRelease();
     app()->forgetInstance(FakeMusicProvider::class);
 
     return $party;
@@ -87,6 +87,7 @@ it('dispatches a refresh job without fetching when the backup playlist id change
     $party = Party::factory()->create(['backup_playlist_id' => 'ONE']);
     Queue::assertPushed(RefreshFallbackPlaylist::class, 1);
 
+    Cache::lock('laravel_unique_job:'.RefreshFallbackPlaylist::class.':'.$party->id)->forceRelease();
     $party->backup_playlist_id = 'TWO';
     $party->save();
 

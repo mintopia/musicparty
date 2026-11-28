@@ -149,7 +149,13 @@ it('renders the linked account delete confirmation', function () {
     $this->actingAs($user)->get(route('linkedaccounts.delete', $account))
         ->assertInertia(fn (Assert $page) => $page
             ->component('Users/LinkedAccountDelete', false)
-            ->where('account', ['id' => $account->id, 'providerName' => 'Alpha']));
+            ->where('account', [
+                'id' => $account->id,
+                'providerCode' => $provider->code,
+                'providerName' => 'Alpha',
+                'name' => $account->name,
+                'usedForLogin' => (bool) $provider->auth_enabled,
+            ]));
 });
 
 it('redirects the delete confirmation to the profile when removal is not allowed', function () {
