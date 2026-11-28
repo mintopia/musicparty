@@ -178,7 +178,7 @@ it('explains a disabled AI reviews feature with a settings link for owners only'
             ->where('partyNotFound', false)
             ->where('icon', 'ti-robot-off')
             ->where('title', 'AI reviews are off for this party')
-            ->where('message', 'Turn on the AI Request Review mod to have new Requests checked against your guidelines.')
+            ->where('message', 'Turn on the AI Request Review mod to have new requests checked against your guidelines.')
             ->where('actions.0.label', 'Open Mods settings')
             ->where('actions.0.href', route('parties.mods.edit', $party))
             ->where('actions.1.label', 'Go to Moderation')
