@@ -31,7 +31,8 @@ RUN test -d resources/js/routes && ! grep -rIE 'url: ?.https?://localhost' resou
 FROM ghcr.io/mintopia/php:8.5-frankenphp
 LABEL org.opencontainers.image.authors="jess@mintopia.net"
 
-COPY --from=npm /app /app
+COPY --from=composer /app /app
+COPY --from=npm /app/public/build /app/public/build
 COPY docker/hooks/05-reverb-proxy docker/hooks/30-mods-sync /docker-entrypoint.d/
 
 ENV PUID=1000 \
