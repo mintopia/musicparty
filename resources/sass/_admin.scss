@@ -168,6 +168,24 @@
             min-block-size: 44px;
         }
 
+        td.mp-meta {
+            display: inline-block;
+            padding-block: 0 var(--mp-space-2);
+            padding-inline: var(--mp-space-4) 0;
+            white-space: nowrap;
+            color: var(--tblr-secondary-color);
+            font-size: var(--mp-fs-small);
+        }
+
+        td.mp-meta + td.mp-meta {
+            padding-inline-start: var(--mp-space-2);
+
+            &::before {
+                content: '·';
+                margin-inline-end: var(--mp-space-2);
+            }
+        }
+
         .btn-list {
             flex-wrap: wrap !important;
             justify-content: flex-start !important;

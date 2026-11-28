@@ -1,5 +1,6 @@
 import {dashboard as adminDashboard} from '@/routes/admin';
 import {index as adminSettings} from '@/routes/admin/settings';
+import {index as adminThemes} from '@/routes/admin/themes';
 import {index as adminUsers} from '@/routes/admin/users';
 import {index as horizon} from '@/routes/horizon';
 import {create as createParty, dashboard, edit, search, show} from '@/routes/parties';
@@ -63,9 +64,9 @@ export function partyLinks(party: PartyMembership): NavLink[] {
 
 export function adminLinks(): NavLink[] {
     return [
-        {title: 'Dashboard', href: adminDashboard().url},
+        {title: 'Dashboard', href: adminDashboard().url, exact: true},
         {title: 'Users', href: adminUsers().url},
-        {title: 'Settings', href: adminSettings().url},
+        {title: 'Settings', href: adminSettings().url, match: [adminSettings().url, adminThemes().url]},
         {title: 'Mods', href: adminModsUrl()},
         {title: 'Pulse', href: pulse().url},
         {title: 'Horizon', href: horizon().url},

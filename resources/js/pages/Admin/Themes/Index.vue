@@ -94,21 +94,22 @@ function subtitle(theme: ThemeRow): string {
                                         </div>
                                     </div>
                                 </td>
-                                <td>
+                                <td class="mp-meta">
                                     <StatePill v-if="theme.active" state="ok">Active</StatePill>
                                     <span v-else class="text-secondary">Not in use</span>
                                 </td>
-                                <td>{{ modeLabel(theme) }}</td>
-                                <td class="text-secondary">{{ theme.updated_at ?? 'Built in' }}</td>
+                                <td class="mp-meta">{{ modeLabel(theme) }}</td>
+                                <td class="mp-meta text-secondary">{{ theme.updated_at ?? 'Built in' }}</td>
                                 <td>
                                     <div class="btn-list flex-nowrap justify-content-end">
                                         <button
                                             v-if="!theme.active"
                                             type="button"
-                                            class="btn btn-sm"
+                                            class="btn btn-sm btn-outline-secondary"
                                             data-test="make-active"
                                             @click="makeActive(theme)"
                                         >
+                                            <i class="icon ti ti-check" aria-hidden="true"></i>
                                             Make active
                                         </button>
                                         <Link
