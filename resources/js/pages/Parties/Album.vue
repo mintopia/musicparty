@@ -33,7 +33,7 @@ const props = defineProps<{
     playerState: LegacyPartyState;
 }>();
 
-useQueueSync(props.party.code, ['tracks']);
+useQueueSync(props.party.code, ['tracks'], () => props.tracks?.data ?? []);
 const message = ref<string | null>(null);
 const {status, reason, request} = useRequestTrack(() => props.party.code);
 
