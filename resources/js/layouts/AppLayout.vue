@@ -163,7 +163,7 @@ useSuspensionSync();
                     </div>
                 </div>
             </div>
-            <header class="navbar d-print-none">
+            <header class="navbar d-none d-lg-flex d-print-none" data-test="top-bar">
                 <div class="container-xl">
                     <div class="navbar-nav flex-row">
                         <div class="d-flex py-2 px-0">

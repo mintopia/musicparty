@@ -67,6 +67,14 @@ describe.each([
     });
 });
 
+describe('main app top bar', () => {
+    it('hides the breadcrumbs and avatar bar below the large breakpoint', () => {
+        const wrapper = mount(AppLayout, {slots: {default: '<p>page</p>'}});
+
+        expect(wrapper.get('[data-test="top-bar"]').classes()).toEqual(expect.arrayContaining(['d-none', 'd-lg-flex']));
+    });
+});
+
 describe('Applied Entropy credit placement', () => {
     it('sits centred at the foot of the sidebar menu on wide screens in the main app', () => {
         const wrapper = mount(AppLayout, {slots: {default: '<p>page</p>'}});
