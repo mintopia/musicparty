@@ -8,13 +8,14 @@ use App\Jobs\Concerns\ReleasesOnProviderBackoff;
 use App\Models\Party;
 use App\Services\FallbackPlaylist;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
-class RefreshFallbackPlaylist implements ShouldQueue
+class RefreshFallbackPlaylist implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
@@ -25,6 +26,13 @@ class RefreshFallbackPlaylist implements ShouldQueue
     public bool $deleteWhenMissingModels = true;
 
     public int $maxExceptions = 3;
+
+    public int $uniqueFor = 300;
+
+    public function uniqueId(): string
+    {
+        return (string) $this->party->getKey();
+    }
 
     /**
      * @return list<int>
