@@ -44,3 +44,8 @@
     outline-offset: 2px;
     box-shadow: none;
 }
+
+.form-control:focus-visible,
+.form-select:focus-visible {
+    border-color: var(--mp-focus-ring);
+}
