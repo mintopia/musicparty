@@ -10,7 +10,8 @@ import type {PlayerErrorKind} from '@/composables/useWebPlayerChecks';
 const SDK_URL = 'https://sdk.scdn.co/spotify-player.js';
 const REPEAT_MODES = ['off', 'context', 'track'] as const;
 const MAX_RECONNECT_DELAY_MS = 30000;
-const LEAVE_WARNING = 'This is the active Web Player for the Party. Leaving will stop playback.';
+
+type PendingVisit = {url: URL; options: NonNullable<Parameters<typeof router.visit>[1]>};
 
 export type WebPlayerOptions = {
     partyCode: string;
@@ -317,12 +318,37 @@ export function useWebPlayer(props: WebPlayerOptions) {
     }
 
     let removeNavigationGuard: (() => void) | null = null;
+    const leavePromptOpen = ref(false);
+    let pendingVisit: PendingVisit | null = null;
+    let leaveConfirmed = false;
+
+    function confirmLeave(): void {
+        if (pendingVisit === null) {
+            return;
+        }
+        const {url, options} = pendingVisit;
+        pendingVisit = null;
+        leaveConfirmed = true;
+        router.visit(url, options);
+    }
+
+    function stayOnPage(): void {
+        pendingVisit = null;
+    }
 
     onMounted(async () => {
         window.addEventListener('beforeunload', warnBeforeUnload);
         removeNavigationGuard = router.on('before', (event) => {
-            if (active.value && !window.confirm(LEAVE_WARNING)) {
+            if (leaveConfirmed) {
+                leaveConfirmed = false;
+
+                return;
+            }
+            if (active.value) {
                 event.preventDefault();
+                const {url, method, data} = event.detail.visit;
+                pendingVisit = {url, options: {method, data}};
+                leavePromptOpen.value = true;
             }
         });
         if (!(await fetchToken())) {
@@ -364,5 +390,8 @@ export function useWebPlayer(props: WebPlayerOptions) {
         startPlayback,
         resumePlayback,
         seekTo,
+        leavePromptOpen,
+        confirmLeave,
+        stayOnPage,
     };
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import NowPlayingBackdrop from '@/components/NowPlayingBackdrop.vue';
 import PlayerStatusPill from '@/components/PlayerStatusPill.vue';
 import WebPlayerStatusCard from '@/components/WebPlayerStatusCard.vue';
@@ -35,6 +36,9 @@ const {
     livePosition,
     seekPercent,
     showTransport,
+    leavePromptOpen,
+    confirmLeave,
+    stayOnPage,
     command,
     useThisTab,
     startPlayback,
@@ -138,5 +142,14 @@ const {errorTitle, errorCopy, errorIcon, spotifyCheck, checks, pillLabel, pillWa
                 </div>
             </main>
         </div>
+        <ConfirmDialog
+            v-model="leavePromptOpen"
+            title="Leave the Web Player?"
+            message="This is the active Web Player for the Party. Leaving will stop playback."
+            confirm-label="Leave"
+            cancel-label="Stay"
+            @confirm="confirmLeave"
+            @cancel="stayOnPage"
+        />
     </BareLayout>
 </template>

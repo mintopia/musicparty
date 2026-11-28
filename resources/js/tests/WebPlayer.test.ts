@@ -11,6 +11,7 @@ vi.mock('@inertiajs/vue3', () => ({
             echo.navGuard = cb;
             return () => {};
         },
+        visit: (...args: unknown[]) => echo.visits.push(args),
     },
 }));
 
@@ -23,7 +24,8 @@ const echo = vi.hoisted(() => ({
     handlers: {} as Record<string, (payload: never) => void>,
     whispers: [] as Array<[string, Record<string, unknown>]>,
     whisperHandlers: {} as Record<string, (payload: never) => void>,
-    navGuard: null as null | ((e: {preventDefault: () => void}) => void),
+    navGuard: null as null | ((e: {preventDefault: () => void; detail: {visit: unknown}}) => void),
+    visits: [] as unknown[][],
 }));
 
 vi.mock('@/composables/useEcho', () => ({
@@ -133,6 +135,7 @@ describe('WebPlayer', () => {
         echo.handlers = {};
         echo.whisperHandlers = {};
         echo.navGuard = null;
+        echo.visits.length = 0;
         vi.clearAllMocks();
         spotify.listeners = {};
         spotify.getOAuthToken = null;
@@ -309,34 +312,76 @@ describe('WebPlayer', () => {
         expect(axios.post).not.toHaveBeenCalled();
     });
 
-    it('warns before unload and navigation only while it is the active Player', async () => {
+    it('warns before unload only while it is the active Player', async () => {
         await mountPlayer();
         const unload = () => {
             const event = new Event('beforeunload', {cancelable: true});
             window.dispatchEvent(event);
             return event.defaultPrevented;
         };
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-        const navigate = () => {
-            const preventDefault = vi.fn();
-            echo.navGuard?.({preventDefault});
-            return preventDefault;
-        };
 
         expect(unload()).toBe(false);
-        expect(navigate()).not.toHaveBeenCalled();
-        expect(confirm).not.toHaveBeenCalled();
-
         spotify.listeners.ready({device_id: 'dev1'});
         expect(unload()).toBe(true);
-        expect(navigate()).toHaveBeenCalled();
-
-        confirm.mockReturnValue(true);
-        expect(navigate()).not.toHaveBeenCalled();
 
         echo.whisperHandlers.claim({instanceId: 'zzz', claimedAt: Date.now() + 1000} as never);
         expect(unload()).toBe(false);
-        confirm.mockRestore();
+    });
+
+    describe('leave prompt', () => {
+        const visit = {url: new URL('http://localhost/parties'), method: 'get', data: {}};
+        const navigate = () => {
+            const preventDefault = vi.fn();
+            echo.navGuard?.({preventDefault, detail: {visit}});
+            return preventDefault;
+        };
+
+        it('does not block navigation while the Player is not active', async () => {
+            const wrapper = await mountPlayer();
+
+            expect(navigate()).not.toHaveBeenCalled();
+            expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+        });
+
+        it('keeps the SDK untouched and playing while the prompt is open, and after staying', async () => {
+            const confirm = vi.spyOn(window, 'confirm');
+            const wrapper = await mountPlayer();
+            spotify.listeners.ready({device_id: 'dev1'});
+            spotify.listeners.player_state_changed(state({paused: false}));
+            await flushPromises();
+            spotify.disconnect.mockClear();
+            spotify.connect.mockClear();
+
+            expect(navigate()).toHaveBeenCalled();
+            await flushPromises();
+            expect(confirm).not.toHaveBeenCalled();
+            expect(wrapper.get('[role="dialog"]').text()).toContain('Leave the Web Player?');
+            expect(spotify.disconnect).not.toHaveBeenCalled();
+            expect(spotify.pause).not.toHaveBeenCalled();
+
+            await wrapper.get('.modal-footer .btn-link').trigger('click');
+            await flushPromises();
+
+            expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+            expect(echo.visits).toEqual([]);
+            expect(spotify.disconnect).not.toHaveBeenCalled();
+            expect(spotify.connect).not.toHaveBeenCalled();
+            expect(wrapper.text()).not.toContain('Taken over');
+        });
+
+        it('replays the visit once when leaving is confirmed', async () => {
+            const wrapper = await mountPlayer();
+            spotify.listeners.ready({device_id: 'dev1'});
+            await flushPromises();
+
+            navigate();
+            await flushPromises();
+            await wrapper.get('.modal-footer .btn-danger').trigger('click');
+
+            expect(echo.visits).toEqual([[visit.url, {method: 'get', data: {}}]]);
+            expect(navigate()).not.toHaveBeenCalled();
+            expect(navigate()).toHaveBeenCalled();
+        });
     });
 
     it('claims on ready, stands down for a newer claim and stops sending state', async () => {
