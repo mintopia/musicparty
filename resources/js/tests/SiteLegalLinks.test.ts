@@ -15,9 +15,9 @@ describe('SiteLegalLinks', () => {
             'https://example.test/terms',
             'https://example.test/privacy',
         ]);
-        expect(links.every((link) => link.attributes('target') === '_blank' && link.attributes('rel') === 'noopener')).toBe(
-            true,
-        );
+        expect(
+            links.every((link) => link.attributes('target') === '_blank' && link.attributes('rel') === 'noopener'),
+        ).toBe(true);
         expect(wrapper.text()).toBe('Terms and Conditions · Privacy Policy');
     });
 
