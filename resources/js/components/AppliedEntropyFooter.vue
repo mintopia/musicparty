@@ -10,9 +10,12 @@ import markLight from '@/../img/mark-small.svg';
             <img class="ae-footer__mark ae-footer__mark--dark" :src="markDark" alt="" width="20" height="24" />
             An Applied Entropy project
         </a>
-        <ul class="ae-footer__links">
-            <li><a href="https://github.com/mintopia/musicparty">Source</a></li>
-        </ul>
-        <span class="ae-footer__legal">&copy; 2026 &middot; MIT licence</span>
+        <div class="ae-footer__centre"><slot /></div>
+        <div class="ae-footer__end">
+            <ul class="ae-footer__links">
+                <li><a href="https://github.com/mintopia/musicparty">Source</a></li>
+            </ul>
+            <span class="ae-footer__legal">&copy; 2026 &middot; MIT licence</span>
+        </div>
     </div>
 </template>

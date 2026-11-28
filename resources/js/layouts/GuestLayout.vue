@@ -41,8 +41,9 @@ useColorMode();
                 </div>
                 <footer class="footer footer-transparent ae-footer d-print-none mt-auto">
                     <div class="container-xl">
-                        <SiteLegalLinks />
-                        <AppliedEntropyFooter />
+                        <AppliedEntropyFooter>
+                            <SiteLegalLinks />
+                        </AppliedEntropyFooter>
                     </div>
                 </footer>
             </div>
