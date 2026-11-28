@@ -108,8 +108,8 @@ describe('votes', function () {
         $first = PlayedSong::findOrFail($played->id);
         $second = PlayedSong::findOrFail($played->id);
 
-        $first->like(voteMember($party));
-        $second->like(voteMember($party));
+        $first->setRating(voteMember($party), 1);
+        $second->setRating(voteMember($party), 1);
 
         expect($played->fresh()->rating)->toBe(2);
     });
@@ -528,12 +528,12 @@ describe('played track ratings', function () {
     it('likes and dislikes a played song and updates its rating', function () {
         [$party, $played] = ratedParty();
 
-        $like = $played->like(voteMember($party));
+        $like = $played->setRating(voteMember($party), 1);
         expect($like->value)->toBe(1)
             ->and($played->fresh()->rating)->toBe(1);
 
-        $played->dislike(voteMember($party));
-        $played->dislike(voteMember($party));
+        $played->setRating(voteMember($party), -1);
+        $played->setRating(voteMember($party), -1);
         expect($played->fresh()->rating)->toBe(-1);
     });
 
@@ -541,9 +541,9 @@ describe('played track ratings', function () {
         [$party, $played] = ratedParty();
         $user = voteMember($party);
 
-        $played->like($user);
+        $played->setRating($user, 1);
 
-        expect($played->dislike($user)->value)->toBe(-1)
+        expect($played->setRating($user, -1)->value)->toBe(-1)
             ->and(SongRating::count())->toBe(1)
             ->and($played->fresh()->rating)->toBe(-1);
     });
@@ -552,8 +552,8 @@ describe('played track ratings', function () {
         [$party, $played] = ratedParty();
         $user = voteMember($party);
 
-        $played->like($user);
-        $played->like($user);
+        $played->setRating($user, 1);
+        $played->setRating($user, 1);
 
         expect(SongRating::count())->toBe(1)
             ->and($played->fresh()->rating)->toBe(1);

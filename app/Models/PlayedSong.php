@@ -113,16 +113,6 @@ class PlayedSong extends Model
         return $upcoming;
     }
 
-    public function like(User $user): ?SongRating
-    {
-        return $this->setRating($user, 1);
-    }
-
-    public function dislike(User $user): ?SongRating
-    {
-        return $this->setRating($user, -1);
-    }
-
     public function setRating(User $user, int $value): ?SongRating
     {
         if ($value === 0) {
