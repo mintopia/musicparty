@@ -3,7 +3,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import {partyCrumbs} from '@/lib/breadcrumbs';
 import {Head, Link, router} from '@inertiajs/vue3';
-import {computed, ref, watch} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import Pagination from '@/components/Pagination.vue';
 import PartyPlayer from '@/components/PartyPlayer.vue';
 import RowMenu from '@/components/RowMenu.vue';
@@ -15,6 +15,14 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import {index} from '@/routes/parties/songs';
 import type {LegacyPartyState, Paginator, When} from '@/types';
 import {hasToken, parseSearch, serializeSearch, toggleToken} from '@/utils/searchTokens';
+
+const narrowQuery = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(max-width: 575px)') : null;
+const narrow = ref(narrowQuery?.matches ?? false);
+const syncNarrow = (event: MediaQueryListEvent): void => {
+    narrow.value = event.matches;
+};
+onMounted(() => narrowQuery?.addEventListener('change', syncNarrow));
+onBeforeUnmount(() => narrowQuery?.removeEventListener('change', syncNarrow));
 
 interface SongRow {
     id: number;
@@ -139,7 +147,7 @@ function remove(song: SongRow): void {
 
         <SearchBar
             :model-value="query"
-            placeholder="Search tracks, artists, people… or try sent:no"
+            :placeholder="narrow ? 'Search tracks, artists, people…' : 'Search tracks, artists, people… or try sent:no'"
             label="Search Requests"
             :result-count="songs.total"
             :total="counts?.total"
@@ -154,7 +162,7 @@ function remove(song: SongRow): void {
         <div class="card">
             <ul
                 v-if="songs.data.length > 0"
-                class="list-group list-group-flush mp-rowlist d-md-none"
+                class="list-group list-group-flush mp-rowlist d-lg-none"
                 data-test="songs-list"
             >
                 <li v-for="song in songs.data" :key="song.id" class="list-group-item p-3" data-test="song-card">
@@ -212,7 +220,7 @@ function remove(song: SongRow): void {
                     </div>
                 </li>
             </ul>
-            <div v-if="songs.data.length > 0" class="d-none d-md-block">
+            <div v-if="songs.data.length > 0" class="d-none d-lg-block">
                 <table class="table table-hover table-vcenter card-table mp-tbl">
                     <thead>
                         <tr>

@@ -67,6 +67,16 @@
         inline-size: 100%;
     }
 
+    .mp-page-head > .btn-list:has(> .mp-menu-anchor) {
+        flex-wrap: nowrap;
+        align-items: center;
+
+        > .btn:not(.btn-icon) {
+            flex: 1 1 0;
+            inline-size: auto;
+        }
+    }
+
     .mp-timeline li .mp-who a,
     .mp-facts a {
         display: inline-flex;
