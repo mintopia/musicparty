@@ -144,7 +144,6 @@ class PlaybackControl
             ?? $party->history()->orderBy('played_at', 'desc')->first()?->song->provider_track_id;
 
         if ($trackId === null) {
-            // We are stuck, let's add something to the queue and use it
             $this->sync->withLock($party, fn () => $this->selector->sendNext($party));
             $trackId = $party->upcoming()->orderBy('queued_at', 'desc')->first()?->song->provider_track_id;
         }

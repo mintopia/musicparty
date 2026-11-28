@@ -17,7 +17,6 @@ class PrometheusServiceProvider extends ServiceProvider
 {
     public function register()
     {
-        // HTTP Metrics
         Prometheus::addGauge('HTTP Requests')
             ->helpText('The number of handled HTTP requests')
             ->value(fn () => Redis::get('metrics.http.requests') ?? 0);

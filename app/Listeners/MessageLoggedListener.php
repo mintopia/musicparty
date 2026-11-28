@@ -10,9 +10,6 @@ class MessageLoggedListener
 {
     public function __construct(private readonly ?OutputInterface $output = null) {}
 
-    /**
-     * Handle the event.
-     */
     public function handle(MessageLogged $event): void
     {
         if (config('app.debug') && app()->runningInConsole()) {

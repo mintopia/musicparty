@@ -17,9 +17,6 @@ class LeakyBucket
         private readonly ?Repository $cache = null,
     ) {}
 
-    /**
-     * Adds one drop to the bucket; returns false when the bucket is full.
-     */
     public function attempt(): bool
     {
         $store = $this->cache ?? Cache::store();

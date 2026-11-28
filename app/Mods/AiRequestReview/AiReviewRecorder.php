@@ -56,9 +56,6 @@ class AiReviewRecorder
         }
     }
 
-    /**
-     * Links the review made for this member and track to the Request it produced.
-     */
     public function linkRequest(UpcomingSong $request, ?User $user, string $trackId): void
     {
         if ($user === null) {

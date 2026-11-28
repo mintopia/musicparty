@@ -20,8 +20,6 @@ class UpcomingSongResourceCollection extends ResourceCollection
     protected array $queueStates = [];
 
     /**
-     * Transform the resource collection into an array.
-     *
      * @return array<int|string, mixed>
      */
     public function toArray(Request $request): array

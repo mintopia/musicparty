@@ -30,8 +30,6 @@ class UpdatedEvent implements ShouldBroadcast
     }
 
     /**
-     * Get the channels the event should broadcast on.
-     *
      * @return array<int, Channel>
      */
     public function broadcastOn()

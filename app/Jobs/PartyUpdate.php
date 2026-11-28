@@ -49,17 +49,11 @@ class PartyUpdate implements ShouldQueue
         return now()->addMinutes(5);
     }
 
-    /**
-     * Create a new job instance.
-     */
     public function __construct(protected Party $party, protected PlaybackSource $source = PlaybackSource::Polling)
     {
         $this->onQueue('partyupdates');
     }
 
-    /**
-     * Execute the job.
-     */
     public function handle(): void
     {
         if ($this->source === PlaybackSource::Webhook) {

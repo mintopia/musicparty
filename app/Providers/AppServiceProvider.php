@@ -63,9 +63,6 @@ use SocialiteProviders\Twitch\TwitchExtendSocialite;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         $this->app->scoped(ActiveTheme::class);
@@ -103,9 +100,6 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(Randomizer::class, fn () => new Randomizer);
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         if (! $this->app->environment('production')) {

@@ -11,22 +11,15 @@ use Illuminate\Console\Command;
 class PartyForce extends Command
 {
     /**
-     * The name and signature of the console command.
-     *
      * @var string
      */
     protected $signature = 'party:force {code?}';
 
     /**
-     * The console command description.
-     *
      * @var string
      */
     protected $description = 'Check any non-polling forced playback parties and start them if possible';
 
-    /**
-     * Execute the console command.
-     */
     public function handle(): int
     {
         $cutoff = now()->subMinutes(15);

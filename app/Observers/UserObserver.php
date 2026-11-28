@@ -9,9 +9,6 @@ use Illuminate\Support\Facades\Cache;
 
 class UserObserver
 {
-    /**
-     * Handle the User "created" event.
-     */
     public function created(User $user): void
     {
         $admin = Role::whereCode('admin')->first();

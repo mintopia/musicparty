@@ -37,9 +37,6 @@ class PartyObserver
         $store->purge($party);
     }
 
-    /**
-     * Handle the Party "updated" event.
-     */
     public function updated(Party $party): void
     {
         if ($party->wasChanged(Party::RENDERED_ATTRIBUTES)) {

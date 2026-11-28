@@ -146,8 +146,6 @@ class UserController extends Controller
     }
 
     /**
-     * Splits the search box into `id:`/`nickname:` terms and free text; the legacy `id` and `nickname` query parameters are folded in.
-     *
      * @return array{q: string, id: int|null, nickname: string|null, text: string}
      */
     protected function searchTerms(Request $request): array

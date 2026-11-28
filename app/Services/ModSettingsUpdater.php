@@ -17,8 +17,6 @@ class ModSettingsUpdater
     public function __construct(protected ModSettingsStore $store, protected PartyMods $partyMods) {}
 
     /**
-     * Apply the Mods screen payload for a Party: enablement and Host-editable settings.
-     *
      * @param  array<string, mixed>  $input  The `mods` request value.
      *
      * @throws ValidationException
@@ -51,8 +49,6 @@ class ModSettingsUpdater
     }
 
     /**
-     * Apply the admin Mods screen payload: instance-only settings.
-     *
      * @param  array<string, mixed>  $input  The `mods` request value.
      *
      * @throws ValidationException
@@ -94,8 +90,6 @@ class ModSettingsUpdater
     }
 
     /**
-     * Validate every submitted setting before anything is written.
-     *
      * @param  array<string, mixed>  $input
      * @param  array<string, Mod>  $mods
      * @param  array<string, array<string, ModSetting>>  $editable

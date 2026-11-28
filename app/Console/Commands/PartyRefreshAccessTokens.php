@@ -11,22 +11,15 @@ use Throwable;
 class PartyRefreshAccessTokens extends Command
 {
     /**
-     * The name and signature of the console command.
-     *
      * @var string
      */
     protected $signature = 'party:refreshaccesstokens';
 
     /**
-     * The console command description.
-     *
      * @var string
      */
     protected $description = 'Refresh Spotify Access Tokens';
 
-    /**
-     * Execute the console command.
-     */
     public function handle(): int
     {
         $provider = SocialProvider::where('code', 'spotify')->first();

@@ -61,9 +61,6 @@ class ModSettingsStore
         return $definition;
     }
 
-    /**
-     * Validate and normalise a value for a setting definition, throwing a ValidationException keyed by the setting code.
-     */
     public function validated(ModSetting $definition, mixed $value, ?Party $party): mixed
     {
         $value = $value === '' || ($definition->type === SettingType::stUser && in_array($value, [0, '0'], true)) ? null : $value;

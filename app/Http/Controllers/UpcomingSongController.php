@@ -75,7 +75,6 @@ class UpcomingSongController extends Controller
             }
         }
 
-        // Sorting
         if ($request->input('order')) {
             $params['order'] = $request->input('order');
         }

@@ -14,22 +14,15 @@ use function Laravel\Prompts\text;
 class SetupDiscord extends Command
 {
     /**
-     * The name and signature of the console command.
-     *
      * @var string
      */
     protected $signature = 'setup:discord';
 
     /**
-     * The console command description.
-     *
      * @var string
      */
     protected $description = 'Configure the Discord Social Provider';
 
-    /**
-     * Execute the console command.
-     */
     public function handle(): int
     {
         $provider = SocialProvider::whereCode('discord')->first();

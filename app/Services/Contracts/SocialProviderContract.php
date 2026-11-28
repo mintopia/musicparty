@@ -9,9 +9,6 @@ use Illuminate\Http\RedirectResponse;
 
 interface SocialProviderContract
 {
-    /**
-     * Create a new Social Provider instance
-     */
     public function __construct(?SocialProvider $provider = null, ?string $redirectUrl = null);
 
     /**

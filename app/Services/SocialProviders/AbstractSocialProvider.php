@@ -162,7 +162,6 @@ abstract class AbstractSocialProvider implements SocialProviderContract
     private function syncAccount(?User $localUser, SocialiteUser $remoteUser): User
     {
         DB::transaction(function () use (&$localUser, $remoteUser) {
-            // Find the account
             $account = $this->requireProvider()->accounts()->whereExternalId($remoteUser->getId())->first();
             if ($account && ($localUser !== null && $localUser->id != $account->user_id)) {
                 throw new SocialProviderException('Account is already associated with another user');

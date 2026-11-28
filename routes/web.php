@@ -28,7 +28,6 @@ use App\Http\Middleware\RedirectOnFirstLoginMiddleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-// Always available
 Route::get('theme/{code}.css', ThemeStylesheetController::class)->where('code', '[a-z0-9-]+')->name('theme.css');
 
 Route::get('/', [HomeController::class, 'home'])->name('home');
@@ -36,7 +35,6 @@ Route::post('parties/join', [PartyJoinController::class, 'store'])->name('partie
 Route::post('logout', [UserController::class, 'logout'])->name('logout');
 Route::get('parties/{party}/tv', [PartyController::class, 'tv'])->name('parties.tv');
 
-// Authenticated routes
 Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('login/signup', [UserController::class, 'signup'])->name('login.signup');
@@ -117,7 +115,6 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 });
 
-// Guest-only routes
 Route::middleware('guest')->group(function () {
     Route::get('login', [UserController::class, 'login'])->name('login');
     Route::get('login/{socialprovider:code}', [UserController::class, 'login_redirect'])->name('login.redirect');
