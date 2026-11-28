@@ -92,7 +92,7 @@ const {pressed, score, rate} = useRating({
                     <span v-else class="pu-dot" aria-hidden="true"></span>
                     {{ status.headline }}
                 </div>
-                <p v-if="status.detail" class="pu-detail" data-test="status-detail">{{ status.detail }}</p>
+                <p class="pu-detail" :title="status.detail || undefined" data-test="status-detail">{{ status.detail }}</p>
             </div>
         </div>
         <div v-if="showTrack && state.now" class="mt-3">
@@ -280,7 +280,13 @@ const {pressed, score, rate} = useRating({
     background: var(--mp-state);
 }
 .pu-detail {
+    display: -webkit-box;
+    min-block-size: 2lh;
     margin: 4px 0 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     color: var(--mp-deck-muted);
 }
 .pu-row {
