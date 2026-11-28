@@ -125,3 +125,19 @@
         row-gap: 0;
     }
 }
+
+.mp-admin-dash .mp-now {
+    max-inline-size: 22rem;
+
+    .mp-sub {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+.mp-provider-icon {
+    display: inline-block;
+    inline-size: 1.25em;
+    vertical-align: middle;
+    text-align: center;
+}

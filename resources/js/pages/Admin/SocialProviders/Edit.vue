@@ -116,11 +116,11 @@ function submit(): void {
                                 <input
                                     :id="setting.code"
                                     v-model="form[setting.code]"
-                                    type="text"
+                                    type="password"
                                     :name="setting.code"
                                     class="form-control"
                                     :class="{'is-invalid': form.errors[setting.code] || secretWarning}"
-                                    autocomplete="off"
+                                    autocomplete="new-password"
                                     placeholder="Paste the secret"
                                 />
                                 <button type="submit" class="btn" data-test="secret-save" :disabled="form.processing">

@@ -35,22 +35,22 @@ function submit(): void {
         <Head :title="`Delete ${user.nickname}`" />
         <div class="mp-narrow mp-touch">
             <PageHead :title="`Delete ${user.nickname}`" />
-            <form class="card mx-auto" style="max-inline-size: 560px" @submit.prevent="submit">
+            <form class="card" style="max-inline-size: 560px" @submit.prevent="submit">
                 <div class="card-status-top bg-danger"></div>
                 <div class="card-body text-center">
                     <i class="icon ti ti-alert-triangle icon-lg text-danger" aria-hidden="true"></i>
-                    <p class="mt-4 text-body">
+                    <p v-if="!blocked_reason" class="mt-4 text-body">
                         Delete <strong>{{ user.nickname }}</strong
                         >? This cannot be undone.
                     </p>
-                    <p v-if="blocked_reason" class="text-danger" role="alert" data-test="delete-blocked">
+                    <p v-if="blocked_reason" class="mt-4 text-danger" role="alert" data-test="delete-blocked">
                         {{ blocked_reason }}
                     </p>
-                    <p class="text-secondary" data-test="delete-impact">{{ impactSummary }}</p>
-                    <label class="d-block mb-2 text-body" for="confirm">
+                    <p v-if="!blocked_reason" class="text-secondary" data-test="delete-impact">{{ impactSummary }}</p>
+                    <label v-if="!blocked_reason" class="d-block mb-2 text-body" for="confirm">
                         To continue, type <strong>delete</strong> below.
                     </label>
-                    <div class="mx-auto" style="max-inline-size: 14rem">
+                    <div v-if="!blocked_reason" class="mx-auto" style="max-inline-size: 14rem">
                         <input
                             id="confirm"
                             v-model="form.confirm"

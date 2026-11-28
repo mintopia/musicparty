@@ -101,7 +101,7 @@ const counts = (party: AdminDashboardParty): string[] => [
                                         <span v-if="party.stateDetail" class="mp-sub">{{ party.stateDetail }}</span>
                                     </td>
                                     <td>
-                                        <div v-if="party.track" class="mp-cell">
+                                        <div v-if="party.track" class="mp-cell mp-now">
                                             <img
                                                 v-if="party.track.image"
                                                 class="mp-art"
@@ -110,7 +110,7 @@ const counts = (party: AdminDashboardParty): string[] => [
                                             />
                                             <div>
                                                 <span class="mp-ellip">{{ party.track.name }}</span>
-                                                <span class="mp-sub text-nowrap"
+                                                <span class="mp-sub"
                                                     >{{ party.track.artists
                                                     }}{{ party.track.lastKnown ? ' · last known' : '' }}</span
                                                 >

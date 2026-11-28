@@ -185,7 +185,7 @@ const summary = [
                                         <tr v-for="account in accounts" :key="account.id">
                                             <td class="text-nowrap">
                                                 <i
-                                                    class="ti me-2"
+                                                    class="ti mp-provider-icon me-2"
                                                     :class="`ti-brand-${account.provider_code}`"
                                                     aria-hidden="true"
                                                 ></i
@@ -222,7 +222,7 @@ const summary = [
                                     <div class="d-flex justify-content-between align-items-center gap-2">
                                         <span
                                             ><i
-                                                class="ti me-2"
+                                                class="ti mp-provider-icon me-2"
                                                 :class="`ti-brand-${account.provider_code}`"
                                                 aria-hidden="true"
                                             ></i
