@@ -15,9 +15,7 @@ class UpdatedEvent implements ShouldBroadcast
     use InteractsWithSockets;
     use SerializesModels;
 
-    public function __construct(protected UpcomingSong $song)
-    {
-    }
+    public function __construct(protected UpcomingSong $song) {}
 
     /** @return array<string, mixed> */
     public function broadcastWith(): array
