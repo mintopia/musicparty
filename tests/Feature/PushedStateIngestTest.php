@@ -125,6 +125,34 @@ it('drops client events from a connection that is not subscribed to the channel'
         || $context === ['connection' => '222.222', 'channel' => 'private-encore.NOPE']);
 });
 
+it('drops client events on a subscribed channel that no mapper owns', function () {
+    Queue::fake();
+    $connection = ingestConnection();
+    subscribeConnection($connection, 'party.ABC');
+
+    receive(['event' => 'client-anything', 'channel' => 'party.ABC', 'data' => '{}'], $connection);
+
+    Queue::assertNothingPushed();
+});
+
+it('rate limits client events per connection and recovers after the window', function () {
+    Queue::fake();
+    DispatchPushedPlaybackState::reset();
+    $this->freezeTime();
+    $connection = ingestConnection();
+    subscribeConnection($connection, 'private-encore.ABC');
+    $frame = ['event' => 'client-playback_state', 'channel' => 'private-encore.ABC', 'data' => '{}'];
+
+    foreach (range(1, 65) as $ignored) {
+        receive($frame, $connection);
+    }
+    Queue::assertPushed(ApplyPushedPlaybackState::class, 60);
+
+    $this->travel(10)->seconds();
+    receive($frame, $connection);
+    Queue::assertPushed(ApplyPushedPlaybackState::class, 61);
+});
+
 it('ignores pusher protocol events and unparseable frames', function () {
     Queue::fake();
 

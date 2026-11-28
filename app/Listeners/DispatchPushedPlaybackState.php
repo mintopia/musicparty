@@ -5,6 +5,7 @@ namespace App\Listeners;
 use App\Jobs\ApplyPushedPlaybackState;
 use App\Jobs\RequestEncoreState;
 use App\Services\Playback\EncoreConnection;
+use App\Services\Playback\PushedStateRouter;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -17,6 +18,10 @@ class DispatchPushedPlaybackState
 {
     private const int TOUCH_THROTTLE_SECONDS = 5;
 
+    private const int FRAME_LIMIT = 60;
+
+    private const int FRAME_WINDOW_SECONDS = 10;
+
     private const string ENCORE_PREFIX = 'private-encore.';
 
     /** @var array<string, string> */
@@ -25,8 +30,12 @@ class DispatchPushedPlaybackState
     /** @var array<string, int> */
     private static array $lastTouch = [];
 
+    /** @var array<string, array{int, int}> */
+    private static array $frameWindows = [];
+
     public static function reset(): void
     {
+        self::$frameWindows = [];
         self::$partyCodeByConnectionId = [];
         self::$lastTouch = [];
     }
@@ -79,7 +88,42 @@ class DispatchPushedPlaybackState
             return;
         }
 
+        if (app(PushedStateRouter::class)->route($channel) === null) {
+            Log::debug('Dropped client event on a channel no playback mapper owns', [
+                'connection' => $event->connection->id(),
+                'channel' => $channel,
+            ]);
+
+            return;
+        }
+
+        if ($this->exceedsFrameLimit($event->connection->id())) {
+            Log::debug('Dropped client event from a connection over the frame limit', [
+                'connection' => $event->connection->id(),
+                'channel' => $channel,
+            ]);
+
+            return;
+        }
+
         ApplyPushedPlaybackState::dispatch($channel, $name, $frame['data'] ?? null);
+    }
+
+    private function exceedsFrameLimit(string $connectionId): bool
+    {
+        $now = now()->getTimestamp();
+        if (count(self::$frameWindows) > 1000) {
+            self::$frameWindows = array_filter(self::$frameWindows, fn (array $window): bool => $now - $window[0] < self::FRAME_WINDOW_SECONDS);
+        }
+
+        [$start, $count] = self::$frameWindows[$connectionId] ?? [$now, 0];
+        if ($now - $start >= self::FRAME_WINDOW_SECONDS) {
+            [$start, $count] = [$now, 0];
+        }
+
+        self::$frameWindows[$connectionId] = [$start, $count + 1];
+
+        return $count >= self::FRAME_LIMIT;
     }
 
     /**
