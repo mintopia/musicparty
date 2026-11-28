@@ -131,10 +131,7 @@ export function derivePlaybackStatus({control, state, host, hasWebPlayer, now}: 
         );
     }
     if (track !== null && state.status?.isPlaying === true) {
-        const detail = live
-            ? `${player} is reporting live from ${device}.`
-            : `${player} reported ${ageWords} from ${device}.`;
-        return make('playing', 'playing', 'Playing', detail, null);
+        return make('playing', 'playing', 'Playing', '', null);
     }
     if (track !== null) {
         const reported = ageSeconds === null ? '' : ` ${player} last reported ${ageWords}.`;
