@@ -28,20 +28,13 @@ const props = withDefaults(
     {typedCode: null, icon: null, actions: () => [], breadcrumbs: () => []},
 );
 
-const PARTY_CODE = /^[A-Z]{4}$/;
-const NUMBER_WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const PARTY_CODE = /^[A-Z0-9]{3,10}$/;
 
 function codeProblem(value: string): string | null {
     if (PARTY_CODE.test(value)) {
         return null;
     }
-    if (/[^A-Z]/.test(value)) {
-        return 'Party codes are four letters, no digits.';
-    }
-    if (value.length === 0) {
-        return 'Party codes are four letters.';
-    }
-    return `Party codes are four letters. You typed ${NUMBER_WORDS[value.length] ?? value.length}.`;
+    return 'Party codes are 3 to 10 letters or digits.';
 }
 
 const inertiaPage = usePage<SharedProps>();
@@ -117,7 +110,7 @@ function reload(): void {
                         class="form-control mp-error-code-input"
                         :class="{'is-invalid': codeError}"
                         type="text"
-                        maxlength="4"
+                        maxlength="10"
                         autocomplete="off"
                         autocapitalize="characters"
                         spellcheck="false"
@@ -136,7 +129,7 @@ function reload(): void {
                     :role="codeError ? 'alert' : undefined"
                     data-test="party-code-hint"
                 >
-                    {{ codeError ?? 'Four letters, no digits.' }}
+                    {{ codeError ?? '3 to 10 letters or digits.' }}
                 </div>
             </form>
             <div v-else-if="actions.length > 0" class="btn-list justify-content-center" data-test="error-actions">

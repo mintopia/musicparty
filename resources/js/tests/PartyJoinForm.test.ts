@@ -30,20 +30,27 @@ describe('party join form', () => {
         expect((wrapper.find('input').element as HTMLInputElement).value).toBe('KXQB');
     });
 
-    it('rejects digits with a plain message and does not submit', async () => {
+    it('rejects symbols with a plain message and does not submit', async () => {
         const wrapper = mount(PartyJoinForm, {props: {inputId: 'code'}});
-        await wrapper.find('input').setValue('kx9b');
+        await wrapper.find('input').setValue('kx-b');
         await wrapper.find('form').trigger('submit');
-        expect(wrapper.text()).toContain('Party codes are four letters, no digits.');
+        expect(wrapper.text()).toContain('Party codes are 3 to 10 letters or digits.');
         expect(wrapper.find('input').classes()).toContain('is-invalid');
         expect(inertia.posted).toEqual([]);
     });
 
     it('rejects a short code', async () => {
         const wrapper = mount(PartyJoinForm, {props: {inputId: 'code'}});
-        await wrapper.find('input').setValue('kxq');
+        await wrapper.find('input').setValue('kx');
         await wrapper.find('form').trigger('submit');
         expect(inertia.posted).toEqual([]);
+    });
+
+    it('posts digits and longer codes uppercased', async () => {
+        const wrapper = mount(PartyJoinForm, {props: {inputId: 'code'}});
+        await wrapper.find('input').setValue('lan2026');
+        await wrapper.find('form').trigger('submit');
+        expect(inertia.posted).toEqual([{url: '/parties/join', code: 'LAN2026'}]);
     });
 
     it('posts four letters uppercased', async () => {

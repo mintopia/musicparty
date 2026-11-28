@@ -51,10 +51,10 @@ describe('Error page', () => {
         visit.mockClear();
         const wrapper = mount(ErrorPage, {props: partyNotFound});
 
-        await wrapper.get('input').setValue('AB1');
+        await wrapper.get('input').setValue('AB');
         await wrapper.get('form').trigger('submit');
 
-        expect(wrapper.get('[data-test="party-code-hint"]').text()).toBe('Party codes are four letters, no digits.');
+        expect(wrapper.get('[data-test="party-code-hint"]').text()).toBe('Party codes are 3 to 10 letters or digits.');
         expect(visit).not.toHaveBeenCalled();
     });
 
@@ -72,20 +72,18 @@ describe('Error page', () => {
         const wrapper = mount(ErrorPage, {props: {...partyNotFound, typedCode: 'KXQC'}});
 
         expect((wrapper.get('input').element as HTMLInputElement).value).toBe('KXQC');
-        expect(wrapper.get('[data-test="party-code-hint"]').text()).toBe('Four letters, no digits.');
+        expect(wrapper.get('[data-test="party-code-hint"]').text()).toBe('3 to 10 letters or digits.');
         expect(wrapper.text()).not.toContain('Go to Home');
     });
 
-    it('explains digits and short codes inline when pre-filled', () => {
-        const digit = mount(ErrorPage, {props: {...partyNotFound, typedCode: 'KX9B'}});
-        expect((digit.get('input').element as HTMLInputElement).value).toBe('KX9B');
-        expect(digit.get('[data-test="party-code-hint"]').text()).toBe('Party codes are four letters, no digits.');
+    it('explains invalid characters and short codes inline when pre-filled', () => {
+        const digit = mount(ErrorPage, {props: {...partyNotFound, typedCode: 'KX-B'}});
+        expect((digit.get('input').element as HTMLInputElement).value).toBe('KX-B');
+        expect(digit.get('[data-test="party-code-hint"]').text()).toBe('Party codes are 3 to 10 letters or digits.');
         expect(digit.get('input').classes()).toContain('is-invalid');
 
-        const short = mount(ErrorPage, {props: {...partyNotFound, typedCode: 'KXQ'}});
-        expect(short.get('[data-test="party-code-hint"]').text()).toBe(
-            'Party codes are four letters. You typed three.',
-        );
+        const short = mount(ErrorPage, {props: {...partyNotFound, typedCode: 'KX'}});
+        expect(short.get('[data-test="party-code-hint"]').text()).toBe('Party codes are 3 to 10 letters or digits.');
     });
 
     it('renders server-provided actions with the first as primary and an icon', () => {

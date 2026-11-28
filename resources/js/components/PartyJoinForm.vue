@@ -17,8 +17,8 @@ function normalise(): void {
 }
 
 function submit(): void {
-    if (!/^[A-Z]{4}$/.test(form.code)) {
-        localError.value = 'Party codes are four letters, no digits.';
+    if (!/^[A-Z0-9]{3,10}$/.test(form.code)) {
+        localError.value = 'Party codes are 3 to 10 letters or digits.';
         return;
     }
     form.post(join().url);
@@ -33,7 +33,7 @@ function submit(): void {
                 v-model="form.code"
                 class="mp-code-input"
                 :class="{'is-invalid': error}"
-                maxlength="4"
+                maxlength="10"
                 placeholder="KXQB"
                 autocapitalize="characters"
                 autocomplete="off"
@@ -46,7 +46,7 @@ function submit(): void {
         </div>
         <div v-if="error" :id="hintId" class="invalid-feedback d-block" role="alert">{{ error }}</div>
         <div v-else-if="hint" :id="hintId" class="form-hint mt-2">
-            <slot name="hint">Four letters. It's on the TV, or ask the host.</slot>
+            <slot name="hint">3 to 10 letters or digits. It's on the TV, or ask the host.</slot>
         </div>
     </form>
 </template>
