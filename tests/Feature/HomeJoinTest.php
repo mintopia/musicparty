@@ -11,6 +11,7 @@ use App\Services\SocialProviders\DiscordProvider;
 use Database\Seeders\PartyMemberRoleSeeder;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -34,7 +35,7 @@ it('lists a member\'s parties on Home with live state and role', function () {
             ->where('parties.0.playback', 'idle'));
 });
 
-it('accepts four letters in any case and goes to the party', function (string $typed) {
+it('accepts 3 to 10 letters or digits in any case and goes to the party', function (string $typed) {
     $party = Party::factory()->create(['code' => 'KXQB']);
 
     $this->actingAs(User::factory()->create(['first_login' => false]))
@@ -42,19 +43,37 @@ it('accepts four letters in any case and goes to the party', function (string $t
         ->assertRedirect(route('parties.show', $party->code));
 })->with(['KXQB', 'kxqb', ' kxQb ']);
 
-it('rejects codes that are not exactly four letters', function (string $typed, string $message) {
+it('lets the join box accept any code an admin can set', function (string $code) {
+    $party = Party::factory()->create(['code' => $code]);
+
+    $this->actingAs(User::factory()->create(['first_login' => false]))
+        ->post(route('parties.join'), ['code' => strtolower($code)])
+        ->assertRedirect(route('parties.show', $party->code));
+})->with(['KX9', 'LAN2026', 'ABCDEFGH12']);
+
+it('rejects codes outside 3 to 10 letters or digits', function (string $typed, string $message) {
     Party::factory()->create(['code' => 'KXQB']);
 
     $this->actingAs(User::factory()->create(['first_login' => false]))
         ->post(route('parties.join'), ['code' => $typed])
         ->assertSessionHasErrors(['code' => $message]);
 })->with([
-    'digit' => ['KX9B', 'Party codes are four letters, no digits.'],
-    'too short' => ['KXQ', 'Party codes are four letters, no digits.'],
-    'too long' => ['KXQBZ', 'Party codes are four letters, no digits.'],
-    'empty' => ['', 'Enter the four-letter party code.'],
+    'too short' => ['KX', 'Party codes are 3 to 10 letters or digits.'],
+    'too long' => ['KXQBZKXQBZK', 'Party codes are 3 to 10 letters or digits.'],
+    'symbol' => ['KX-B', 'Party codes are 3 to 10 letters or digits.'],
+    'empty' => ['', 'Enter the party code.'],
     'unknown' => ['ZZZZ', "We can't find a party with that code. Check the TV or ask the host."],
 ]);
+
+it('throttles the join box per address', function () {
+    expect(Route::getRoutes()->getByName('parties.join')->gatherMiddleware())->toContain('throttle:join');
+
+    for ($i = 0; $i < 30; $i++) {
+        $this->post(route('parties.join'), ['code' => 'ZZZZ'])->assertSessionHasErrors('code');
+    }
+
+    $this->post(route('parties.join'), ['code' => 'ZZZZ'])->assertStatus(429);
+});
 
 it('lets a guest enter a code and sends them to login', function () {
     $party = Party::factory()->create(['code' => 'KXQB']);
@@ -146,10 +165,4 @@ it('says the Fallback Playlist is next for an idle party that has one', function
         ->assertInertia(fn (Assert $page) => $page
             ->where('parties.0.playback', 'idle')
             ->where('parties.0.detail', 'Fallback Playlist is next'));
-});
-
-it('does not rate limit code entry by address', function () {
-    for ($attempt = 0; $attempt < 30; $attempt++) {
-        $this->post(route('parties.join'), ['code' => 'ZZZZ'])->assertStatus(302);
-    }
 });

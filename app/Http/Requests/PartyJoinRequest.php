@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\PartyCodeGenerator;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,7 +27,7 @@ class PartyJoinRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'regex:/^[A-Z]{4}$/', Rule::exists('parties', 'code')],
+            'code' => ['required', 'string', 'regex:'.PartyCodeGenerator::FORMAT, Rule::exists('parties', 'code')],
         ];
     }
 
@@ -36,8 +37,8 @@ class PartyJoinRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'code.required' => 'Enter the four-letter party code.',
-            'code.regex' => 'Party codes are four letters, no digits.',
+            'code.required' => 'Enter the party code.',
+            'code.regex' => 'Party codes are 3 to 10 letters or digits.',
             'code.exists' => "We can't find a party with that code. Check the TV or ask the host.",
         ];
     }
