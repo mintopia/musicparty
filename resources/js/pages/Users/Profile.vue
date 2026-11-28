@@ -2,7 +2,9 @@
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import {homeCrumbs} from '@/lib/breadcrumbs';
 import {Head, Link} from '@inertiajs/vue3';
+import {reactive} from 'vue';
 import PageHead from '@/components/PageHead.vue';
+import UserAvatar from '@/components/UserAvatar.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import {create as linkAccount, deleteMethod as removeAccount} from '@/routes/linkedaccounts';
 import {edit as editProfile} from '@/routes/user/profile';
@@ -20,6 +22,10 @@ defineProps<{
     }[];
     availableLinks: {code: string; name: string}[];
 }>();
+
+const failedAvatars = reactive(new Set<number>());
+
+const brandIcon = (code: string): string => (code === 'spotifysearch' ? 'spotify' : code);
 </script>
 
 <template>
@@ -38,12 +44,7 @@ defineProps<{
 
             <div class="card mb-4">
                 <div class="card-body mp-who">
-                    <span
-                        class="avatar avatar-xl rounded"
-                        role="img"
-                        aria-label="Your avatar"
-                        :style="{backgroundImage: `url('${user.avatar}')`}"
-                    ></span>
+                    <UserAvatar :name="user.nickname" :src="user.avatar" size="xl" class="rounded" />
                     <div>
                         <h2 class="h3">{{ user.nickname }}</h2>
                         <p class="text-secondary mb-0">{{ user.email }}</p>
@@ -58,18 +59,24 @@ defineProps<{
                         <div class="card-body">
                             <div class="mp-link-head">
                                 <span
-                                    v-if="account.avatarUrl"
+                                    v-if="account.avatarUrl && !failedAvatars.has(account.id)"
                                     class="avatar avatar-md rounded"
-                                    role="img"
-                                    :aria-label="`${account.providerName} Avatar`"
-                                    :style="{backgroundImage: `url('${account.avatarUrl}')`}"
-                                ></span>
+                                >
+                                    <img
+                                        :src="account.avatarUrl"
+                                        :alt="`${account.providerName} avatar`"
+                                        referrerpolicy="no-referrer"
+                                        class="w-100 h-100"
+                                        style="object-fit: cover; border-radius: inherit"
+                                        @error="failedAvatars.add(account.id)"
+                                    />
+                                </span>
                                 <span
                                     v-else
                                     class="avatar avatar-md rounded text-white"
                                     :class="`bg-${account.providerCode}`"
                                 >
-                                    <i :class="`icon ti ti-brand-${account.providerCode}`"></i>
+                                    <i :class="`icon ti ti-brand-${brandIcon(account.providerCode)}`"></i>
                                 </span>
                                 <div>
                                     <h3 class="card-title mb-0">{{ account.providerName }}</h3>
@@ -103,7 +110,7 @@ defineProps<{
                     class="btn btn-outline-secondary"
                     :href="linkAccount(provider.code).url"
                 >
-                    <i :class="`icon ti ti-brand-${provider.code}`"></i>
+                    <i :class="`icon ti ti-brand-${brandIcon(provider.code)}`"></i>
                     Link {{ provider.name }}
                 </a>
             </div>

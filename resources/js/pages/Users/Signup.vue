@@ -33,17 +33,24 @@ function submit(): void {
         <h1 v-else class="h3 text-center mb-3">Create Account</h1>
 
         <div class="mb-3 text-center">
-            <span class="avatar avatar-xl rounded" :style="{backgroundImage: `url('${user.avatar}')`}"></span>
+            <span
+                class="avatar avatar-xl rounded"
+                role="img"
+                aria-label="Your avatar"
+                :style="{backgroundImage: `url('${user.avatar}')`}"
+            ></span>
         </div>
 
         <form @submit.prevent="submit">
             <div class="mb-3">
-                <label class="form-label required">Nickname</label>
+                <label class="form-label required" for="signup-nickname">Nickname</label>
                 <div>
                     <input
+                        id="signup-nickname"
                         v-model="form.nickname"
                         type="text"
                         name="nickname"
+                        autocomplete="nickname"
                         class="form-control"
                         :class="{'is-invalid': form.errors.nickname}"
                         placeholder="Nickname"
