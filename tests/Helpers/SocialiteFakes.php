@@ -13,7 +13,7 @@ function providerFor(string $class, string $code): SocialProvider
     return SocialProvider::factory()->create(['code' => $code, 'provider_class' => $class]);
 }
 
-function fakeRemoteUser(string $id, ?string $email, array $raw = []): void
+function fakeRemoteUser(string $id, ?string $email, array $raw = [], ?Throwable $failure = null): void
 {
     $remote = (new SocialiteUser)->setRaw($raw)->map([
         'id' => $id,
@@ -25,12 +25,16 @@ function fakeRemoteUser(string $id, ?string $email, array $raw = []): void
     $remote->token = 'token';
     $remote->refreshToken = 'refresh';
 
-    $driver = new class($remote) extends ManagerProvider
+    $driver = new class($remote, $failure) extends ManagerProvider
     {
-        public function __construct(private SocialiteUser $remote) {}
+        public function __construct(private SocialiteUser $remote, private ?Throwable $failure) {}
 
         public function user(): SocialiteUser
         {
+            if ($this->failure !== null) {
+                throw $this->failure;
+            }
+
             return $this->remote;
         }
 

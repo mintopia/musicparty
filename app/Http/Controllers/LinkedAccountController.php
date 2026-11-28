@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Exceptions\SocialCallbackRejectedException;
+use App\Exceptions\SocialProviderException;
 use App\Models\LinkedAccount;
 use App\Models\Party;
 use App\Models\SocialProvider;
 use App\Services\Music\MusicProviderFactory;
+use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -35,15 +37,19 @@ class LinkedAccountController extends Controller
             $socialprovider->user();
 
             return response()->redirectToRoute($url)->with('successMessage', "Your {$socialprovider->name} account has been linked");
-        } catch (SocialCallbackRejectedException $ex) {
+        } catch (SocialProviderException $ex) {
             return response()->redirectToRoute('user.profile')->with('errorMessage', $ex->getMessage());
+        } catch (Exception $ex) {
+            Log::error($ex->getMessage());
+
+            return response()->redirectToRoute('user.profile')->with('errorMessage', "Couldn't link your {$socialprovider->name} account. Try again.");
         }
     }
 
     public function delete(LinkedAccount $linkedaccount): RedirectResponse|Response
     {
         if (! $linkedaccount->canDelete()) {
-            return response()->redirectToRoute('user.profile')->with('errorMessage', 'It is not possible to remove this account');
+            return response()->redirectToRoute('user.profile')->with('errorMessage', "This is your only login, so it can't be removed. Link another account first.");
         }
 
         $linkedaccount->loadMissing('provider');
@@ -85,7 +91,7 @@ class LinkedAccountController extends Controller
     public function destroy(LinkedAccount $linkedaccount): RedirectResponse
     {
         if (! $linkedaccount->canDelete()) {
-            return response()->redirectToRoute('user.profile')->with('errorMessage', 'It is not possible to remove this account');
+            return response()->redirectToRoute('user.profile')->with('errorMessage', "This is your only login, so it can't be removed. Link another account first.");
         }
         $linkedaccount->delete();
 

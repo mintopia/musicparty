@@ -1,10 +1,10 @@
 <?php
 
-use App\Exceptions\SocialProviderException;
 use App\Models\LinkedAccount;
 use App\Models\User;
 use App\Services\SocialProviders\DiscordProvider;
 use Database\Seeders\RolesSeeder;
+use Laravel\Socialite\Two\InvalidStateException;
 
 beforeEach(function () {
     $this->seed(RolesSeeder::class);
@@ -80,13 +80,24 @@ it('refuses to link an account already owned by another user', function () {
     $provider = providerFor(DiscordProvider::class, 'discord');
     LinkedAccount::factory()->create(['social_provider_id' => $provider->id, 'external_id' => 'd9']);
     $user = User::factory()->create(['first_login' => false]);
-    $this->withoutExceptionHandling();
     fakeRemoteUser('d9', 'x@example.com', ['verified' => true]);
 
-    $this->actingAs($user)->get(route('linkedaccounts.store', 'discord'));
+    $this->actingAs($user)->get(route('linkedaccounts.store', 'discord'))
+        ->assertRedirect(route('user.profile'))
+        ->assertSessionHas('errorMessage', 'Account is already associated with another user');
 
     expect($user->accounts()->count())->toBe(0);
-})->throws(SocialProviderException::class);
+});
+
+it('shows a message instead of an error page when the provider fails while linking', function () {
+    providerFor(DiscordProvider::class, 'discord');
+    $user = User::factory()->create(['first_login' => false]);
+    fakeRemoteUser('d9', 'x@example.com', failure: new InvalidStateException);
+
+    $this->actingAs($user)->get(route('linkedaccounts.store', 'discord'))
+        ->assertRedirect(route('user.profile'))
+        ->assertSessionHas('errorMessage');
+});
 
 it('refuses login when the provider has login disabled', function (array $flags) {
     providerFor(DiscordProvider::class, 'discord')->forceFill($flags)->save();
