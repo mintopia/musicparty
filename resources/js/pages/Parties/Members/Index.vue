@@ -69,7 +69,7 @@ watch(
 
 const filtered = computed(() => query.value.trim() !== '');
 
-const noun = computed(() => (filtered.value ? '' : 'members'));
+const noun = computed(() => (filtered.value ? '' : props.members.total === 1 ? 'member' : 'members'));
 
 const chips = computed<SearchChip[]>(() =>
     props.roles.map((role) => ({

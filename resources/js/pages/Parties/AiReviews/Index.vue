@@ -163,7 +163,7 @@ const showUrl = (review: AiReviewRow): string =>
             label="Search AI reviews"
             :result-count="reviews.total"
             :total="counts.total"
-            noun="reviews"
+            :noun="counts.total === 1 ? 'review' : 'reviews'"
             :groups="groups"
             @update:model-value="setQuery"
             @submit="setQuery"
@@ -304,7 +304,8 @@ const showUrl = (review: AiReviewRow): string =>
                     </div>
                     <div class="card-footer d-flex align-items-center">
                         <p class="m-0 text-secondary tabular-nums">
-                            Showing {{ reviews.from ?? 0 }} to {{ reviews.to ?? 0 }} of {{ reviews.total }} reviews
+                            Showing {{ reviews.from ?? 0 }} to {{ reviews.to ?? 0 }} of {{ reviews.total }}
+                            {{ reviews.total === 1 ? 'review' : 'reviews' }}
                         </p>
                         <div class="m-0 ms-auto"><Pagination :paginator="reviews" /></div>
                     </div>

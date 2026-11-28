@@ -34,7 +34,7 @@ const pollingLabel = computed(() => ({off: 'Off', on: 'On', backup: 'On, as back
             </div>
             <div>
                 <div class="lbl">Last update</div>
-                <div class="val" :class="{warn: status.age.stale}" data-test="health-age">
+                <div class="val" :class="{warn: status.age.stale, wrap: status.age.stale}" data-test="health-age">
                     <template v-if="live"><span class="status-dot status-green me-2"></span>Live</template>
                     <template v-else-if="status.age.stale"
                         ><i class="ti ti-alert-triangle"></i> {{ status.age.text }}</template
@@ -84,6 +84,10 @@ const pollingLabel = computed(() => ({off: 'Off', on: 'On', backup: 'On, as back
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+.val.wrap {
+    white-space: normal;
+    overflow: visible;
 }
 .fix {
     font-size: 0.8rem;

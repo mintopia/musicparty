@@ -159,7 +159,7 @@ function toggleChip(key: string): void {
                 label="Search Rules"
                 :result-count="moderations.total"
                 :total="counts.total"
-                noun="Rules"
+                :noun="counts.total === 1 ? 'Rule' : 'Rules'"
                 :chips="chips"
                 @update:model-value="setQuery"
                 @submit="setQuery"
@@ -291,8 +291,8 @@ function toggleChip(key: string): void {
                 </div>
                 <div class="card-footer d-flex align-items-center">
                     <span class="text-secondary" data-test="rules-showing"
-                        >Showing {{ moderations.from ?? 0 }} to {{ moderations.to ?? 0 }} of
-                        {{ moderations.total }} Rules</span
+                        >Showing {{ moderations.from ?? 0 }} to {{ moderations.to ?? 0 }} of {{ moderations.total }}
+                        {{ moderations.total === 1 ? 'Rule' : 'Rules' }}</span
                     >
                     <Pagination v-if="moderations.last_page > 1" class="ms-auto" :paginator="moderations" />
                 </div>

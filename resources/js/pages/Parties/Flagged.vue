@@ -193,7 +193,7 @@ const confidenceText = (confidence: number | null | undefined): string =>
             <div v-if="error" class="alert alert-danger" role="alert" data-test="error">{{ error }}</div>
             <div
                 v-if="party.flagRequests === false"
-                class="alert alert-warning d-flex flex-wrap align-items-center gap-3"
+                class="alert alert-warning mp-not-held d-flex flex-wrap align-items-center gap-3"
                 role="status"
                 data-test="not-held"
             >
@@ -214,7 +214,7 @@ const confidenceText = (confidence: number | null | undefined): string =>
                 placeholder="Search tracks, artists, people… or try reason:rule"
                 label="Search Flagged Requests"
                 :result-count="visible.length"
-                noun="Flagged Requests"
+                :noun="visible.length === 1 ? 'Flagged Request' : 'Flagged Requests'"
                 :chips="chips"
                 @toggle-chip="toggleChip"
             />

@@ -111,3 +111,9 @@
         white-space: nowrap;
     }
 }
+
+.mp-page-head h1 > .badge {
+    font-size: var(--tblr-font-size-h5, 0.875rem);
+    letter-spacing: normal;
+    vertical-align: middle;
+}
