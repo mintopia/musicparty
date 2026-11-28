@@ -14,6 +14,7 @@ on:
       - 'epic/**'
       - develop
       - master
+  workflow_dispatch:
 
 env:
   REGISTRY: ghcr.io
@@ -443,7 +444,7 @@ jobs:
 
   publish:
     name: Publish Docker image
-    if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags/v')) }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags/v'))) }}
     needs: ci-gate
     runs-on: ubuntu-latest
     permissions:
@@ -471,6 +472,7 @@ jobs:
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
             type=raw,value=develop,enable=${{ github.ref == 'refs/heads/develop' }}
             type=semver,pattern={{version}}
+            type=ref,event=branch,enable=${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/develop' }}
 
       - name: Build image for secret audit
         uses: docker/build-push-action@v6
