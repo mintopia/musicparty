@@ -72,6 +72,18 @@ function openSchedule(song: LegacyUpcomingSong, event?: MouseEvent): void {
 
 function sortUpcoming(): void {
     upcoming.value.sort((alpha, bravo) => {
+        if (Boolean(alpha.held) !== Boolean(bravo.held)) {
+            return alpha.held ? 1 : -1;
+        }
+        if (Boolean(alpha.scheduled_for) !== Boolean(bravo.scheduled_for)) {
+            return alpha.scheduled_for ? -1 : 1;
+        }
+        if (alpha.scheduled_for && bravo.scheduled_for) {
+            const byTime = Date.parse(alpha.scheduled_for) - Date.parse(bravo.scheduled_for);
+            if (byTime !== 0) {
+                return Math.sign(byTime);
+            }
+        }
         if (alpha.score !== bravo.score) {
             return Math.sign(bravo.score - alpha.score);
         }
@@ -110,6 +122,7 @@ function addOrUpdateItem(newItem: LegacyUpcomingSong, fromPubSub = false): void 
     }
     if (fromPubSub) {
         newItem.vote = upcoming.value[position].vote;
+        newItem.held ??= upcoming.value[position].held;
     }
     upcoming.value.splice(position, 1, newItem);
 }

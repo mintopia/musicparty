@@ -4,8 +4,12 @@ import Upcoming from '../components/Upcoming.vue';
 
 vi.mock('@ts-pro/vue-eternal-loading', () => ({VueEternalLoading: {template: '<div />'}}));
 vi.mock('@inertiajs/vue3', () => ({usePage: () => ({props: {flash: {}, auth: {user: {id: 7}}}})}));
+const listeners = vi.hoisted(() => ({}) as Record<string, (payload: unknown) => void>);
 vi.mock('@/composables/useEcho', () => ({
-    useEcho: () => ({onReconnect: () => undefined, privateChannel: () => ({listen: () => undefined})}),
+    useEcho: () => ({
+        onReconnect: () => undefined,
+        privateChannel: () => ({listen: (event: string, cb: (payload: unknown) => void) => (listeners[event] = cb)}),
+    }),
 }));
 
 const song = (id: number, extra: Record<string, unknown> = {}) => ({
@@ -154,5 +158,31 @@ describe('Upcoming schedule actions', () => {
         await menu.get('[data-test="schedule-menu"]').trigger('click');
         expect(wrapper.find('[data-test="schedule-sheet"]').exists()).toBe(true);
         expect(wrapper.find('[data-test="actions-menu"]').exists()).toBe(false);
+    });
+});
+
+describe('Upcoming ordering of scheduled requests', () => {
+    it('keeps scheduled requests by time, ahead of unscheduled, whatever a vote update does to the score', async () => {
+        const wrapper = mount(Upcoming, {
+            props: {
+                party: 'ABC',
+                timezone: 'UTC',
+                initialState: [
+                    song(1, {score: 1, scheduled_for: '2030-01-01T10:00:00+00:00'}),
+                    song(2, {score: 1, scheduled_for: '2030-01-01T11:00:00+00:00'}),
+                    song(3, {score: 5}),
+                    song(4, {score: 2, held: true}),
+                ],
+            },
+        });
+        await wrapper.vm.$nextTick();
+
+        listeners['UpcomingSong\\UpdatedEvent'](song(2, {score: 9, scheduled_for: '2030-01-01T11:00:00+00:00'}));
+        await wrapper.vm.$nextTick();
+        listeners['UpcomingSong\\UpdatedEvent'](song(4, {score: 20}));
+        await wrapper.vm.$nextTick();
+
+        const names = wrapper.findAll('[data-test="track-row"]').map((row) => /Song (\d)/.exec(row.text())?.[1]);
+        expect(names).toEqual(['1', '2', '3', '4']);
     });
 });
