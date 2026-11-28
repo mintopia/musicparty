@@ -60,7 +60,7 @@ function subtitle(theme: ThemeRow): string {
         </PageHead>
         <div class="card">
             <div class="table-responsive">
-                <table class="table table-vcenter card-table">
+                <table class="table table-vcenter card-table mp-stack-table">
                     <thead>
                         <tr>
                             <th>Theme</th>

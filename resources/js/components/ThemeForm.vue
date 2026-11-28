@@ -207,7 +207,7 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="card">
-                <div class="card-header">
+                <div class="card-header flex-wrap column-gap-3 row-gap-1">
                     <h2 class="card-title">Colours</h2>
                     <span v-if="problemCount > 0" class="badge bg-red-lt ms-auto" data-test="colour-problems">
                         {{ problemCount }} {{ problemCount === 1 ? 'colour needs' : 'colours need' }} fixing

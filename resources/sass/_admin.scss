@@ -143,7 +143,7 @@
 }
 
 @media (max-width: 575.98px) {
-    .mp-providers {
+    .mp-stack-table {
         thead {
             display: none;
         }
@@ -166,6 +166,11 @@
 
         td:last-child .btn {
             min-block-size: 44px;
+        }
+
+        .btn-list {
+            flex-wrap: wrap !important;
+            justify-content: flex-start !important;
         }
     }
 }
