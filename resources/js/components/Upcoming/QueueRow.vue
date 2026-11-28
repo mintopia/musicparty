@@ -106,8 +106,8 @@ function formatPlaysAt(iso: string): string {
             </div>
             <div v-else class="q-by">
                 {{ combineArtists(song.artists) }}
-                <span class="q-length-inline"> &middot; {{ formatMs(song.length) }}</span>
-                <div class="q-requester" data-test="requester">
+                &middot;
+                <span class="q-requester" data-test="requester">
                     <template v-if="isMine">Requested by <b>you</b></template>
                     <template v-else-if="song.user"
                         >Requested by <b>{{ song.user }}</b></template
@@ -116,7 +116,8 @@ function formatPlaysAt(iso: string): string {
                     <span v-else class="mp-credit" data-test="fallback-credit">
                         <i class="icon ti ti-playlist"></i>From the party&rsquo;s Fallback Playlist
                     </span>
-                </div>
+                </span>
+                <span class="q-length-inline"> &middot; {{ formatMs(song.length) }}</span>
             </div>
         </div>
         <div class="q-len text-secondary">{{ formatMs(song.length) }}</div>
@@ -380,10 +381,9 @@ function formatPlaysAt(iso: string): string {
     font-weight: 600;
 }
 
-.mp-credit {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35em;
+.mp-credit .icon {
+    margin-inline-end: 0.35em;
+    vertical-align: -0.15em;
 }
 
 .q-length-inline {
