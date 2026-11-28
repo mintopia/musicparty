@@ -42,6 +42,7 @@ const timezones = computed(() => {
                 :for="setting.code"
                 :hint="hintFor(setting)"
                 :error="form.errors[setting.code]"
+                :stacked="setting.code !== 'name'"
             >
                 <input
                     :id="setting.code"
