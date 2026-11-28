@@ -170,7 +170,7 @@ describe('user pages', () => {
         const removes = wrapper.findAll('a.btn-outline-danger');
         expect(removes).toHaveLength(1);
         expect(removes[0].attributes('href')).toBe('/profile/accounts/1/delete');
-        expect(wrapper.find('[aria-label="Spotify Avatar"]').attributes('style')).toContain('/s.png');
+        expect(wrapper.find('img[alt="Spotify avatar"]').attributes('src')).toContain('/s.png');
         expect(wrapper.find('a[href="/profile/accounts/github/link"]').text()).toContain('GitHub');
         expect(wrapper.find('a[href="/profile/spotify"]').exists()).toBe(true);
         expect(wrapper.find('a.btn-primary').attributes('href')).toBe('/profile/edit');
