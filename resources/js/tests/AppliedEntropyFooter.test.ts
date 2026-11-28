@@ -35,16 +35,18 @@ vi.mock('@/routes/admin', () => ({unimpersonate: () => ({url: '/admin/unimperson
 vi.mock('@/routes/user', () => ({profile: () => ({url: '/user/profile'})}));
 
 describe('AppliedEntropyFooter', () => {
-    it('has the credit, Source link and licence, and nothing else', () => {
+    it('has the Source link and licence with the credit after them, and nothing else', () => {
         const wrapper = mount(AppliedEntropyFooter);
 
         const credit = wrapper.get('.ae-footer__credit');
         expect(credit.attributes('href')).toBe('https://appliedentropy.dev');
         expect(credit.text()).toBe('An Applied Entropy project');
-        expect(wrapper.findAll('img.ae-footer__mark')).toHaveLength(2);
-        expect(wrapper.get('.ae-footer__links a').attributes('href')).toBe('https://github.com/mintopia/musicparty');
-        expect(wrapper.get('.ae-footer__links a').text()).toBe('Source');
+        expect(credit.classes()).toContain('d-lg-none');
+        expect(wrapper.findAll('img.ae-credit__mark')).toHaveLength(2);
+        expect(wrapper.get('.ae-footer__meta a').attributes('href')).toBe('https://github.com/mintopia/musicparty');
+        expect(wrapper.get('.ae-footer__meta a').text()).toBe('Source');
         expect(wrapper.get('.ae-footer__legal').text()).toBe('© 2026 · MIT licence');
+        expect(wrapper.html().indexOf('ae-footer__meta')).toBeLessThan(wrapper.html().indexOf('ae-footer__credit'));
         expect(wrapper.text()).not.toMatch(/Terms|Privacy|GitHub|All rights reserved|Mintopia/);
     });
 });
@@ -62,6 +64,22 @@ describe.each([
         expect(footer.text()).toContain('© 2026 · MIT licence');
         expect(footer.get('.ae-footer__site-links').text()).toBe('Terms and Conditions · Privacy Policy');
         expect(footer.text()).not.toMatch(/GitHub|All rights reserved|Mintopia/);
+    });
+});
+
+describe('Applied Entropy credit placement', () => {
+    it('sits centred at the foot of the sidebar menu on wide screens in the main app', () => {
+        const wrapper = mount(AppLayout, {slots: {default: '<p>page</p>'}});
+
+        const credit = wrapper.get('#sidebar-menu .ae-sidebar-credit');
+        expect(credit.attributes('href')).toBe('https://appliedentropy.dev');
+        expect(credit.classes()).toEqual(expect.arrayContaining(['d-none', 'd-lg-flex']));
+    });
+
+    it('sits as a chip on the login cover image', () => {
+        const wrapper = mount(GuestLayout, {slots: {default: '<p>login</p>'}});
+
+        expect(wrapper.get('.ae-cover .ae-cover-chip').text()).toBe('An Applied Entropy project');
     });
 });
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {Head, Link, usePage} from '@inertiajs/vue3';
 import {computed, ref} from 'vue';
+import AppliedEntropyCredit from '@/components/AppliedEntropyCredit.vue';
 import AppliedEntropyFooter from '@/components/AppliedEntropyFooter.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import SiteLegalLinks from '@/components/SiteLegalLinks.vue';
@@ -146,6 +147,7 @@ useSuspensionSync();
                             </a>
                         </li>
                     </ul>
+                    <AppliedEntropyCredit class="ae-sidebar-credit d-none d-lg-flex" on-dark />
                 </div>
             </div>
         </aside>

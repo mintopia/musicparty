@@ -2,6 +2,7 @@
 import {Head, usePage} from '@inertiajs/vue3';
 import {computed} from 'vue';
 import defaultCover from '@/../img/cover.jpg';
+import AppliedEntropyCredit from '@/components/AppliedEntropyCredit.vue';
 import AppliedEntropyFooter from '@/components/AppliedEntropyFooter.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import SiteLegalLinks from '@/components/SiteLegalLinks.vue';
@@ -48,7 +49,9 @@ useColorMode();
                 </footer>
             </div>
             <div class="col-12 col-lg-6 col-xl-8 d-none d-lg-block">
-                <div class="bg-cover h-100 min-vh-100" :style="{backgroundImage: `url('${cover}')`}"></div>
+                <div class="bg-cover h-100 min-vh-100 ae-cover" :style="{backgroundImage: `url('${cover}')`}">
+                    <AppliedEntropyCredit class="ae-cover-chip" on-dark />
+                </div>
             </div>
         </div>
     </div>
