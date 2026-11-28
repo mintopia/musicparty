@@ -4,6 +4,7 @@ import PlaybackProgress from '@/components/PlaybackProgress.vue';
 import RateControl from '@/components/RateControl.vue';
 import type {RatingValue} from '@/composables/useRating';
 import {combineArtists} from '@/lib/artists';
+import {isWhamageddon, whamageddonName} from '@/lib/decoration';
 import type {LegacyPartyState} from '@/types';
 
 const props = defineProps<{
@@ -24,6 +25,7 @@ const artUrl = computed(() => props.state.now?.album?.image_url ?? null);
 const failedArt = ref<string | null>(null);
 const showArt = computed(() => artUrl.value !== null && artUrl.value !== '' && failedArt.value !== artUrl.value);
 const artists = computed(() => combineArtists(props.state.now?.artists));
+const wham = computed(() => isWhamageddon(props.state.now));
 const isCurrentTrack = computed(
     () =>
         props.state.current !== null &&
@@ -33,8 +35,41 @@ const isCurrentTrack = computed(
 </script>
 
 <template>
+    <div v-if="state.now !== null && wham" class="wham-stage" data-test="wham-takeover">
+        <div class="wham-word" data-test="wham-word">{{ whamageddonName(state.now) }}</div>
+        <div class="wham-out">Everyone listening is out.</div>
+        <div class="wham-track">
+            <img
+                v-if="showArt"
+                :src="artUrl ?? undefined"
+                alt=""
+                width="72"
+                height="72"
+                decoding="async"
+                @error="failedArt = artUrl"
+            />
+            <div>
+                <b :title="state.now.name" data-test="now-name">{{ state.now.name }}</b>
+                <span>{{ artists }}</span>
+            </div>
+        </div>
+        <div class="wham-foot">
+            <div v-if="hasLength" class="player-progress" data-test="progress-row">
+                <span class="player-time">{{ elapsedLabel }}</span>
+                <PlaybackProgress class="player-bar" :class="{paused}" :percent="progressPercent" />
+                <span class="player-time end">{{ totalLabel }}</span>
+            </div>
+            <RateControl
+                v-if="state.current"
+                class="wham-rate"
+                :rating="score"
+                :pressed="pressed"
+                @rate="$emit('rate', $event)"
+            />
+        </div>
+    </div>
     <div
-        v-if="state.now !== null"
+        v-else-if="state.now !== null"
         class="player-main"
         :class="{'has-status': !connected || paused, 'pill-wide': !connected}"
     >
@@ -79,6 +114,91 @@ const isCurrentTrack = computed(
 </template>
 
 <style scoped>
+.wham-stage {
+    padding: 26px 24px 8px;
+    text-align: center;
+}
+
+.wham-stage .wham-word {
+    font-size: clamp(1.75rem, 8vw, 2.75rem);
+    white-space: nowrap;
+}
+
+.wham-out {
+    margin-block-start: 10px;
+    font-size: 1.25rem;
+    font-weight: 650;
+    color: #fff;
+}
+
+.wham-track {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-block-start: 18px;
+    text-align: start;
+}
+
+.wham-track img {
+    inline-size: 72px;
+    block-size: 72px;
+    border-radius: 6px;
+    object-fit: cover;
+    box-shadow:
+        0 0 0 2px rgba(255, 255, 255, 0.9),
+        0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.wham-track b {
+    display: block;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 650;
+}
+
+.wham-track span {
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 0.875rem;
+}
+
+.wham-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 0 16px;
+    --playback-progress-height: 4px;
+    --playback-progress-track: rgba(255, 255, 255, 0.28);
+    --playback-progress-fill-color: #fff;
+}
+
+.wham-foot .player-progress {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-inline-size: 0;
+}
+
+.wham-rate {
+    --rate-bg: rgba(0, 0, 0, 0.28);
+}
+
+@media (max-width: 575px) {
+    .wham-stage {
+        padding: 20px 12px 6px;
+    }
+
+    .wham-out {
+        font-size: 1.0625rem;
+    }
+
+    .wham-track img {
+        inline-size: 56px;
+        block-size: 56px;
+    }
+}
+
 .player-main {
     display: grid;
     grid-template-columns: var(--art) minmax(0, 1fr);

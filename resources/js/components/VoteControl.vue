@@ -5,8 +5,9 @@ withDefaults(
         vote?: number | null;
         canDownvote?: boolean;
         label?: string;
+        prominent?: boolean;
     }>(),
-    {vote: 0, canDownvote: false, label: undefined},
+    {vote: 0, canDownvote: false, label: undefined, prominent: false},
 );
 
 const emit = defineEmits<{vote: [value: -1 | 0 | 1]}>();
@@ -29,7 +30,10 @@ const emit = defineEmits<{vote: [value: -1 | 0 | 1]}>();
             <button
                 type="button"
                 class="btn btn-sm btn-link vote-button"
-                :aria-label="label ? `Downvote ${label}` : 'Downvote'"
+                :class="{'vote-down-prominent': prominent}"
+                :aria-label="
+                    prominent ? (label ? `Vote it down: ${label}` : 'Vote it down') : label ? `Downvote ${label}` : 'Downvote'
+                "
                 :aria-pressed="vote === -1"
                 data-test="downvote"
                 @click="emit('vote', vote === -1 ? 0 : -1)"
@@ -38,6 +42,9 @@ const emit = defineEmits<{vote: [value: -1 | 0 | 1]}>();
                     class="icon ti"
                     :class="vote === -1 ? 'ti-arrow-big-down-filled text-danger' : 'ti-arrow-big-down'"
                 ></i>
+                <span v-if="prominent" class="vote-down-text" data-test="vote-down-text">{{
+                    vote === -1 ? 'Voted down' : 'Vote it down'
+                }}</span>
             </button>
         </template>
         <template v-else>

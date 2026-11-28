@@ -9,6 +9,7 @@ import Toast from '@/components/Toast.vue';
 import {useEcho} from '@/composables/useEcho';
 import {useStatusProgress} from '@/composables/useProgress';
 import {useRating} from '@/composables/useRating';
+import {isWhamageddon} from '@/lib/decoration';
 import type {LegacyPartyState, MyRating} from '@/types';
 
 const props = defineProps<{code: string; initialState: LegacyPartyState; myRating?: MyRating | null}>();
@@ -16,6 +17,7 @@ const props = defineProps<{code: string; initialState: LegacyPartyState; myRatin
 const state = ref<LegacyPartyState>(props.initialState);
 const {hasLength, paused, progressPercent, elapsedLabel, totalLabel} = useStatusProgress(() => state.value.status);
 const backgroundImage = computed(() => state.value.now?.album?.image_url ?? null);
+const wham = computed(() => isWhamageddon(state.value.now));
 
 const notice = ref<string | null>(null);
 let noticeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -64,7 +66,7 @@ onBeforeUnmount(clearNotice);
 
 <template>
     <div data-test="party-player">
-        <NowPlayingBackdrop :image="backgroundImage" class="player-band border-bottom border-primary">
+        <NowPlayingBackdrop :image="backgroundImage" :wham="wham" class="player-band border-bottom border-primary">
             <div class="container-xl">
                 <div class="col-xl-8 offset-xl-2 col-lg-10 offset-lg-1 player-frame">
                     <div class="player-status" role="status" aria-live="polite">

@@ -2,11 +2,12 @@
 import {computed} from 'vue';
 import {formatClock} from '@/composables/useProgress';
 import {combineArtists} from '@/lib/artists';
-import {legacyFallbackName} from '@/lib/decoration';
+import {isWhamageddon, legacyFallbackName, whamageddonName} from '@/lib/decoration';
 import type {LegacyTvTrack} from '@/types';
 
 const props = defineProps<{track: LegacyTvTrack}>();
 
+const wham = computed(() => isWhamageddon(props.track));
 const art = computed(() => props.track.album?.image_url ?? null);
 const accent = computed(() =>
     props.track.decoration?.accent ? {borderTopColor: props.track.decoration.accent} : undefined,
@@ -16,7 +17,7 @@ const accent = computed(() =>
 <template>
     <section
         class="tv-next"
-        :class="{decorated: accent !== undefined}"
+        :class="{decorated: accent !== undefined, 'wham-next': wham}"
         :style="accent"
         aria-label="Up next"
         data-test="up-next"
@@ -28,6 +29,9 @@ const accent = computed(() =>
         </span>
         <span class="tv-next-meta">
             <b>{{ track.name }}</b>
+            <span v-if="wham" class="wham-tag" data-test="wham-tag"
+                >{{ whamageddonName(track) }}<span class="inc"> incoming</span></span
+            >
             <span
                 v-if="track.decoration?.label"
                 class="tv-next-tag"
@@ -36,7 +40,7 @@ const accent = computed(() =>
                 >{{ track.decoration.label }}</span
             >
             · {{ combineArtists(track.artists) }}
-            <template v-if="track.user === null && track.decoration?.displayName">
+            <template v-if="!wham && track.user === null && track.decoration?.displayName">
                 · {{ legacyFallbackName(track) }}
             </template>
         </span>
@@ -59,6 +63,24 @@ const accent = computed(() =>
 
 .tv-next.decorated {
     border-block-start-width: 2px;
+}
+
+.tv-next.wham-next {
+    padding: calc(16 * var(--u)) calc(20 * var(--u));
+    border-block-start: 0;
+    border-radius: calc(8 * var(--u));
+    background: var(--wham-from);
+    color: #fff;
+}
+
+.wham-next .tv-next-label {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.wham-next .wham-tag {
+    margin-inline: calc(10 * var(--u));
+    padding: calc(3 * var(--u)) calc(11 * var(--u));
+    font-size: calc(13 * var(--u));
 }
 
 .tv-next-label {

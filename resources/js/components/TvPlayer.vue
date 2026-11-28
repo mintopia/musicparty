@@ -7,6 +7,7 @@ import TvNextTrack from '@/components/TvNextTrack.vue';
 import TvNowPlaying from '@/components/TvNowPlaying.vue';
 import {useStatusProgress} from '@/composables/useProgress';
 import {useWakeLock} from '@/composables/useWakeLock';
+import {isWhamageddon} from '@/lib/decoration';
 import type {LegacyTvPartyState} from '@/types';
 
 const STALE_AFTER_MS = 60000;
@@ -58,10 +59,11 @@ const qrCodeSrc = computed(() =>
     props.qrSvg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(props.qrSvg)}` : null,
 );
 const nowPlaying = computed(() => props.state.now !== null);
+const wham = computed(() => isWhamageddon(props.state.now));
 </script>
 
 <template>
-    <NowPlayingBackdrop :image="backgroundImage" class="tv" data-test="tv-player">
+    <NowPlayingBackdrop :image="backgroundImage" :wham="wham" class="tv" data-test="tv-player">
         <header class="tv-header">
             <div class="tv-title-col">
                 <h1 class="tv-party-name" :title="state.name">{{ state.name }}</h1>
@@ -200,6 +202,11 @@ const nowPlaying = computed(() => props.state.now !== null);
 .tv-qr-small {
     inline-size: max(120px, calc(76 * var(--u)));
     block-size: max(120px, calc(76 * var(--u)));
+}
+
+.tv.is-wham .tv-join-text,
+.tv.is-wham .tv-party-name {
+    color: #fff;
 }
 
 .tv-stage {

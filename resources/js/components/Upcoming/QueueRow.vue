@@ -1,8 +1,16 @@
 <script setup lang="ts">
 import VoteControl from '@/components/VoteControl.vue';
 import {formatMs} from '@/lib/dashboard';
-import {legacyAccentStyle, legacyFallbackName, legacyRowClasses} from '@/lib/decoration';
+import {
+    isWhamageddon,
+    legacyAccentStyle,
+    legacyFallbackName,
+    legacyRowClasses,
+    nextWhamageddonBump,
+    whamageddonName,
+} from '@/lib/decoration';
 import {show as showRequest} from '@/routes/parties/songs';
+import {computed} from 'vue';
 import type {LegacyArtist, LegacyUpcomingSong} from '@/types';
 
 const props = defineProps<{
@@ -23,6 +31,9 @@ const emit = defineEmits<{
     remove: [];
     toggleMenu: [id: number];
 }>();
+
+const wham = computed(() => isWhamageddon(props.song));
+const nextBump = computed(() => nextWhamageddonBump(props.timezone));
 
 const name = legacyFallbackName(props.song);
 const customFallbackName =
@@ -48,7 +59,7 @@ function formatPlaysAt(iso: string): string {
     <div
         class="list-group-item mp-qrow"
         :class="[
-            {'is-mine': isMine, 'mp-failed': failed},
+            {'is-mine': isMine, 'mp-failed': failed, 'wham-row': wham},
             ...legacyRowClasses(song)
                 .split(' ')
                 .filter((c) => !['row', 'g-2', 'align-items-center'].includes(c)),
@@ -71,7 +82,8 @@ function formatPlaysAt(iso: string): string {
         </div>
         <div class="q-main">
             <div class="q-title">
-                <span>{{ song.name }}</span>
+                <span v-if="wham" class="wham-word" data-test="wham-word">{{ whamageddonName(song) }}</span>
+                <span v-else>{{ song.name }}</span>
                 <span v-if="song.held" class="badge bg-yellow-lt" data-test="held-request">Held</span>
                 <span v-if="isMine" class="badge bg-blue-lt" data-test="your-request">You</span>
                 <span v-if="song.decoration?.label" class="badge bg-azure-lt" data-test="decoration-label">{{
@@ -85,7 +97,16 @@ function formatPlaysAt(iso: string): string {
                     ><i class="icon ti ti-calendar-time"></i>Plays at {{ formatPlaysAt(song.scheduled_for) }}</span
                 >
             </div>
-            <div class="q-by">
+            <div v-if="wham" class="wham-sub">
+                <b data-test="wham-track">{{ song.name }}</b>
+                <span> &middot; {{ combineArtists(song.artists) }}</span>
+            </div>
+            <div v-if="wham" class="wham-info" data-test="wham-info">
+                Climbs every hour &middot; next at {{ nextBump }}<template v-if="canDownvote">
+                    &middot; <b>vote it down</b></template
+                >
+            </div>
+            <div v-else class="q-by">
                 {{ combineArtists(song.artists) }}
                 <span class="q-length-inline"> &middot; {{ formatMs(song.length) }}</span>
                 <div class="q-requester" data-test="requester">
@@ -107,6 +128,7 @@ function formatPlaysAt(iso: string): string {
                 :vote="song.vote"
                 :can-downvote="canDownvote"
                 :label="song.name"
+                :prominent="wham"
                 @vote="(value) => emit('vote', value)"
             />
         </div>
@@ -173,6 +195,141 @@ function formatPlaysAt(iso: string): string {
 </template>
 
 <style scoped>
+.list-group-flush > .mp-qrow.wham-row {
+    grid-template-columns: 2ch 72px minmax(0, 1fr) auto auto;
+    grid-template-areas: 'pos art main votes manage';
+    gap: 6px 16px;
+    padding: 16px 18px;
+    margin-block: 8px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(100deg, var(--wham-from), var(--wham-to));
+    color: #fff;
+}
+
+.wham-row .q-pos {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.wham-row .q-art img {
+    inline-size: 72px;
+    block-size: 72px;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
+}
+
+.wham-row .q-len {
+    display: none;
+}
+
+.wham-row .wham-word {
+    font-size: 1.1rem;
+}
+
+.wham-sub {
+    margin-block-start: 4px;
+    color: #fff;
+}
+
+.wham-sub b {
+    font-weight: 600;
+}
+
+.wham-sub span {
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.wham-info {
+    margin-block-start: 6px;
+    font-size: 0.875rem;
+    color: rgba(255, 255, 255, 0.92);
+}
+
+.wham-info b {
+    color: #fff;
+}
+
+.wham-row .badge,
+.wham-row .plays-at {
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+}
+
+.wham-row .q-votes :deep(.vote-control) {
+    background: transparent;
+    gap: 12px !important;
+    padding: 0;
+}
+
+.wham-row .q-votes :deep(.vote-score) {
+    font-size: 2.25rem;
+    font-weight: 800;
+    line-height: 1;
+    color: #fff;
+}
+
+.wham-row .q-votes :deep(.vote-button) {
+    color: #fff;
+}
+
+.wham-row .q-votes :deep(.vote-button:not(.vote-down-prominent)) {
+    inline-size: 44px;
+    block-size: 44px;
+    border: 1.5px solid rgba(255, 255, 255, 0.7);
+    border-radius: 50%;
+}
+
+.wham-row .q-votes :deep(.vote-button .icon) {
+    color: inherit !important;
+}
+
+.wham-row .q-votes :deep(.vote-down-prominent) {
+    min-block-size: 52px;
+    padding: 0 20px 0 16px;
+    gap: 0.5em;
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--wham-ink);
+    font-weight: 700;
+    font-size: 1rem;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.wham-row .q-votes :deep(.vote-down-prominent .icon) {
+    font-size: 1.5rem;
+}
+
+.wham-row .q-votes :deep(.vote-button:focus-visible),
+.wham-row .btn:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.wham-row .q-votes :deep(.vote-down-prominent:focus-visible) {
+    outline-color: #fff;
+    box-shadow: 0 0 0 5px var(--wham-ink);
+}
+
+.wham-row .q-manage {
+    border-inline-start-color: rgba(255, 255, 255, 0.35);
+}
+
+.wham-row .q-manage .btn,
+.wham-row .q-menu > .btn {
+    color: #fff;
+}
+
+.wham-row .q-manage .btn.sched.is-set {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.wham-row .q-manage .btn:hover,
+.wham-row .q-menu > .btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+}
+
 .mp-qrow {
     display: grid;
     grid-template-columns: 2ch 48px minmax(0, 1fr) auto auto auto;
@@ -342,6 +499,38 @@ function formatPlaysAt(iso: string): string {
             'art votes votes';
         gap: 4px 12px;
         padding: 12px 10px;
+    }
+
+    .list-group-flush > .mp-qrow.wham-row {
+        grid-template-columns: 64px minmax(0, 1fr) auto;
+        grid-template-areas:
+            'art main menu'
+            'votes votes votes';
+        padding: 14px;
+        gap: 10px 12px;
+    }
+
+    .wham-row .q-art img {
+        inline-size: 64px;
+        block-size: 64px;
+    }
+
+    .wham-row .wham-word {
+        font-size: 1rem;
+    }
+
+    .wham-row .q-votes {
+        justify-self: stretch;
+        margin-inline-start: 0;
+    }
+
+    .wham-row .q-votes :deep(.vote-control) {
+        inline-size: auto;
+        justify-content: space-between;
+    }
+
+    .wham-row .q-votes :deep(.vote-down-prominent) {
+        flex: 1;
     }
 
     .q-pos,

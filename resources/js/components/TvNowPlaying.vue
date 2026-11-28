@@ -2,6 +2,7 @@
 import {computed, ref} from 'vue';
 import PlaybackProgress from '@/components/PlaybackProgress.vue';
 import {combineArtists} from '@/lib/artists';
+import {isWhamageddon, whamageddonName} from '@/lib/decoration';
 import type {LegacyTvPartyState} from '@/types';
 
 const props = defineProps<{
@@ -15,6 +16,7 @@ const props = defineProps<{
 const artUrl = computed(() => props.state.now?.album?.image_url ?? null);
 const failedArt = ref<string | null>(null);
 const showArt = computed(() => artUrl.value !== null && artUrl.value !== '' && failedArt.value !== artUrl.value);
+const wham = computed(() => isWhamageddon(props.state.now));
 const isCurrentTrack = computed(
     () =>
         props.state.current !== null &&
@@ -24,7 +26,29 @@ const isCurrentTrack = computed(
 </script>
 
 <template>
-    <section v-if="state.now !== null" class="tv-now" aria-label="Now playing">
+    <section v-if="state.now !== null && wham" class="tv-wham" aria-label="Now playing" data-test="wham-takeover">
+        <div class="wham-word" data-test="wham-word">{{ whamageddonName(state.now) }}</div>
+        <div class="tv-wham-out">Everyone listening is out.</div>
+        <div class="tv-wham-track">
+            <img
+                v-if="showArt"
+                :src="artUrl ?? undefined"
+                alt=""
+                width="168"
+                height="168"
+                decoding="async"
+                @error="failedArt = artUrl"
+            />
+            <div>
+                <b :title="state.now.name" data-test="now-name">{{ state.now.name }}</b>
+                <span>
+                    {{ combineArtists(state.now.artists) }}
+                    <template v-if="hasLength"> &middot; {{ elapsedLabel }} / {{ totalLabel }}</template>
+                </span>
+            </div>
+        </div>
+    </section>
+    <section v-else-if="state.now !== null" class="tv-now" aria-label="Now playing">
         <img
             v-if="showArt"
             class="tv-art"
@@ -65,6 +89,59 @@ const isCurrentTrack = computed(
 </template>
 
 <style scoped>
+.tv-wham {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 0;
+    text-align: center;
+}
+
+.tv-wham .wham-word {
+    font-size: calc(58 * var(--u));
+    white-space: nowrap;
+}
+
+.tv-wham-out {
+    margin-block-start: calc(14 * var(--u));
+    font-size: calc(26 * var(--u));
+    font-weight: 650;
+    color: #fff;
+}
+
+.tv-wham-track {
+    display: flex;
+    align-items: center;
+    gap: calc(20 * var(--u));
+    margin-block-start: calc(24 * var(--u));
+    text-align: start;
+}
+
+.tv-wham-track img {
+    inline-size: calc(84 * var(--u));
+    block-size: calc(84 * var(--u));
+    border-radius: calc(6 * var(--u));
+    object-fit: cover;
+    box-shadow:
+        0 0 0 calc(2 * var(--u)) rgba(255, 255, 255, 0.9),
+        0 calc(8 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 0, 0.35);
+}
+
+.tv-wham-track b {
+    display: block;
+    color: #fff;
+    font-size: calc(30 * var(--u));
+    font-weight: 650;
+}
+
+.tv-wham-track span {
+    color: rgba(255, 255, 255, 0.9);
+    font-size: calc(20 * var(--u));
+    font-variant-numeric: tabular-nums;
+}
+
 .tv-now {
     display: flex;
     align-items: stretch;
