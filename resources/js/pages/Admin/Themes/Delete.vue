@@ -7,27 +7,27 @@ import {themeThumbStyle} from '@/lib/themeThumb';
 import AppLayout from '@/layouts/AppLayout.vue';
 
 const props = defineProps<{
-    theme: {id: number; name: string; active: boolean; dark_mode: boolean; tokens: Record<string, string>};
+    editableTheme: {id: number; name: string; active: boolean; dark_mode: boolean; tokens: Record<string, string>};
 }>();
 
 const form = useForm({});
 
-const thumbStyle = computed(() => themeThumbStyle(props.theme));
+const thumbStyle = computed(() => themeThumbStyle(props.editableTheme));
 
 function submit(): void {
-    form.delete(`/admin/themes/${props.theme.id}`);
+    form.delete(`/admin/themes/${props.editableTheme.id}`);
 }
 </script>
 
 <template>
-    <AppLayout :title="`Delete ${theme.name}`">
+    <AppLayout :title="`Delete ${editableTheme.name}`">
         <template #breadcrumbs>
-            <Breadcrumbs :items="[...adminThemesCrumbs(), {label: `Delete ${theme.name}`}]" />
+            <Breadcrumbs :items="[...adminThemesCrumbs(), {label: `Delete ${editableTheme.name}`}]" />
         </template>
-        <Head :title="`Delete ${theme.name}`" />
+        <Head :title="`Delete ${editableTheme.name}`" />
         <div class="mp-page-head">
             <div>
-                <h1>Delete {{ theme.name }}</h1>
+                <h1>Delete {{ editableTheme.name }}</h1>
                 <p>This cannot be undone.</p>
             </div>
         </div>
@@ -37,20 +37,20 @@ function submit(): void {
             <div class="card-body text-center">
                 <i class="icon mb-3 ti ti-alert-triangle icon-lg text-danger"></i>
                 <p class="mt-3">
-                    Delete the theme <strong>{{ theme.name }}</strong
+                    Delete the theme <strong>{{ editableTheme.name }}</strong
                     >?
                 </p>
                 <div class="d-inline-flex mb-3">
                     <span class="mp-thumb" :style="thumbStyle" aria-hidden="true"><i></i><b></b></span>
                 </div>
-                <p v-if="theme.active" class="text-secondary" data-test="delete-active-note">
+                <p v-if="editableTheme.active" class="text-secondary" data-test="delete-active-note">
                     It is the active theme. The site goes back to the Default theme straight away, for everyone.
                 </p>
             </div>
             <div class="card-footer d-flex">
                 <Link href="/admin/themes" class="btn btn-link">Cancel</Link>
                 <button type="submit" class="btn btn-danger ms-auto" :disabled="form.processing">
-                    Delete {{ theme.name }}
+                    Delete {{ editableTheme.name }}
                 </button>
             </div>
         </form>

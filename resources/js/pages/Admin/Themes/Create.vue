@@ -6,16 +6,16 @@ import ThemeForm from '@/components/ThemeForm.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 
 const props = defineProps<{
-    theme: {name: string; css: string; tokens: Record<string, string>; active: boolean; dark_mode: boolean};
+    editableTheme: {name: string; css: string; tokens: Record<string, string>; active: boolean; dark_mode: boolean};
     colourTokens: {token: string; label: string; default: string}[];
 }>();
 
 const form = useForm({
-    name: props.theme.name,
-    css: props.theme.css,
-    active: props.theme.active,
-    dark_mode: props.theme.dark_mode,
-    tokens: {...props.theme.tokens},
+    name: props.editableTheme.name,
+    css: props.editableTheme.css,
+    active: props.editableTheme.active,
+    dark_mode: props.editableTheme.dark_mode,
+    tokens: {...props.editableTheme.tokens},
 });
 
 function submit(): void {

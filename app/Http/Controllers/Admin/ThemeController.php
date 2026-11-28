@@ -41,7 +41,7 @@ class ThemeController extends Controller
         $theme->active = false;
 
         return Inertia::render('Admin/Themes/Create', [
-            'theme' => $this->themeProps($theme),
+            'editableTheme' => $this->themeProps($theme),
             'colourTokens' => $this->colourTokenProps(),
         ]);
     }
@@ -57,7 +57,7 @@ class ThemeController extends Controller
     public function edit(Theme $theme): Response
     {
         return Inertia::render('Admin/Themes/Edit', [
-            'theme' => $this->themeProps($theme),
+            'editableTheme' => $this->themeProps($theme),
             'colourTokens' => $this->colourTokenProps(),
         ]);
     }
@@ -76,7 +76,7 @@ class ThemeController extends Controller
         }
 
         return Inertia::render('Admin/Themes/Delete', [
-            'theme' => [
+            'editableTheme' => [
                 'id' => $theme->id,
                 'name' => $theme->name,
                 'active' => (bool) $theme->active,

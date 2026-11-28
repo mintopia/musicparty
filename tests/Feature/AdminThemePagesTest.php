@@ -32,9 +32,9 @@ it('renders the create form with colour token definitions', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Themes/Create')
-            ->where('theme.name', '')
-            ->where('theme.active', false)
-            ->where('theme.readonly', false)
+            ->where('editableTheme.name', '')
+            ->where('editableTheme.active', false)
+            ->where('editableTheme.readonly', false)
             ->has('colourTokens', count(Theme::COLOUR_TOKENS))
             ->where('colourTokens.0', ['token' => 'primary', 'label' => 'Primary', 'default' => '#0054a6'])
             ->where('colourTokens.2.default', '#ffffff'));
@@ -84,9 +84,9 @@ it('renders the edit form and updates a theme', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Themes/Edit')
-            ->where('theme.id', $this->theme->id)
-            ->where('theme.tokens.primary', '#0054a6')
-            ->where('theme.readonly', false)
+            ->where('editableTheme.id', $this->theme->id)
+            ->where('editableTheme.tokens.primary', '#0054a6')
+            ->where('editableTheme.readonly', false)
             ->has('colourTokens'));
 
     $this->actingAs($this->admin)
@@ -106,7 +106,7 @@ it('only changes active and dark mode on a readonly theme', function () {
     $readonly = Theme::factory()->create(['name' => 'Locked', 'readonly' => true]);
 
     $this->actingAs($this->admin)->get(route('admin.themes.edit', $readonly))
-        ->assertInertia(fn (Assert $page) => $page->component('Admin/Themes/Edit')->where('theme.readonly', true));
+        ->assertInertia(fn (Assert $page) => $page->component('Admin/Themes/Edit')->where('editableTheme.readonly', true));
 
     $this->actingAs($this->admin)
         ->patch(route('admin.themes.update', $readonly), ['name' => 'Hacked', 'active' => 1, 'dark_mode' => 1, 'tokens' => ['primary' => '#000000']])
@@ -124,7 +124,7 @@ it('confirms and deletes a theme', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Themes/Delete')
-            ->where('theme', [
+            ->where('editableTheme', [
                 'id' => $this->theme->id,
                 'name' => 'Custom Look',
                 'active' => false,

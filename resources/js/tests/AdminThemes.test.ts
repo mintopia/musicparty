@@ -48,7 +48,7 @@ beforeEach(() => {
 
 describe('admin themes', () => {
     it('shows unset colours as Default, never black, and posts the create form', async () => {
-        const wrapper = mount(ThemeCreate, {props: {theme: {...theme, name: '', tokens: {}}, colourTokens}});
+        const wrapper = mount(ThemeCreate, {props: {editableTheme: {...theme, name: '', tokens: {}}, colourTokens}});
 
         expect(wrapper.findAll('input[type=color]')).toHaveLength(2);
         expect(wrapper.findAll('.mp-tag').map((tag) => tag.text())).toEqual(['Default', 'Default']);
@@ -64,7 +64,7 @@ describe('admin themes', () => {
     });
 
     it('patches the edit form and disables fields for readonly themes', async () => {
-        const wrapper = mount(ThemeEdit, {props: {theme: {...theme, readonly: true}, colourTokens}});
+        const wrapper = mount(ThemeEdit, {props: {editableTheme: {...theme, readonly: true}, colourTokens}});
 
         expect(wrapper.text()).toContain('It is not possible to edit this theme');
         expect(wrapper.find('input[name="name"]').attributes('disabled')).toBeDefined();
@@ -74,12 +74,12 @@ describe('admin themes', () => {
     });
 
     it('says when an active theme went live', () => {
-        const wrapper = mount(ThemeEdit, {props: {theme: {...theme, active: true}, colourTokens}});
+        const wrapper = mount(ThemeEdit, {props: {editableTheme: {...theme, active: true}, colourTokens}});
         expect(wrapper.get('.mp-page-head p').text()).toBe('Active since 3 days ago.');
     });
 
     it('resets a set colour back to unset', async () => {
-        const wrapper = mount(ThemeEdit, {props: {theme, colourTokens}});
+        const wrapper = mount(ThemeEdit, {props: {editableTheme: theme, colourTokens}});
 
         await wrapper.get('button[title="Back to the default colour"]').trigger('click');
         expect((wrapper.get('input[name="tokens[primary]"]').element as HTMLInputElement).value).toBe('');
@@ -87,7 +87,7 @@ describe('admin themes', () => {
     });
 
     it('shows an inline error and a count for an invalid colour', async () => {
-        const wrapper = mount(ThemeEdit, {props: {theme, colourTokens}});
+        const wrapper = mount(ThemeEdit, {props: {editableTheme: theme, colourTokens}});
 
         await wrapper.get('input[name="tokens[primary]"]').setValue('nope');
         expect(wrapper.get('.invalid-feedback').text()).toContain('That is not a colour');
@@ -95,7 +95,7 @@ describe('admin themes', () => {
     });
 
     it('previews with default colours and switches between light and dark', async () => {
-        const wrapper = mount(ThemeEdit, {props: {theme, colourTokens}});
+        const wrapper = mount(ThemeEdit, {props: {editableTheme: theme, colourTokens}});
         const preview = (): string => wrapper.get('.pv').attributes('style') ?? '';
 
         expect(preview()).toContain('--pv-primary: #112233');
@@ -107,7 +107,9 @@ describe('admin themes', () => {
 
     it('names the theme on the delete confirmation and submits', async () => {
         const wrapper = mount(ThemeDelete, {
-            props: {theme: {id: 4, name: 'Custom', active: true, dark_mode: true, tokens: {primary: '#8a2be2'}}},
+            props: {
+                editableTheme: {id: 4, name: 'Custom', active: true, dark_mode: true, tokens: {primary: '#8a2be2'}},
+            },
         });
 
         expect(wrapper.get('button.btn-danger').text()).toBe('Delete Custom');

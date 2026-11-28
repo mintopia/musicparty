@@ -138,7 +138,7 @@ it('creates and updates themes with tokens and validates colours', function () {
     $this->actingAs($admin)->get(route('admin.themes.edit', $theme))->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Themes/Edit')
-            ->where('theme.id', $theme->id)
+            ->where('editableTheme.id', $theme->id)
             ->where('colourTokens', fn ($tokens) => collect($tokens)->pluck('token')->contains('primary')));
     $this->actingAs($admin)->delete(route('admin.themes.destroy', $theme))->assertRedirect();
     expect(Theme::whereCode('made')->exists())->toBeFalse();
@@ -166,9 +166,11 @@ it('renders the token form with a field per colour token and the saved values', 
         ->assertInertia(fn (Assert $page) => $assertTokenFields($page->component('Admin/Themes/Create')));
     $this->actingAs($admin)->get(route('admin.themes.edit', $theme))->assertOk()
         ->assertInertia(fn (Assert $page) => $assertTokenFields($page->component('Admin/Themes/Edit'))
-            ->where('theme.tokens.primary', '#abcdef')
-            ->where('theme.tokens.danger', '#ff0000')
-            ->where('theme.dark_mode', true));
+            ->where('editableTheme.tokens.primary', '#abcdef')
+            ->where('editableTheme.tokens.danger', '#ff0000')
+            ->where('editableTheme.dark_mode', true)
+            ->has('theme.darkMode')
+            ->missing('theme.dark_mode'));
 });
 
 it('serves an edited theme stylesheet instead of the cached one', function () {
