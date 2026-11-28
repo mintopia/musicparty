@@ -51,7 +51,7 @@ class ThemeController extends Controller
         $theme = new Theme;
         $this->updateObject($theme, $request);
 
-        return response()->redirectToRoute('admin.themes.index')->with('successMessage', 'The theme has been created');
+        return response()->redirectToRoute('admin.themes.index')->with('successMessage', 'Theme created.');
     }
 
     public function edit(Theme $theme): Response
@@ -66,7 +66,7 @@ class ThemeController extends Controller
     {
         $this->updateObject($theme, $request);
 
-        return response()->redirectToRoute('admin.themes.index')->with('successMessage', 'The theme has been updated');
+        return response()->redirectToRoute('admin.themes.index')->with('successMessage', 'Theme saved.');
     }
 
     public function delete(Theme $theme): Response|RedirectResponse
@@ -93,7 +93,7 @@ class ThemeController extends Controller
         }
         $theme->delete();
 
-        return response()->redirectToRoute('admin.themes.index')->with('successMessage', 'The theme has been deleted');
+        return response()->redirectToRoute('admin.themes.index')->with('successMessage', 'Theme deleted.');
     }
 
     protected function builtInThemeRefusal(): RedirectResponse

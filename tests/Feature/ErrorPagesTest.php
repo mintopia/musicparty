@@ -156,7 +156,7 @@ it('shows a distinct banned 403', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->where('icon', 'ti-ban')
             ->where('title', "You can't join {$party->name}")
-            ->where('message', "The host has removed you from this party. Ask {$party->user->nickname}, the owner, if you think that's a mistake.")
+            ->where('message', "The owner has removed you from this party. Ask {$party->user->nickname}, the owner, if you think that's a mistake.")
             ->where('actions.0.label', 'Go to Home'));
 });
 
@@ -188,7 +188,7 @@ it('explains a disabled AI reviews feature with a settings link for owners only'
     $this->actingAs($moderator)->get(route('parties.ai-reviews.index', $party))
         ->assertNotFound()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('message', "The host hasn't turned this on. Moderators still approve or reject Flagged Requests by hand.")
+            ->where('message', "The owner hasn't turned this on. Moderators still approve or reject flagged requests by hand.")
             ->has('actions', 1)
             ->where('actions.0.label', 'Go to Moderation')
             ->where('actions.0.href', route('parties.moderation.index', $party)));

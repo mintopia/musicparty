@@ -46,10 +46,10 @@ class Theme extends Model
     /** Editable colour tokens, mapped to their `--mp-*` CSS variables. Unset tokens fall back to the stock look. */
     public const COLOUR_TOKENS = [
         'primary' => 'Primary',
-        'nav-background' => 'Navigation Background',
+        'nav-background' => 'Navigation background',
         'surface' => 'Surface',
         'text' => 'Text',
-        'muted' => 'Muted Text',
+        'muted' => 'Muted text',
         'border' => 'Border',
         'success' => 'Success',
         'danger' => 'Danger',

@@ -54,7 +54,7 @@ it('updates settings and reports validation errors', function () {
 
     $this->actingAs($this->admin)->patch(route('admin.settings.update'), ['site_title' => 'Party', 'site_flag' => true])
         ->assertRedirect(route('admin.settings.index'))
-        ->assertSessionHas('successMessage', 'Settings have been updated');
+        ->assertSessionHas('successMessage', 'Settings saved.');
 
     expect($text->fresh()->value)->toBe('Party')->and($flag->fresh()->value)->toBeTrue();
 });
@@ -82,7 +82,7 @@ it('edits and updates a social provider', function () {
     $this->actingAs($this->admin)->patch(route('admin.settings.socialproviders.update', $this->provider), [
         'name' => 'Renamed', 'client_secret' => 'abc', 'enabled' => true,
     ])->assertRedirect(route('admin.settings.index'))
-        ->assertSessionHas('successMessage', 'Renamed has been updated');
+        ->assertSessionHas('successMessage', 'Renamed saved.');
 
     expect($this->provider->fresh())->name->toBe('Renamed')->enabled->toBeTrue()->auth_enabled->toBeFalse();
 });

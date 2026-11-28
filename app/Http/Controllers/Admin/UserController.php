@@ -233,7 +233,7 @@ class UserController extends Controller
     {
         $this->updateObject($user, $request);
 
-        return response()->redirectToRoute('admin.users.show', $user->id)->with('successMessage', 'The user has been updated');
+        return response()->redirectToRoute('admin.users.show', $user->id)->with('successMessage', 'User saved.');
     }
 
     protected function updateObject(User $user, Request $request): void
@@ -292,7 +292,7 @@ class UserController extends Controller
             return response()->redirectToRoute('admin.users.show', $user->id)->with('errorMessage', $blocker);
         }
 
-        return response()->redirectToRoute('admin.users.index')->with('successMessage', 'The user has been deleted');
+        return response()->redirectToRoute('admin.users.index')->with('successMessage', 'User deleted.');
     }
 
     protected function deletionBlocker(Request $request, User $user): ?string

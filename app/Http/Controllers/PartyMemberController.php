@@ -188,7 +188,7 @@ class PartyMemberController extends Controller
         $user->role()->associate($role);
         $user->save();
 
-        return response()->redirectToRoute('parties.users.show', [$party->code, $user->id])->with('successMessage', 'The user has been updated');
+        return response()->redirectToRoute('parties.users.show', [$party->code, $user->id])->with('successMessage', 'Member saved.');
     }
 
     /**

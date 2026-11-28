@@ -103,18 +103,18 @@ it('creates, updates and deletes a filter with flash messages', function () {
     $this->actingAs($this->owner)
         ->post(route('parties.moderation.store', $this->party->code), ['type' => 'mtArtist', 'value' => 'Nope', 'enabled' => true, 'action' => 'flag'])
         ->assertRedirect(route('parties.moderation.index', $this->party->code))
-        ->assertSessionHas('successMessage', 'The filter has been created');
+        ->assertSessionHas('successMessage', 'Rule created.');
     $created = $this->party->moderations()->where('value', 'Nope')->firstOrFail();
     expect($created->type)->toBe(PartyModerationType::mtArtist);
 
     $this->actingAs($this->owner)
         ->patch(route('parties.moderation.update', [$this->party->code, $created->id]), ['type' => 'mtAlbum', 'value' => 'Other'])
-        ->assertSessionHas('successMessage', 'The filter has been updated');
+        ->assertSessionHas('successMessage', 'Rule updated.');
     expect($created->refresh()->value)->toBe('Other')->and($created->enabled)->toBeFalse();
 
     $this->actingAs($this->owner)
         ->delete(route('parties.moderation.destroy', [$this->party->code, $created->id]))
-        ->assertSessionHas('successMessage', 'The filter has been deleted');
+        ->assertSessionHas('successMessage', 'Rule deleted.');
     expect(PartyModeration::query()->find($created->id))->toBeNull();
 });
 

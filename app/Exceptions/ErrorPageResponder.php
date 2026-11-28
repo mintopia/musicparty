@@ -14,7 +14,7 @@ class ErrorPageResponder
     private const array PAGES = [
         403 => [
             'title' => 'You can\'t open that page',
-            'message' => 'Your account doesn\'t have access to this. If that seems wrong, ask the host or the site admin.',
+            'message' => 'Your account doesn\'t have access to this. If that seems wrong, ask the owner or the site admin.',
         ],
         404 => [
             'title' => 'We can\'t find that page',
@@ -22,7 +22,7 @@ class ErrorPageResponder
         ],
         500 => [
             'title' => 'Something went wrong on our side',
-            'message' => 'Your Requests and votes are safe. Try again in a minute. If it keeps happening, tell the host or the site admin.',
+            'message' => 'Your requests and votes are safe. Try again in a minute. If it keeps happening, tell the owner or the site admin.',
         ],
     ];
 
@@ -89,7 +89,7 @@ class ErrorPageResponder
         return [
             ...$props,
             'title' => 'No party with that code',
-            'message' => 'Check the party code on the TV, or ask the host for the link.',
+            'message' => 'Check the party code on the TV, or ask the owner for the link.',
             'typedCode' => mb_strtoupper($typed),
             'breadcrumbs' => $this->breadcrumbs('Party not found'),
         ];
@@ -144,7 +144,7 @@ class ErrorPageResponder
             return [
                 ...$props,
                 'title' => "You can't join {$party->name}",
-                'message' => "The host has removed you from this party. {$askOwner}, if you think that's a mistake.",
+                'message' => "The owner has removed you from this party. {$askOwner}, if you think that's a mistake.",
                 'icon' => 'ti-ban',
                 'breadcrumbs' => $this->breadcrumbs('Not allowed', $party),
                 'actions' => [['label' => 'Go to Home', 'href' => route('home'), 'icon' => 'ti-home']],

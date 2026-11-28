@@ -55,13 +55,13 @@ class UserController extends Controller
         Auth::logout();
         $request->session()->regenerate(true);
 
-        return response()->redirectToRoute('home')->with('successMessage', 'You have been logged out');
+        return response()->redirectToRoute('home')->with('successMessage', 'Logged out.');
     }
 
     public function login_redirect(SocialProvider $socialprovider): RedirectResponse
     {
         if (! $socialprovider->enabled || ! $socialprovider->auth_enabled) {
-            return response()->redirectToRoute('login')->with('errorMessage', 'Unable to login');
+            return response()->redirectToRoute('login')->with('errorMessage', 'Unable to log in');
         }
 
         return $socialprovider->redirect();
@@ -70,10 +70,10 @@ class UserController extends Controller
     public function login_return(Request $request, SocialProvider $socialprovider): RedirectResponse
     {
         if (Auth::hasUser()) {
-            return response()->redirectToIntended(route('home'))->with('successMessage', 'You have been logged in');
+            return response()->redirectToIntended(route('home'));
         }
         if (! $socialprovider->enabled || ! $socialprovider->auth_enabled) {
-            return response()->redirectToRoute('login')->with('errorMessage', 'Unable to login');
+            return response()->redirectToRoute('login')->with('errorMessage', 'Unable to log in');
         }
         try {
             $user = $socialprovider->user();
@@ -85,7 +85,7 @@ class UserController extends Controller
                 Auth::login($user);
                 $user->last_login = Carbon::now();
                 $user->save();
-                $response = response()->redirectToIntended(route('home'))->with('successMessage', 'You have been logged in');
+                $response = response()->redirectToIntended(route('home'));
                 if ($user->first_login && $intended !== null) {
                     $request->session()->put('url.intended', $intended);
                 }
@@ -98,7 +98,7 @@ class UserController extends Controller
             Log::error($ex->getMessage());
         }
 
-        return response()->redirectToRoute('login')->with('errorMessage', 'Unable to login');
+        return response()->redirectToRoute('login')->with('errorMessage', 'Unable to log in');
     }
 
     public function login(Request $request, PartyInvite $invite): Response
@@ -137,7 +137,7 @@ class UserController extends Controller
         $user->terms_agreed_at = now();
         $user->save();
 
-        return response()->redirectToIntended(route('home'))->with('successMessage', 'Your account has been created');
+        return response()->redirectToIntended(route('home'))->with('successMessage', 'Account created.');
     }
 
     public function edit(Request $request): Response
@@ -153,7 +153,7 @@ class UserController extends Controller
         $user->nickname = $request->input('nickname');
         $user->save();
 
-        return response()->redirectToRoute('user.profile')->with('successMessage', 'Your profile has been updated');
+        return response()->redirectToRoute('user.profile')->with('successMessage', 'Profile saved.');
     }
 
     public function spotify(Request $request): RedirectResponse|Response

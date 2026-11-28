@@ -228,10 +228,10 @@ class PartyController extends Controller
         }
 
         if ($party->wasChanged('code')) {
-            return redirect()->route('parties.edit', $party->code)->with('successMessage', 'The party has been updated');
+            return redirect()->route('parties.edit', $party->code)->with('successMessage', 'Party saved.');
         }
 
-        return redirect()->to(url()->previous(route('parties.edit', $party->code)))->with('successMessage', 'The party has been updated');
+        return redirect()->to(url()->previous(route('parties.edit', $party->code)))->with('successMessage', 'Party saved.');
     }
 
     protected function updateObject(Party $party, Request $request): void

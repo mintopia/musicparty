@@ -105,7 +105,7 @@ it('refuses login when the provider has login disabled', function (array $flags)
 
     $this->get(route('login.return', 'discord'))
         ->assertRedirect(route('login'))
-        ->assertSessionHas('errorMessage', 'Unable to login');
+        ->assertSessionHas('errorMessage', 'Unable to log in');
     $this->get(route('login.redirect', 'discord'))->assertRedirect(route('login'));
 
     $this->assertGuest();

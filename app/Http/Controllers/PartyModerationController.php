@@ -98,7 +98,7 @@ class PartyModerationController extends Controller
 
         return response()
             ->redirectToRoute('parties.moderation.index', $party->code)
-            ->with('successMessage', 'The filter has been created');
+            ->with('successMessage', 'Rule created.');
     }
 
     public function edit(Party $party, PartyModeration $moderation): Response
@@ -118,7 +118,7 @@ class PartyModerationController extends Controller
 
         return redirect()
             ->route('parties.moderation.index', $party->code)
-            ->with('successMessage', 'The filter has been updated');
+            ->with('successMessage', 'Rule updated.');
     }
 
     protected function updateObject(PartyModeration $moderation, PartyModerationRequest $request): void
@@ -172,6 +172,6 @@ class PartyModerationController extends Controller
 
         return response()
             ->redirectToRoute('parties.moderation.index', $party->code)
-            ->with('successMessage', 'The filter has been deleted');
+            ->with('successMessage', 'Rule deleted.');
     }
 }

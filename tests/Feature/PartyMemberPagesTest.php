@@ -191,7 +191,7 @@ it('redirects to the member with a flash after update', function () {
     $this->actingAs($this->owner)
         ->patch(route('parties.users.update', [$this->party->code, $this->target->id]), ['role' => 'vip'])
         ->assertRedirect(route('parties.users.show', [$this->party->code, $this->target->id]))
-        ->assertSessionHas('successMessage', 'The user has been updated');
+        ->assertSessionHas('successMessage', 'Member saved.');
 
     expect($this->target->fresh()->role->code)->toBe('vip');
 });

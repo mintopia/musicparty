@@ -62,7 +62,7 @@ it('rejects codes outside 3 to 10 letters or digits', function (string $typed, s
     'too long' => ['KXQBZKXQBZK', 'Party codes are 3 to 10 letters or digits.'],
     'symbol' => ['KX-B', 'Party codes are 3 to 10 letters or digits.'],
     'empty' => ['', 'Enter the party code.'],
-    'unknown' => ['ZZZZ', "We can't find a party with that code. Check the TV or ask the host."],
+    'unknown' => ['ZZZZ', "We can't find a party with that code. Check the TV or ask the owner."],
 ]);
 
 it('throttles the join box per address', function () {

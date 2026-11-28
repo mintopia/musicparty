@@ -238,14 +238,14 @@ class UpcomingSongController extends Controller
             : null;
         $song->forceFill(['scheduled_for' => $scheduledFor, 'not_before' => $scheduledFor])->save();
 
-        return response()->redirectToRoute('parties.songs.show', [$party->code, $song->id])->with('successMessage', 'The song schedule has been updated');
+        return response()->redirectToRoute('parties.songs.show', [$party->code, $song->id])->with('successMessage', 'Request schedule saved.');
     }
 
     public function destroy(Party $party, UpcomingSong $song, DeleteRequest $deleteRequest): RedirectResponse
     {
         $deleteRequest->handle($song);
 
-        return response()->redirectToRoute('parties.songs.index', $party->code)->with('successMessage', 'The Request has been removed');
+        return response()->redirectToRoute('parties.songs.index', $party->code)->with('successMessage', 'Request removed.');
     }
 
     /**

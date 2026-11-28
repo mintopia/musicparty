@@ -19,8 +19,8 @@ class PartyFeatureDisabledException extends NotFoundHttpException
     {
         return new self(
             'AI reviews are off for this party',
-            'Turn on the AI Request Review mod to have new Requests checked against your guidelines.',
-            "The host hasn't turned this on. Moderators still approve or reject Flagged Requests by hand.",
+            'Turn on the AI Request Review mod to have new requests checked against your guidelines.',
+            "The owner hasn't turned this on. Moderators still approve or reject flagged requests by hand.",
             'ti-robot-off',
         );
     }

@@ -60,6 +60,6 @@ class SocialProviderController extends Controller
         }
         $provider->save();
 
-        return response()->redirectToRoute('admin.settings.index')->with('successMessage', "{$provider->name} has been updated");
+        return response()->redirectToRoute('admin.settings.index')->with('successMessage', "{$provider->name} saved.");
     }
 }

@@ -18,7 +18,7 @@ class LinkedAccountController extends Controller
         }
         $account->delete();
 
-        return response()->redirectToRoute('admin.users.show', $account->user->id)->with('successMessage', 'The account has been deleted');
+        return response()->redirectToRoute('admin.users.show', $account->user->id)->with('successMessage', 'Account removed.');
     }
 
     public function delete(User $user, LinkedAccount $account): RedirectResponse|Response

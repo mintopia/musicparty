@@ -39,7 +39,7 @@ class PartyJoinRequest extends FormRequest
         return [
             'code.required' => 'Enter the party code.',
             'code.regex' => 'Party codes are 3 to 10 letters or digits.',
-            'code.exists' => "We can't find a party with that code. Check the TV or ask the host.",
+            'code.exists' => "We can't find a party with that code. Check the TV or ask the owner.",
         ];
     }
 }

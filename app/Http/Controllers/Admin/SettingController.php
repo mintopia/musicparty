@@ -57,7 +57,7 @@ class SettingController extends Controller
             }
         }
 
-        return response()->redirectToRoute('admin.settings.index')->with('successMessage', 'Settings have been updated');
+        return response()->redirectToRoute('admin.settings.index')->with('successMessage', 'Settings saved.');
     }
 
     /**
