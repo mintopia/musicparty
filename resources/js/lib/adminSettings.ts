@@ -52,3 +52,11 @@ export function labelFor(setting: SettingField): string {
 export function hintFor(setting: SettingField): string | undefined {
     return copy[setting.code]?.hint ?? setting.description ?? undefined;
 }
+
+export const SETTINGS_TABS = [
+    {id: 'general', label: 'General'},
+    {id: 'branding', label: 'Branding'},
+    {id: 'providers', label: 'Sign-in providers'},
+] as const;
+
+export type SettingsTabId = (typeof SETTINGS_TABS)[number]['id'];

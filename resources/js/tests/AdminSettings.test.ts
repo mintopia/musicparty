@@ -1,6 +1,7 @@
 import {mount} from '@vue/test-utils';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import SettingsIndex from '@/pages/Admin/Settings/Index.vue';
+import ThemesIndex from '@/pages/Admin/Themes/Index.vue';
 import ProviderEdit from '@/pages/Admin/SocialProviders/Edit.vue';
 
 const inertia = vi.hoisted(() => ({patch: vi.fn(), routerPatch: vi.fn()}));
@@ -104,6 +105,44 @@ describe('admin settings pages', () => {
         expect(edit.find('[data-test=secret-warning]').exists()).toBe(false);
         await edit.get('form').trigger('submit');
         expect(inertia.patch).toHaveBeenCalledWith('/admin/settings/socialproviders/4');
+    });
+
+    it('masks the client secret until the reveal button is pressed', async () => {
+        const edit = mount(ProviderEdit, {
+            props: {
+                provider: {
+                    id: 4,
+                    name: 'Steam',
+                    can_be_renamed: false,
+                    supports_auth: true,
+                    enabled: true,
+                    auth_enabled: true,
+                },
+                settings: [{code: 'client_secret', name: 'API Key', description: null, required: true, value: 'abc'}],
+            },
+        });
+        const input = edit.get('input[name="client_secret"]');
+        const toggle = edit.get('[data-test=secret-toggle]');
+        expect(input.attributes('type')).toBe('password');
+        expect(toggle.attributes('aria-label')).toBe('Show secret');
+        expect(toggle.attributes('aria-pressed')).toBe('false');
+        await toggle.trigger('click');
+        expect(input.attributes('type')).toBe('text');
+        expect(toggle.attributes('aria-label')).toBe('Hide secret');
+        expect(toggle.attributes('aria-pressed')).toBe('true');
+    });
+
+    it('opens the requested settings tab and shows Themes as a selected tab on the Themes page', async () => {
+        window.history.replaceState({}, '', '/admin/settings?tab=branding');
+        const settings = mount(SettingsIndex, {props: {settings: [], socialProviders: []}});
+        expect(settings.get('[data-test=tab-branding]').attributes('aria-selected')).toBe('true');
+        window.history.replaceState({}, '', '/admin/settings');
+
+        const themes = mount(ThemesIndex, {props: {themes: []}});
+        expect(themes.get('[data-test=themes-link]').classes()).toContain('active');
+        expect(themes.get('[data-test=themes-link]').attributes('aria-current')).toBe('page');
+        expect(themes.get('[data-test=tab-providers]').attributes('href')).toBe('/admin/settings?tab=providers');
+        expect(themes.find('h1').text()).toBe('Settings');
     });
 
     it('shows rename and auth fields only when supported and patches the provider', async () => {

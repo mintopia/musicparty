@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Head, Link, useForm} from '@inertiajs/vue3';
-import {computed} from 'vue';
+import {computed, ref} from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import CopyButton from '@/components/CopyButton.vue';
 import PageHead from '@/components/PageHead.vue';
@@ -31,6 +31,7 @@ const form = useForm<Record<string, string | boolean>>({
 });
 
 const secretCode = 'client_secret';
+const secretVisible = ref(false);
 
 const secretWarning = computed(() => {
     const secret = props.settings.find((setting) => setting.code === secretCode);
@@ -116,13 +117,27 @@ function submit(): void {
                                 <input
                                     :id="setting.code"
                                     v-model="form[setting.code]"
-                                    type="password"
+                                    :type="secretVisible ? 'text' : 'password'"
                                     :name="setting.code"
                                     class="form-control"
                                     :class="{'is-invalid': form.errors[setting.code] || secretWarning}"
                                     autocomplete="new-password"
                                     placeholder="Paste the secret"
                                 />
+                                <button
+                                    type="button"
+                                    class="btn btn-icon"
+                                    data-test="secret-toggle"
+                                    :aria-label="secretVisible ? 'Hide secret' : 'Show secret'"
+                                    :aria-pressed="secretVisible"
+                                    @click="secretVisible = !secretVisible"
+                                >
+                                    <i
+                                        class="icon ti"
+                                        :class="secretVisible ? 'ti-eye-off' : 'ti-eye'"
+                                        aria-hidden="true"
+                                    ></i>
+                                </button>
                                 <button type="submit" class="btn" data-test="secret-save" :disabled="form.processing">
                                     Save
                                 </button>
