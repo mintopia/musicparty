@@ -35,7 +35,12 @@ const isCurrentTrack = computed(
 </script>
 
 <template>
-    <div v-if="state.now !== null && wham" class="wham-stage" data-test="wham-takeover">
+    <div
+        v-if="state.now !== null && wham"
+        class="wham-stage"
+        :class="{'has-status': !connected || paused}"
+        data-test="wham-takeover"
+    >
         <div class="wham-word" data-test="wham-word">{{ whamageddonName(state.now) }}</div>
         <div class="wham-out">Everyone listening is out.</div>
         <div class="wham-track">
@@ -165,6 +170,7 @@ const isCurrentTrack = computed(
 .wham-foot {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 10px;
     padding: 14px 0 16px;
     --playback-progress-height: 4px;
@@ -187,6 +193,10 @@ const isCurrentTrack = computed(
 @media (max-width: 575px) {
     .wham-stage {
         padding: 20px 12px 6px;
+    }
+
+    .wham-stage.has-status {
+        padding-block-start: 44px;
     }
 
     .wham-out {

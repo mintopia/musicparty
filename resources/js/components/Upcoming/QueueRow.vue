@@ -102,7 +102,7 @@ function formatPlaysAt(iso: string): string {
                 <span> &middot; {{ combineArtists(song.artists) }}</span>
             </div>
             <div v-if="wham" class="wham-info" data-test="wham-info">
-                Climbs every hour &middot; next at {{ nextBump }}
+                <span>Climbs every hour</span> &middot; <span>next at {{ nextBump }}</span>
             </div>
             <div v-else class="q-by">
                 {{ combineArtists(song.artists) }}
@@ -242,8 +242,8 @@ function formatPlaysAt(iso: string): string {
     color: rgba(255, 255, 255, 0.92);
 }
 
-.wham-info b {
-    color: #fff;
+.wham-info span {
+    white-space: nowrap;
 }
 
 .wham-row .badge,
