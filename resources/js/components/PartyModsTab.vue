@@ -28,10 +28,6 @@ defineEmits<{'hold-flagged': []}>();
 
 const groups = computed(() => groupMods(props.mods));
 
-function errorFor(modCode: string, settingCode: string): string | undefined {
-    return props.errors[modCode]?.[`mods.${modCode}.settings.${settingCode}`];
-}
-
 function settingErrors(modCode: string): Record<string, string | undefined> {
     const prefix = `mods.${modCode}.settings.`;
     return Object.fromEntries(
@@ -117,16 +113,16 @@ function generalErrors(modCode: string): string[] {
                     </div>
                     <AiReviewSettings
                         v-if="mod.code === AI_REVIEW_MOD"
-                        v-model="drafts[mod.code]!.settings"
                         :id="`mod-${mod.code}`"
+                        v-model="drafts[mod.code]!.settings"
                         :settings="mod.settings"
                         :errors="settingErrors(mod.code)"
                     />
                     <ModSettingSections
                         v-else
+                        :id="`mod-${mod.code}`"
                         v-model="drafts[mod.code]!.settings"
                         :mod-code="mod.code"
-                        :id="`mod-${mod.code}`"
                         :settings="mod.settings"
                         :errors="settingErrors(mod.code)"
                         :user-search-url="userSearchUrl"

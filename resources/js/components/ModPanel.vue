@@ -59,8 +59,8 @@ function submit(): void {
 
 <template>
     <ModCard
-        v-model:open="open"
         :id="`mod-${mod.code}`"
+        v-model:open="open"
         :name="mod.name"
         :description="mod.description"
         :icon="modIcon(mod.code)"

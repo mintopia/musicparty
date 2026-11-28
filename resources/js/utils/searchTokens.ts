@@ -24,7 +24,10 @@ export function parseSearch(query: string, allowedKeys: readonly string[]): Pars
         const key = match?.[1].toLowerCase();
         const value = match ? unquote(match[2]) : '';
         if (key !== undefined && allowed.has(key) && value !== '') {
-            (tokens[key] ??= []).includes(value) || tokens[key].push(value);
+            const list = (tokens[key] ??= []);
+            if (!list.includes(value)) {
+                list.push(value);
+            }
         } else {
             words.push(word);
         }

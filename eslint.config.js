@@ -32,6 +32,21 @@ export default tseslint.config(
     },
     {
         files: ['resources/js/pages/**/*.vue'],
+        rules: {'vue/multi-word-component-names': 'off', 'vue/prop-name-casing': 'off'},
+    },
+    {
+        files: ['resources/js/components/**/*.vue'],
         rules: {'vue/multi-word-component-names': 'off'},
+    },
+    {
+        files: ['resources/js/**/*.{ts,vue}'],
+        rules: {
+            'vue/require-default-prop': 'off',
+            '@typescript-eslint/no-unused-vars': ['error', {varsIgnorePattern: '^_', argsIgnorePattern: '^_'}],
+        },
+    },
+    {
+        files: ['resources/js/tests/**/*.ts'],
+        rules: {'vue/one-component-per-file': 'off'},
     },
 );

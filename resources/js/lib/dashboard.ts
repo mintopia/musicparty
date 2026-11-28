@@ -5,13 +5,7 @@ import {activate, control, devices} from '@/routes/api/v1/parties';
 import {start} from '@/routes/api/v1/parties/playback';
 import {destroy, play} from '@/routes/api/v1/parties/upcomingsongs';
 import {flaggedApproveUrl, flaggedRejectUrl} from '@/lib/flagged';
-import type {
-    DashboardDevice,
-    DashboardRequest,
-    DashboardStartState,
-    DashboardStartTarget,
-    LegacyPlaybackStatus,
-} from '@/types';
+import type {DashboardDevice, DashboardStartState} from '@/types';
 
 export type PanelState = DashboardStartState | 'starting' | 'rate_limited' | 'stale';
 export type ControlAction = 'play' | 'pause' | 'next' | 'previous' | 'seek';

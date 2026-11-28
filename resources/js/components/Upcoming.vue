@@ -353,10 +353,10 @@ onBeforeUnmount(() => {
         <div v-if="upcoming.length > 0" class="card queue-card" data-test="queue-card">
             <TransitionGroup name="queue" tag="div" class="list-group list-group-flush">
                 <QueueRow
-                    v-for="(song, index) in upcoming"
+                    v-for="(song, rowIndex) in upcoming"
                     :key="song.id"
                     :song="song"
-                    :position="index + 1"
+                    :position="rowIndex + 1"
                     :party="party"
                     :timezone="timezone"
                     :can-manage="canManage"

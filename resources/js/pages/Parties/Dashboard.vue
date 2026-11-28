@@ -130,8 +130,8 @@ onBeforeUnmount(() => {
                     :device-id="control.start.selectedDeviceId"
                 />
                 <RequestsToggle
-                    class="mb-3"
                     v-if="party.canManage"
+                    class="mb-3"
                     :code="party.code"
                     :allow-requests="party.allowRequests"
                 />

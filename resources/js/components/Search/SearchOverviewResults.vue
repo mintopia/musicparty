@@ -34,10 +34,10 @@ const href = (target: LinkTarget): string => (typeof target === 'string' ? targe
 <template>
     <div data-test="search-overview">
         <div
+            v-if="results.weak"
             class="alert alert-warning mt-4 mb-0 notice"
             role="status"
             data-test="no-close-matches"
-            v-if="results.weak"
         >
             <i class="icon ti ti-alert-circle fs-2"></i>
             <div>

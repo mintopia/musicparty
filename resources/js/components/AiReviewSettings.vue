@@ -33,21 +33,21 @@ const advancedHasError = computed(() => advanced.value.some((s) => props.errors[
 <template>
     <div class="ai-settings" data-test="ai-review-settings">
         <AiReviewEngineSection
-            v-model="values"
             :id="id"
+            v-model="values"
             :driver="driver"
             :key-setting="keySetting"
             :key-saved="keySaved"
             :errors="errors"
         />
 
-        <AiReviewKeySetup v-if="keySetting && !keySaved" v-model="values" :id="id" :errors="errors" />
+        <AiReviewKeySetup v-if="keySetting && !keySaved" :id="id" v-model="values" :errors="errors" />
 
         <fieldset class="ai-gated" :disabled="locked" :class="{'ai-gated-off': locked}" data-test="ai-gated">
-            <AiReviewDecisionSection v-model="values" :id="id" :locked="locked" :errors="errors" />
+            <AiReviewDecisionSection :id="id" v-model="values" :locked="locked" :errors="errors" />
             <AiReviewGuidelinesSection
-                v-model="values"
                 :id="id"
+                v-model="values"
                 :locked="locked"
                 :has-context-setting="hasContextSetting"
                 :errors="errors"

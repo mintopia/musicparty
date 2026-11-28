@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* eslint-disable vue/no-mutating-props -- the Inertia form object is owned by the parent page and bound by reference */
 import {computed, ref} from 'vue';
 import CopyButton from '@/components/CopyButton.vue';
 import OptionPicker from '@/components/OptionPicker.vue';
