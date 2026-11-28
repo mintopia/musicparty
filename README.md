@@ -25,9 +25,9 @@ Horizon runs the queue workers, and Pulse and Horizon are limited to the admin r
 Tests use Pest and Vitest. PHPStan runs at level 8, with Pint, Rector, ESLint and Prettier for style. Architecture
 decisions are recorded in [`docs/adr`](docs/adr), and [`GLOSSARY.md`](GLOSSARY.md) defines the terms used in the app.
 
-## Development Setup
+## Development setup
 
-You will need to create a Discord application and have the Client ID and Client Secret available.
+Create a Discord application first and keep its Client ID and Client Secret to hand.
 
 ```bash
 cp .env.example .env
@@ -57,7 +57,7 @@ docker compose run --rm npm run typecheck
 docker compose run --rm npm run lint
 ```
 
-## Production Deployment
+## Production deployment
 
 Music Party runs on a single host as one image (`ghcr.io/mintopia/musicparty`) started as several services. See
 [`docker-compose.production.example.yml`](docker-compose.production.example.yml) for a complete, maintained example,
@@ -102,7 +102,7 @@ docker compose pull && docker compose up -d
 docker compose ps
 ```
 
-Redis moved from `6.2.6` to `7.4`. The append-only data in the `redisdata` volume is read by 7.4 without conversion,
+Redis went from `6.2.6` to `7.4`. The append-only data in the `redisdata` volume is read by 7.4 without conversion,
 but it does not roll back to 6.2, so take the database backup and keep a copy of the `redisdata` volume before
 upgrading an existing deployment.
 
@@ -153,8 +153,7 @@ a while to settle.
 
 ## Troubleshooting
 
-Everything is logged to the normal Laravel logger. If the logs don't explain the problem, these `.env` options change
-how updates run.
+Logs go to the normal Laravel logger. If they don't explain the problem, these `.env` options change how updates run.
 
 - `MUSICPARTY_PREVENT_OVERLAPPING_UPDATES=false` - Party updates normally never run at the same time. Set this to
   false to allow it, if that causes problems in your deployment.
@@ -222,7 +221,7 @@ service:
       exporters: [debug]
 ```
 
-## Modding Support
+## Mods
 
 Mods live in `app/Mods/<Name>/` and are discovered automatically (see
 [ADR 0009](docs/adr/0009-mod-discovery-scans-app-mods-once-per-worker.md)). A mod needs:
