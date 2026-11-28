@@ -72,7 +72,6 @@ function formatPlaysAt(iso: string): string {
         <div class="q-main">
             <div class="q-title">
                 <span>{{ song.name }}</span>
-                <span v-if="song.next" class="badge bg-green-lt" data-test="next-request">Next</span>
                 <span v-if="song.held" class="badge bg-yellow-lt" data-test="held-request">Held</span>
                 <span v-if="isMine" class="badge bg-blue-lt" data-test="your-request">You</span>
                 <span v-if="song.decoration?.label" class="badge bg-azure-lt" data-test="decoration-label">{{
@@ -87,16 +86,18 @@ function formatPlaysAt(iso: string): string {
                 >
             </div>
             <div class="q-by">
-                {{ combineArtists(song.artists) }} &middot;
-                <template v-if="isMine">Requested by <b>you</b></template>
-                <template v-else-if="song.user"
-                    >Requested by <b>{{ song.user }}</b></template
-                >
-                <template v-else-if="customFallbackName">{{ customFallbackName }}</template>
-                <span v-else class="mp-credit" data-test="fallback-credit">
-                    <i class="icon ti ti-playlist"></i>From the party&rsquo;s Fallback Playlist
-                </span>
+                {{ combineArtists(song.artists) }}
                 <span class="q-length-inline"> &middot; {{ formatMs(song.length) }}</span>
+                <div class="q-requester" data-test="requester">
+                    <template v-if="isMine">Requested by <b>you</b></template>
+                    <template v-else-if="song.user"
+                        >Requested by <b>{{ song.user }}</b></template
+                    >
+                    <template v-else-if="customFallbackName">{{ customFallbackName }}</template>
+                    <span v-else class="mp-credit" data-test="fallback-credit">
+                        <i class="icon ti ti-playlist"></i>From the party&rsquo;s Fallback Playlist
+                    </span>
+                </div>
             </div>
         </div>
         <div class="q-len text-secondary">{{ formatMs(song.length) }}</div>

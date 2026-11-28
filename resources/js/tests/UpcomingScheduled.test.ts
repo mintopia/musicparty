@@ -92,12 +92,14 @@ describe('Upcoming guest rows', () => {
 });
 
 describe('Upcoming layout', () => {
-    it('numbers rows, keeps artist and requester on one line, and offers search when empty', async () => {
+    it('numbers rows, puts the requester on its own line under the artist, and offers search when empty', async () => {
         const wrapper = mount(Upcoming, {props: {party: 'ABC', initialState: [song(1), song(2)]}});
 
         await wrapper.vm.$nextTick();
         expect(wrapper.findAll('.q-pos').map((n) => n.text())).toEqual(['1', '2']);
-        expect(wrapper.get('.q-by').text()).toContain('A · Requested by u');
+        expect(wrapper.get('.q-by').text()).toContain('A');
+        expect(wrapper.get('[data-test="requester"]').text()).toBe('Requested by u');
+        expect(wrapper.find('[data-test="next-request"]').exists()).toBe(false);
 
         const empty = mount(Upcoming, {props: {party: 'ABC', initialState: []}});
         await empty.vm.$nextTick();

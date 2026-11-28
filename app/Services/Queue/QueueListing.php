@@ -11,8 +11,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Pages through the Party's waiting Requests in the order the selector ranks them, with the Request that plays next flagged
- * and held Requests (not yet released) listed after it and flagged as held.
+ * Pages through the Party's waiting Requests in the order the selector ranks them, with held Requests (not yet released)
+ * listed after the ready ones and flagged as held.
  */
 class QueueListing
 {
@@ -34,7 +34,7 @@ class QueueListing
     }
 
     /**
-     * @return array{items: Collection<int, UpcomingSong>, total: int, random_order: bool, states: array<int, array{held: bool, next?: bool, random_order?: bool}>}
+     * @return array{items: Collection<int, UpcomingSong>, total: int, random_order: bool, states: array<int, array{held: bool, random_order?: bool}>}
      */
     public function page(Party $party, int $offset, int $limit): array
     {
@@ -52,13 +52,12 @@ class QueueListing
         $this->mods->preloadDecorations($party, $items);
 
         $randomOrder = (bool) $party->weighted;
-        $nextId = $ranked['ready'][0] ?? null;
         $heldIds = array_flip($ranked['held']);
 
         $states = [];
         foreach ($items as $request) {
             $states[$request->id] = ['held' => isset($heldIds[$request->id])]
-                + ($randomOrder ? ['random_order' => true] : ['next' => $request->id === $nextId]);
+                + ($randomOrder ? ['random_order' => true] : []);
         }
 
         return ['items' => $items, 'total' => count($ordered), 'random_order' => $randomOrder, 'states' => $states];

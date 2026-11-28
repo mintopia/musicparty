@@ -296,9 +296,18 @@ class Party extends Model
             ->first();
     }
 
+    public function sentToPlayer(): ?UpcomingSong
+    {
+        return $this->upcoming()
+            ->whereNotNull('queued_at')
+            ->doesntHave('played')
+            ->orderBy('queued_at', 'desc')
+            ->first();
+    }
+
     public function getState(): object
     {
-        $next = $this->next();
+        $next = $this->sentToPlayer();
         $current = $this->current();
 
         return (object) [

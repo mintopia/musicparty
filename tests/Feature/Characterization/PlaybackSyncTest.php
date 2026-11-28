@@ -413,3 +413,11 @@ it('does not write or broadcast for a progress-only poll', function () {
     expect($party->fresh()->last_updated_at->equalTo($touchedAt))->toBeTrue()
         ->and($party->getState()->status->progressMs)->toBe(21000);
 });
+
+it('reports no up next in getState once the sent request has already played', function () {
+    [$party] = syncParty();
+    $request = UpcomingSong::factory()->for($party)->create(['queued_at' => now()]);
+    PlayedSong::factory()->for($party)->create(['upcoming_song_id' => $request->id, 'song_id' => $request->song_id]);
+
+    expect($party->fresh()->getState()->next)->toBeNull();
+});

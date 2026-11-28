@@ -92,7 +92,7 @@ it('lists requests in the same order the selector ranks them with a trust bonus'
     expect($listed)->toBe([$high->id, $low->id])->and($picked)->toBe($listed);
 });
 
-it('flags the first selectable request as next and held requests as held', function () {
+it('lists held requests last and flags them as held, without flagging a next request', function () {
     $party = dashboardParty();
     $held = dashboardRequest($party, ['score' => 50, 'queued_at' => null, 'not_before' => now()->addHour()]);
     $first = dashboardRequest($party, ['score' => 2, 'queued_at' => null]);
@@ -101,9 +101,9 @@ it('flags the first selectable request as next and held requests as held', funct
     $page = app(QueueListing::class)->page($party, 0, 10);
 
     expect($page['items']->pluck('id')->all())->toBe([$first->id, $second->id, $held->id])
-        ->and($page['states'][$first->id])->toBe(['held' => false, 'next' => true])
-        ->and($page['states'][$second->id])->toBe(['held' => false, 'next' => false])
-        ->and($page['states'][$held->id])->toBe(['held' => true, 'next' => false]);
+        ->and($page['states'][$first->id])->toBe(['held' => false])
+        ->and($page['states'][$second->id])->toBe(['held' => false])
+        ->and($page['states'][$held->id])->toBe(['held' => true]);
 });
 
 it('serves the api listing in selector order and rejects an oversized per_page', function () {
@@ -112,22 +112,22 @@ it('serves the api listing in selector order and rejects an oversized per_page',
     Sanctum::actingAs($viewer);
 
     $response = $this->getJson(route('api.v1.parties.upcomingsongs.index', [$party, 'per_page' => 1]))->assertSuccessful();
-    expect($response->json('data.0.id'))->toBe($high->id)->and($response->json('data.0.next'))->toBeTrue();
+    expect($response->json('data.0.id'))->toBe($high->id)->and($response->json('data.0'))->not->toHaveKey('next');
 
     $this->getJson(route('api.v1.parties.upcomingsongs.index', [$party, 'per_page' => 1000]))->assertJsonValidationErrors('per_page');
     $this->getJson(route('api.v1.parties.upcomingsongs.index', [$party, 'per_page' => 0]))->assertJsonValidationErrors('per_page');
 });
 
-it('renders the party page queue in selector order with next flagged', function () {
+it('renders the party page queue in selector order without flagging a next request', function () {
     [$party, $low, $high] = trustedQueue();
     $viewer = dashboardUser($party, 'user');
 
     $this->actingAs($viewer)->get(route('parties.show', $party->code))
         ->assertInertia(fn ($page) => $page
             ->where('upcoming.0.id', $high->id)
-            ->where('upcoming.0.next', true)
+            ->missing('upcoming.0.next')
             ->where('upcoming.1.id', $low->id)
-            ->where('upcoming.1.next', false));
+            ->missing('upcoming.1.next'));
 });
 
 it('does not rescore the queue for repeat listings within the cache window and refreshes after a change', function () {

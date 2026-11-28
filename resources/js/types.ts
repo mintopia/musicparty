@@ -171,7 +171,6 @@ export interface LegacyUpcomingSong extends LegacyTrack {
     created_at: string;
     scheduled_for?: string | null;
     held?: boolean;
-    next?: boolean;
     random_order?: boolean;
     position?: number;
 }
