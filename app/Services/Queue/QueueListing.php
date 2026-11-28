@@ -28,6 +28,24 @@ class QueueListing
         return $index === false ? null : $index + 1;
     }
 
+    /**
+     * @return array{position: int, held: bool, random_order?: bool}|null
+     */
+    public function placement(Party $party, int $requestId): ?array
+    {
+        $ranked = $this->ranked($party);
+        $ready = array_search($requestId, $ranked['ready'], true);
+        $held = array_search($requestId, $ranked['held'], true);
+        if ($ready === false && $held === false) {
+            return null;
+        }
+
+        return [
+            'position' => $ready !== false ? $ready + 1 : count($ranked['ready']) + $held + 1,
+            'held' => $ready === false,
+        ] + ($party->weighted ? ['random_order' => true] : []);
+    }
+
     public static function forget(int $partyId): void
     {
         Cache::forget(self::cacheKey($partyId));

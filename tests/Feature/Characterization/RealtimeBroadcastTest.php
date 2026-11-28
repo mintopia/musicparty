@@ -79,7 +79,7 @@ it('broadcasts an upcoming song update on the private party channel with the son
         ->and($channels[0])->toBeInstanceOf(PrivateChannel::class)
         ->and($channels[0]->name)->toBe('private-party.RTPT')
         ->and($payload)->toHaveKeys([
-            'score', 'queued_at', 'user', 'user_id', 'fallback_name', 'css_classes', 'id', 'created_at', 'updated_at', 'vote',
+            'score', 'queued_at', 'user', 'user_id', 'fallback_name', 'css_classes', 'id', 'created_at', 'updated_at', 'vote', 'version', 'position', 'held',
         ])
         ->and($payload['id'])->toBe($song->id)
         ->and($payload['vote'])->toBeNull()
@@ -96,7 +96,9 @@ it('broadcasts an upcoming song removal on the private party channel with the id
     expect($event)->toBeInstanceOf(ShouldBroadcast::class)
         ->and($channel)->toBeInstanceOf(PrivateChannel::class)
         ->and($channel->name)->toBe('private-party.RTPT')
-        ->and($event->broadcastWith())->toBe(['id' => 42, 'played' => false]);
+        ->and($event->broadcastWith())->toHaveKeys(['id', 'played', 'version'])
+        ->and($event->broadcastWith()['id'])->toBe(42)
+        ->and($event->broadcastWith()['played'])->toBeFalse();
 });
 
 it('keeps the Spotify token update out of the broadcast queue and sends the Web Player token immediately', function () {

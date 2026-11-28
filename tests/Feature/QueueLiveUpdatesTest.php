@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Mods\Whamageddon\Whamageddon;
 use App\Services\QueueSelector;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\WhamageddonFixtures;
@@ -91,6 +92,40 @@ describe('score broadcasts', function () {
     });
 });
 
+describe('update payload state', function () {
+    it('carries the ranked position, held flag and a version, and never a viewer vote', function () {
+        $leader = UpcomingSong::factory()->waiting()->for($this->party)->create(['score' => 9, 'score_adjustment' => 9]);
+        $held = UpcomingSong::factory()->waiting()->for($this->party)->create(['not_before' => now()->addHour()]);
+
+        $leaderPayload = (new UpdatedEvent($leader))->broadcastWith();
+        $heldPayload = (new UpdatedEvent($held))->broadcastWith();
+
+        expect($leaderPayload['position'])->toBe(1)
+            ->and($leaderPayload['held'])->toBeFalse()
+            ->and($leaderPayload['vote'])->toBeNull()
+            ->and($leaderPayload['version'])->toBeInt()
+            ->and($heldPayload['position'])->toBe(3)
+            ->and($heldPayload['held'])->toBeTrue()
+            ->and($heldPayload)->not->toHaveKey('random_order');
+    });
+
+    it('flags random order for weighted Parties', function () {
+        $this->party->forceFill(['weighted' => true])->save();
+
+        expect((new UpdatedEvent($this->request))->broadcastWith()['random_order'])->toBeTrue();
+    });
+
+    it('reflects a vote in the broadcast position', function () {
+        $other = UpcomingSong::factory()->waiting()->for($this->party)->create(['score_adjustment' => 0]);
+        $user = liveMember($this->party);
+        Event::fake([UpdatedEvent::class]);
+
+        liveVote($this->party, $other, $user, 1)->assertOk();
+
+        Event::assertDispatched(UpdatedEvent::class, fn (UpdatedEvent $event): bool => ($payload = $event->broadcastWith())['id'] === $other->id && $payload['position'] === 1 && $payload['score'] === 1);
+    });
+});
+
 describe('removal broadcasts', function () {
     it('marks a Request sent to the Player as played and a deleted one as not', function () {
         $deleted = UpcomingSong::factory()->waiting()->for($this->party)->create();
@@ -99,8 +134,15 @@ describe('removal broadcasts', function () {
         $this->request->forceFill(['queued_at' => now()])->save();
         $deleted->delete();
 
-        Event::assertDispatched(RemovedEvent::class, fn (RemovedEvent $event): bool => $event->broadcastWith() === ['id' => $this->request->id, 'played' => true]);
-        Event::assertDispatched(RemovedEvent::class, fn (RemovedEvent $event): bool => $event->broadcastWith() === ['id' => $deleted->id, 'played' => false]);
+        Event::assertDispatched(RemovedEvent::class, fn (RemovedEvent $event): bool => Arr::except($event->broadcastWith(), 'version') === ['id' => $this->request->id, 'played' => true]);
+        Event::assertDispatched(RemovedEvent::class, fn (RemovedEvent $event): bool => Arr::except($event->broadcastWith(), 'version') === ['id' => $deleted->id, 'played' => false]);
+    });
+
+    it('stamps removals with a version that never goes backwards', function () {
+        $first = (new RemovedEvent($this->party, 1))->broadcastWith()['version'];
+        $second = (new RemovedEvent($this->party, 1))->broadcastWith()['version'];
+
+        expect($second)->toBeGreaterThanOrEqual($first);
     });
 });
 

@@ -3,6 +3,7 @@
 namespace App\Events\UpcomingSong;
 
 use App\Models\UpcomingSong;
+use App\Services\Queue\QueueListing;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
@@ -15,7 +16,12 @@ class UpdatedEvent implements ShouldBroadcast
     use InteractsWithSockets;
     use SerializesModels;
 
-    public function __construct(protected UpcomingSong $song) {}
+    protected int $version;
+
+    public function __construct(protected UpcomingSong $song)
+    {
+        $this->version = (int) (microtime(true) * 1_000_000);
+    }
 
     /** @return array<string, mixed> */
     public function broadcastWith(): array
@@ -25,6 +31,8 @@ class UpdatedEvent implements ShouldBroadcast
         $data['created_at'] = $this->song->created_at?->toIso8601String();
         $data['updated_at'] = $this->song->updated_at?->toIso8601String();
         $data['vote'] = null;
+        $data['version'] = $this->version;
+        $data += app(QueueListing::class)->placement($this->song->party, $this->song->id) ?? [];
 
         return $data;
     }
