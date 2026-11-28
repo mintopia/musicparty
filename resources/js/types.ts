@@ -214,6 +214,7 @@ export interface ModSetting {
     required: boolean;
     options?: Record<string, string>;
     value_label?: string | null;
+    value_avatar?: string | null;
 }
 
 export interface PartyMod {

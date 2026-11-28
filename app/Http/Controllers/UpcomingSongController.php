@@ -30,7 +30,7 @@ class UpcomingSongController extends Controller
     {
         $providerName = $providers->forParty($party, Purpose::Control)->displayName();
         $viewer = $request->user();
-        $query = $party->upcoming()->withCount('votes')->with(['user', 'song', 'song.album', 'song.artists']);
+        $query = $party->upcoming()->withCount('votes')->with(['user.accounts', 'song', 'song.album', 'song.artists']);
         $params = [
             'order' => 'created_at',
             'order_direction' => 'desc',
@@ -112,6 +112,7 @@ class UpcomingSongController extends Controller
             'flagged' => $song->flagged_at !== null,
             'requestedBy' => $song->user ? [
                 'nickname' => $song->user->nickname,
+                'avatar' => $song->user->avatarUrl(),
                 'isYou' => $song->user_id === $viewer?->id,
             ] : null,
             'url' => route('parties.songs.show', [$party->code, $song->id]),

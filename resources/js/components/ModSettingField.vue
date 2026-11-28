@@ -101,6 +101,7 @@ function onInput(event: Event): void {
                     :model-value="typeof modelValue === 'number' ? modelValue : null"
                     :search-url="userSearchUrl ?? ''"
                     :initial-label="setting.value_label"
+                    :initial-avatar="setting.value_avatar"
                     :invalid="!!error"
                     :required="setting.required"
                     @update:model-value="emit('update:modelValue', $event)"

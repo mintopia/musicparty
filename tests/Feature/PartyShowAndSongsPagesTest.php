@@ -106,6 +106,7 @@ it('filters songs by typed tokens, requester and the chip counts', function () {
         ->where('filters.q', "sent:no by:{$nickname} artist:\"{$artist}\"")
         ->where('songs.total', 1)
         ->where('songs.data.0.requestedBy.nickname', $nickname)
+        ->where('songs.data.0.requestedBy.avatar', $this->member->user->avatarUrl())
         ->where('songs.data.0.requestedBy.isYou', false)
         ->where('counts', ['total' => 1, 'sent' => 0, 'waiting' => 1, 'scheduled' => 0, 'flagged' => 0, 'mine' => 0]));
     $get('sent:yes')->assertInertia(fn (Assert $page) => $page->where('songs.total', 0));

@@ -88,7 +88,7 @@ describe('Party songs index', () => {
                         ...row(1),
                         scheduledLabel: '22:30',
                         flagged: true,
-                        requestedBy: {nickname: 'Jess', isYou: true},
+                        requestedBy: {nickname: 'Jess', avatar: 'https://img.test/j.png', isYou: true},
                         removeUrl: '/parties/ABCD/songs/1',
                     },
                 ]),
@@ -98,6 +98,7 @@ describe('Party songs index', () => {
 
         expect(first.get('[data-test="requested-by"]').text()).toContain('Jess');
         expect(first.get('[data-test="requested-by"]').text()).toContain('You');
+        expect(first.get('[data-test="requested-by"] img').attributes('src')).toBe('https://img.test/j.png');
         expect(first.get('[data-test="scheduled-badge"]').text()).toContain('Scheduled 22:30');
         expect(first.find('[data-test="flagged-badge"]').exists()).toBe(true);
         expect(first.find('[data-test="row-menu-items"]').exists()).toBe(false);

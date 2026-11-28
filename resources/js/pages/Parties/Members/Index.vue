@@ -10,6 +10,7 @@ import SearchBar from '@/components/SearchBar.vue';
 import type {SearchChip} from '@/components/SearchBar.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import RowMenu from '@/components/RowMenu.vue';
+import UserAvatar from '@/components/UserAvatar.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type {LegacyPartyState, Paginator, When} from '@/types';
 import {hasToken, parseSearch, serializeSearch, toggleToken} from '@/utils/searchTokens';
@@ -17,6 +18,7 @@ import {hasToken, parseSearch, serializeSearch, toggleToken} from '@/utils/searc
 interface MemberRow {
     id: number;
     nickname: string;
+    avatar?: string | null;
     role: string;
     roleCode?: string;
     createdAt: When | null;
@@ -132,10 +134,6 @@ function confirmBan(): void {
         router.patch(member.url, {role: 'banned'});
     }
 }
-
-function initials(name: string): string {
-    return name.slice(0, 2).toUpperCase();
-}
 </script>
 
 <template>
@@ -180,7 +178,7 @@ function initials(name: string): string {
             <ul v-if="members.data.length > 0" class="list-group list-group-flush d-md-none" data-test="members-list">
                 <li v-for="member in members.data" :key="member.id" class="list-group-item p-3" data-test="member-card">
                     <div class="d-flex gap-3 align-items-start">
-                        <span class="avatar">{{ initials(member.nickname) }}</span>
+                        <UserAvatar :name="member.nickname" :src="member.avatar" />
                         <div class="flex-fill min-w-0">
                             <div class="d-flex align-items-center gap-2 flex-wrap">
                                 <Link :href="member.url" class="fw-semibold">{{ member.nickname }}</Link>
@@ -236,7 +234,7 @@ function initials(name: string): string {
                         <tr v-for="member in members.data" :key="member.id" data-test="member-row">
                             <td>
                                 <div class="mp-who">
-                                    <span class="avatar avatar-sm">{{ initials(member.nickname) }}</span>
+                                    <UserAvatar :name="member.nickname" :src="member.avatar" size="sm" />
                                     <Link :href="member.url" class="fw-semibold">{{ member.nickname }}</Link>
                                     <span v-if="member.isYou" class="badge bg-secondary-lt">You</span>
                                 </div>

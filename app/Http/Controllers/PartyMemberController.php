@@ -25,7 +25,7 @@ class PartyMemberController extends Controller
         $partyUpcoming = fn () => UpcomingSong::query()
             ->whereColumn('upcoming_songs.user_id', 'party_members.user_id')
             ->where('upcoming_songs.party_id', $party->id);
-        $query = $party->members()->with(['user', 'role'])
+        $query = $party->members()->with(['user.accounts', 'role'])
             ->select('party_members.*')
             ->selectSub($partyUpcoming()->selectRaw('count(*)'), 'requests_count')
             ->selectSub($partyUpcoming()->whereNotNull('flagged_at')->selectRaw('count(*)'), 'flagged_count')
@@ -87,6 +87,7 @@ class PartyMemberController extends Controller
         $members->through(fn (PartyMember $member): array => [
             'id' => $member->id,
             'nickname' => $member->user->nickname,
+            'avatar' => $member->user->avatarUrl(),
             'role' => $member->role->name,
             'roleCode' => $member->role->code,
             'createdAt' => $this->when($member->created_at),
@@ -233,13 +234,14 @@ class PartyMemberController extends Controller
     }
 
     /**
-     * @return array{id: int, nickname: string, role: string, roleCode: string, createdAt: array{iso: string, human: string}|null}
+     * @return array{id: int, nickname: string, avatar: string, role: string, roleCode: string, createdAt: array{iso: string, human: string}|null}
      */
     private function memberProps(PartyMember $member): array
     {
         return [
             'id' => $member->id,
             'nickname' => $member->user->nickname,
+            'avatar' => $member->user->avatarUrl(),
             'role' => $member->role->name,
             'roleCode' => $member->role->code,
             'createdAt' => $this->when($member->created_at),

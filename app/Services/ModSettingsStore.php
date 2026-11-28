@@ -222,6 +222,9 @@ class ModSettingsStore
     protected function presentSetting(ModSetting $definition, mixed $value, bool $stored): array
     {
         $secret = $definition->type === SettingType::stSecret;
+        $selectedUser = $definition->type === SettingType::stUser && is_numeric($value) && (int) $value > 0
+            ? User::query()->with('accounts')->find((int) $value)
+            : null;
 
         return [
             'code' => $definition->code,
@@ -233,7 +236,8 @@ class ModSettingsStore
             'default' => $secret ? null : $this->presentValue($definition->default),
             'required' => $definition->isRequired(),
             'options' => (object) ($definition->options ?? []),
-            'value_label' => $definition->type === SettingType::stUser && is_numeric($value) && (int) $value > 0 ? User::query()->whereKey((int) $value)->value('nickname') : null,
+            'value_label' => $selectedUser?->nickname,
+            'value_avatar' => $selectedUser?->avatarUrl(),
         ];
     }
 

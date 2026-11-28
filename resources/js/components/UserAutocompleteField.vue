@@ -2,9 +2,12 @@
 import axios from 'axios';
 import {computed, nextTick, onBeforeUnmount, ref} from 'vue';
 
+import UserAvatar from '@/components/UserAvatar.vue';
+
 interface UserOption {
     id: number;
     nickname: string;
+    avatar?: string | null;
 }
 
 type Status = 'idle' | 'loading' | 'error';
@@ -15,6 +18,7 @@ const props = defineProps<{
     id: string;
     searchUrl: string;
     initialLabel?: string | null;
+    initialAvatar?: string | null;
     invalid?: boolean;
     required?: boolean;
 }>();
@@ -22,6 +26,7 @@ const props = defineProps<{
 const model = defineModel<number | null>({default: null});
 
 const selectedLabel = ref<string | null>(model.value !== null ? (props.initialLabel ?? `User #${model.value}`) : null);
+const selectedAvatar = ref<string | null>(props.initialAvatar ?? null);
 const term = ref('');
 const options = ref<UserOption[]>([]);
 const status = ref<Status>('idle');
@@ -98,6 +103,7 @@ function onInput(event: Event): void {
 function choose(option: UserOption): void {
     model.value = option.id;
     selectedLabel.value = option.nickname;
+    selectedAvatar.value = option.avatar ?? null;
     closeMenu(true);
 }
 
@@ -158,10 +164,6 @@ function onFocusout(event: FocusEvent): void {
 }
 
 onBeforeUnmount(cancelTimer);
-
-function initial(name: string): string {
-    return name.trim().charAt(0).toUpperCase();
-}
 </script>
 
 <template>
@@ -181,7 +183,7 @@ function initial(name: string): string {
                 @keydown="onTriggerKeydown"
             >
                 <span v-if="selectedLabel !== null" class="d-flex align-items-center gap-2">
-                    <span class="avatar avatar-xs" aria-hidden="true">{{ initial(selectedLabel) }}</span>
+                    <UserAvatar :name="selectedLabel" :src="selectedAvatar" size="xs" />
                     <span class="text-truncate" data-test="user-selected">{{ selectedLabel }}</span>
                 </span>
                 <span v-else class="text-secondary">Select a user</span>
@@ -232,7 +234,7 @@ function initial(name: string): string {
                     @mousedown.prevent="choose(option)"
                     @mousemove="activeIndex = index"
                 >
-                    <span class="avatar avatar-xs" aria-hidden="true">{{ initial(option.nickname) }}</span>
+                    <UserAvatar :name="option.nickname" :src="option.avatar" size="xs" />
                     <span class="text-truncate">{{ option.nickname }}</span>
                 </button>
             </div>

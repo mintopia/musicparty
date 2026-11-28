@@ -10,6 +10,7 @@ import RowMenu from '@/components/RowMenu.vue';
 import SearchBar from '@/components/SearchBar.vue';
 import type {SearchChip} from '@/components/SearchBar.vue';
 import SortHeader from '@/components/SortHeader.vue';
+import UserAvatar from '@/components/UserAvatar.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import {index} from '@/routes/parties/songs';
 import type {LegacyPartyState, Paginator, When} from '@/types';
@@ -27,7 +28,7 @@ interface SongRow {
     queuedAt: When | null;
     scheduledLabel?: string | null;
     flagged?: boolean;
-    requestedBy?: {nickname: string; isYou: boolean} | null;
+    requestedBy?: {nickname: string; avatar?: string | null; isYou: boolean} | null;
     url: string;
     removeUrl?: string;
 }
@@ -117,10 +118,6 @@ function remove(song: SongRow): void {
     if (song.removeUrl) {
         router.delete(song.removeUrl);
     }
-}
-
-function initials(name: string): string {
-    return name.slice(0, 2).toUpperCase();
 }
 </script>
 
@@ -293,9 +290,12 @@ function initials(name: string): string {
                             </td>
                             <td data-test="requested-by">
                                 <span v-if="song.requestedBy" class="mp-who">
-                                    <span class="avatar avatar-sm rounded-circle">{{
-                                        initials(song.requestedBy.nickname)
-                                    }}</span>
+                                    <UserAvatar
+                                        :name="song.requestedBy.nickname"
+                                        :src="song.requestedBy.avatar"
+                                        size="sm"
+                                        circle
+                                    />
                                     {{ song.requestedBy.nickname }}
                                     <span v-if="song.requestedBy.isYou" class="badge bg-blue-lt ms-1">You</span>
                                 </span>

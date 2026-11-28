@@ -40,8 +40,8 @@ class ModUserSearchController extends Controller
         }
 
         return response()->json([
-            'data' => $query->orderBy('nickname')->limit(10)->get(['id', 'nickname'])
-                ->map(fn (User $user): array => ['id' => $user->id, 'nickname' => $user->nickname])
+            'data' => $query->with('accounts')->orderBy('nickname')->limit(10)->get()
+                ->map(fn (User $user): array => ['id' => $user->id, 'nickname' => $user->nickname, 'avatar' => $user->avatarUrl()])
                 ->all(),
         ]);
     }
