@@ -92,7 +92,7 @@ describe('Whamageddon queue row', () => {
         expect(rows[0].classes()).toEqual(expect.arrayContaining(['wham-row', 'whamageddon']));
         expect(rows[0].get('[data-test="wham-word"]').text()).toBe('Whamageddon');
         expect(rows[0].get('[data-test="wham-track"]').text()).toBe('Last Christmas');
-        expect(rows[0].get('[data-test="wham-info"]').text()).toBe('Climbs every hour · next at 21:00 · vote it down');
+        expect(rows[0].get('[data-test="wham-info"]').text()).toBe('Climbs every hour · next at 21:00');
         expect(rows[0].get('[data-test="downvote"]').text()).toBe('Vote it down');
         expect(rows[0].get('[data-test="downvote"]').attributes('aria-label')).toBe('Vote it down: Last Christmas');
         expect(rows[1].classes()).not.toContain('wham-row');
@@ -100,7 +100,7 @@ describe('Whamageddon queue row', () => {
         expect(rows[1].find('[data-test="vote-down-text"]').exists()).toBe(false);
     });
 
-    it('drops the vote-it-down copy when downvotes are off', async () => {
+    it('keeps the same info line when downvotes are off', async () => {
         const wrapper = mountQueue([queueRow()], false);
         await wrapper.vm.$nextTick();
 
@@ -121,6 +121,14 @@ describe('Whamageddon up next', () => {
 
         expect(wrapper.get('[data-test="up-next"]').classes()).toContain('wham-next');
         expect(wrapper.get('[data-test="wham-tag"]').text()).toBe('Whamageddon incoming');
+        expect(wrapper.get('[data-test="up-next"]').text()).toMatch(/incoming\s+· Wham!/);
+    });
+
+    it('spaces the artists separator in the guest up next bar', async () => {
+        const wrapper = player(normal());
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.get('[data-test="up-next"]').text()).toContain('Hotel California · Eagles');
     });
 
     it('warns that it is incoming on the TV', async () => {

@@ -41,7 +41,7 @@ const nextArtists = computed(() => combineArtists(props.next?.artists));
                     data-test="decoration-label"
                     >{{ next.decoration.label }}</span
                 >
-                <span class="next-artists">· {{ nextArtists }}</span>
+                <span class="next-artists">{{ ` · ${nextArtists}` }}</span>
             </span>
             <span class="player-time end">{{ formatClock(next.length) }}</span>
         </template>

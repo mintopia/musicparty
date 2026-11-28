@@ -102,9 +102,7 @@ function formatPlaysAt(iso: string): string {
                 <span> &middot; {{ combineArtists(song.artists) }}</span>
             </div>
             <div v-if="wham" class="wham-info" data-test="wham-info">
-                Climbs every hour &middot; next at {{ nextBump }}<template v-if="canDownvote">
-                    &middot; <b>vote it down</b></template
-                >
+                Climbs every hour &middot; next at {{ nextBump }}
             </div>
             <div v-else class="q-by">
                 {{ combineArtists(song.artists) }}
