@@ -6,11 +6,18 @@ on:
       - feature/v3-rewrite
       - 'epic/**'
       - develop
+      - master
+    tags: ['v*.*.*']
   pull_request:
     branches:
       - feature/v3-rewrite
       - 'epic/**'
       - develop
+      - master
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -214,6 +221,11 @@ jobs:
       - name: Pint
         run: vendor/bin/pint --test
 
+      - name: Composer audit (warn only)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: composer audit
+
   build:
     name: Frontend build
     runs-on: ubuntu-latest
@@ -242,6 +254,11 @@ jobs:
 
       - name: Install
         run: npm ci
+
+      - name: npm audit (warn only)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Lint
         if: ${{ !cancelled() }}
@@ -423,3 +440,58 @@ jobs:
         run: |
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
           echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' >/dev/null
+
+  publish:
+    name: Publish Docker image
+    if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags/v')) }}
+    needs: ci-gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log into registry ${{ env.REGISTRY }}
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
+            type=raw,value=develop,enable=${{ github.ref == 'refs/heads/develop' }}
+            type=semver,pattern={{version}}
+
+      - name: Build image for secret audit
+        uses: docker/build-push-action@v6
+        with:
+          file: docker/production/Dockerfile
+          context: .
+          load: true
+          tags: musicparty-secret-audit:ci
+          cache-from: type=gha,scope=production
+
+      - name: Verify image contains no baked secrets
+        run: docker/production/verify-no-secrets.sh musicparty-secret-audit:ci
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          file: docker/production/Dockerfile
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=production
+          cache-to: type=gha,scope=production,mode=max
+          platforms: linux/amd64,linux/arm64
