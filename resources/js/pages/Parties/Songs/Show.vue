@@ -240,8 +240,21 @@ function signed(score: number): string {
 
             <div class="col-lg-4">
                 <div class="mp-stack">
+                    <div
+                        v-if="party.canManage && song.queuedAt"
+                        id="scheduled-for"
+                        class="card"
+                        data-test="schedule-sent"
+                    >
+                        <div class="card-header">
+                            <h2 class="card-title">Schedule</h2>
+                        </div>
+                        <div class="card-body text-secondary">
+                            This Request was already sent to the Player, so it can't be scheduled.
+                        </div>
+                    </div>
                     <form
-                        v-if="party.canManage"
+                        v-else-if="party.canManage"
                         id="scheduled-for"
                         class="card"
                         data-test="schedule-card"

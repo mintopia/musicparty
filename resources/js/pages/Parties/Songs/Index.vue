@@ -187,7 +187,9 @@ function remove(song: SongRow): void {
                                 <span v-else class="text-secondary">
                                     <i class="icon ti ti-hourglass me-1" aria-hidden="true"></i>Not yet sent
                                 </span>
-                                <span class="text-secondary mp-num">{{ song.votes }} votes</span>
+                                <span class="text-secondary mp-num"
+                                    >{{ song.votes }} {{ song.votes === 1 ? 'vote' : 'votes' }}</span
+                                >
                                 <span v-if="song.scheduledLabel" class="badge bg-azure-lt"
                                     ><i class="icon ti ti-clock me-1" aria-hidden="true"></i>Scheduled
                                     {{ song.scheduledLabel }}</span
