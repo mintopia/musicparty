@@ -18,6 +18,7 @@ use App\Http\Controllers\PartyJoinController;
 use App\Http\Controllers\PartyMemberController;
 use App\Http\Controllers\PartyModerationController;
 use App\Http\Controllers\PartyModsController;
+use App\Http\Controllers\PartyRequestsToggleController;
 use App\Http\Controllers\PartySearchController;
 use App\Http\Controllers\ThemeStylesheetController;
 use App\Http\Controllers\UpcomingSongController;
@@ -63,6 +64,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::resource('parties.moderation', PartyModerationController::class)->only(['index'])->scoped();
         });
         Route::middleware('can:update,party')->group(function () {
+            Route::patch('parties/{party}/requests', PartyRequestsToggleController::class)->name('parties.requests.toggle');
             Route::get('parties/{party}/mods', [PartyModsController::class, 'edit'])->name('parties.mods.edit');
             Route::get('parties/{party}/mods/users', [ModUserSearchController::class, 'party'])->name('parties.mods.users');
             Route::match(['PUT', 'PATCH'], 'parties/{party}/mods/{mod}', [PartyModsController::class, 'updateMod'])->name('parties.mods.updateMod');

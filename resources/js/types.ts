@@ -305,6 +305,7 @@ export interface DashboardProps {
         active: boolean;
         weighted: boolean;
         downvotes: boolean;
+        allowRequests: boolean;
         canManage: boolean;
         canModerate?: boolean;
     };

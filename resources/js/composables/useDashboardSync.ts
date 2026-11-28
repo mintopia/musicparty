@@ -31,7 +31,7 @@ export function useDashboardSync(code: string, onState: (state: LegacyPartyState
 
     const onParty = (payload: LegacyPartyState): void => {
         onState(payload);
-        schedule(['control', 'attention', ...QUEUE]);
+        schedule(['party', 'control', 'attention', ...QUEUE]);
     };
     const onQueue = (): void => schedule(QUEUE);
     const onManagers = (): void => schedule(['attention', ...QUEUE]);

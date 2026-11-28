@@ -148,7 +148,7 @@ class Party extends Model
 
     /** @var array<int, string> */
     public const array RENDERED_ATTRIBUTES = [
-        'code', 'name', 'backup_playlist_id', 'show_qrcode', 'song_id', 'song_started_at',
+        'code', 'name', 'backup_playlist_id', 'show_qrcode', 'allow_requests', 'song_id', 'song_started_at',
     ];
 
     protected bool $coalescingBroadcasts = false;

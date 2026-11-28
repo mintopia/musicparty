@@ -6,8 +6,10 @@ import {Head} from '@inertiajs/vue3';
 import {computed, onBeforeUnmount, provide, ref, watch} from 'vue';
 import ControlRoom from '@/components/Dashboard/ControlRoom.vue';
 import DeleteRequestDialog from '@/components/Dashboard/DeleteRequestDialog.vue';
+import DiagnosticsPanel from '@/components/Dashboard/DiagnosticsPanel.vue';
 import NeedsAttention from '@/components/Dashboard/NeedsAttention.vue';
 import QuickLinks from '@/components/Dashboard/QuickLinks.vue';
+import RequestsToggle from '@/components/Dashboard/RequestsToggle.vue';
 import UpcomingList from '@/components/Dashboard/UpcomingList.vue';
 import {useDashboardSync} from '@/composables/useDashboardSync';
 import {useTicker} from '@/composables/useProgress';
@@ -127,7 +129,14 @@ onBeforeUnmount(() => {
                     :relink-url="links.relink"
                     :device-id="control.start.selectedDeviceId"
                 />
-                <QuickLinks :links="links" :can-manage="party.canManage" />
+                <RequestsToggle
+                    class="mb-3"
+                    v-if="party.canManage"
+                    :code="party.code"
+                    :allow-requests="party.allowRequests"
+                />
+                <QuickLinks class="mb-3" :links="links" :can-manage="party.canManage" />
+                <DiagnosticsPanel :health="control.health" />
             </div>
         </div>
         <DeleteRequestDialog :code="party.code" :request="deleting" @close="deleting = null" />

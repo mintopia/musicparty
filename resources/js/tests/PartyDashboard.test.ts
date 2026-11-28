@@ -13,7 +13,7 @@ import type {
     LegacyTrack,
 } from '@/types';
 
-const inertia = vi.hoisted(() => ({reload: vi.fn(), put: vi.fn()}));
+const inertia = vi.hoisted(() => ({reload: vi.fn(), put: vi.fn(), patch: vi.fn()}));
 
 vi.mock('@inertiajs/vue3', () => ({
     Head: {render: () => null},
@@ -179,7 +179,15 @@ function makeProps(options: Options = {}): DashboardProps {
     const state = options.state ?? 'hidden';
     const items = options.flagged ?? [];
     return {
-        party: {code: 'ABCD', name: 'Main Hall', active: true, weighted: false, downvotes: true, canManage: true},
+        party: {
+            code: 'ABCD',
+            name: 'Main Hall',
+            active: true,
+            weighted: false,
+            downvotes: true,
+            allowRequests: true,
+            canManage: true,
+        },
         host: {name: 'Kestrel'},
         can: {control: true, moderate: options.moderate ?? true, player: true},
         timezone: 'UTC',
@@ -728,7 +736,7 @@ describe('one playback status', () => {
         expect(wrapper.find('[data-test="device-picker"]').exists()).toBe(false);
     });
 
-    it('keeps the five health cells visible and the extra detail in a collapsed Diagnostics section', () => {
+    it('keeps the five health cells in the player and puts Diagnostics in its own card under the quick links', () => {
         const wrapper = mountPage();
         const diagnostics = wrapper.get('[data-test="diagnostics"]');
         const grid = wrapper.get('[data-test="health-grid"] .health');
@@ -740,13 +748,32 @@ describe('one playback status', () => {
             'Spotify link',
             'Polling',
         ]);
-        expect(diagnostics.element.tagName).toBe('DETAILS');
-        expect(diagnostics.element.hasAttribute('open')).toBe(false);
+        const quickLinks = wrapper.get('[data-test="quick-links"]').element;
+        expect(quickLinks.nextElementSibling).toBe(diagnostics.element);
+        expect(wrapper.get('[data-test="control-room"]').find('[data-test="diagnostics"]').exists()).toBe(false);
         expect(diagnostics.find('[data-test="health-polling"]').exists()).toBe(false);
         expect(diagnostics.find('[data-test="health-device"]').exists()).toBe(false);
         expect(diagnostics.find('[data-test="diag-device-id"]').exists()).toBe(true);
         expect(diagnostics.find('[data-test="diag-polling"]').exists()).toBe(true);
         expect(diagnostics.find('[data-test="diag-received-at"]').exists()).toBe(true);
+    });
+
+    it('toggles requests from the dashboard for managers only', async () => {
+        const wrapper = mountPage();
+        const toggle = wrapper.get('[data-test="requests-switch"]');
+        expect((toggle.element as HTMLInputElement).checked).toBe(true);
+
+        await toggle.setValue(false);
+
+        expect(inertia.patch).toHaveBeenCalledWith(
+            expect.stringContaining('/parties/ABCD/requests'),
+            {allow_requests: false},
+            expect.objectContaining({only: ['party']}),
+        );
+
+        const props = makeProps();
+        const moderator = mount(Dashboard, {props: {...props, party: {...props.party, canManage: false}}});
+        expect(moderator.find('[data-test="requests-toggle"]').exists()).toBe(false);
     });
 
     it('words the stale panel message as the mockup does and still offers the device picker', () => {
@@ -800,7 +827,7 @@ describe('live updates', () => {
 
         expect(inertia.reload).toHaveBeenCalledTimes(1);
         const only = (inertia.reload.mock.calls[0][0] as {only: string[]}).only;
-        expect([...only].sort()).toEqual(['attention', 'control', 'upNext', 'upcoming']);
+        expect([...only].sort()).toEqual(['attention', 'control', 'party', 'upNext', 'upcoming']);
     });
 
     it('reloads only the volatile props after a reconnect, spread over a wide jitter window', () => {

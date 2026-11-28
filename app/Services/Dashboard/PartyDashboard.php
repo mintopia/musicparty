@@ -34,6 +34,7 @@ class PartyDashboard
                 'active' => (bool) $party->active,
                 'weighted' => (bool) $party->weighted,
                 'downvotes' => (bool) $party->downvotes,
+                'allowRequests' => (bool) $party->allow_requests,
                 'canManage' => $party->canBeManagedBy($viewer),
                 'canModerate' => $canModerate,
                 'ownerName' => $party->user->nickname,
