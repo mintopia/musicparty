@@ -92,7 +92,9 @@ const {pressed, score, rate} = useRating({
                     <span v-else class="pu-dot" aria-hidden="true"></span>
                     {{ status.headline }}
                 </div>
-                <p class="pu-detail" :title="status.detail || undefined" data-test="status-detail">{{ status.detail }}</p>
+                <p class="pu-detail" :title="status.detail || undefined" data-test="status-detail">
+                    {{ status.detail }}
+                </p>
             </div>
         </div>
         <div v-if="showTrack && state.now" class="mt-3">

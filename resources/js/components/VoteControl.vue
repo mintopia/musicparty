@@ -32,7 +32,13 @@ const emit = defineEmits<{vote: [value: -1 | 0 | 1]}>();
                 class="btn btn-sm btn-link vote-button"
                 :class="{'vote-down-prominent': prominent}"
                 :aria-label="
-                    prominent ? (label ? `Vote it down: ${label}` : 'Vote it down') : label ? `Downvote ${label}` : 'Downvote'
+                    prominent
+                        ? label
+                            ? `Vote it down: ${label}`
+                            : 'Vote it down'
+                        : label
+                          ? `Downvote ${label}`
+                          : 'Downvote'
                 "
                 :aria-pressed="vote === -1"
                 data-test="downvote"
