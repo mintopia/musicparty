@@ -7,10 +7,10 @@ import TrackRowPlaceholder from '@/components/TrackRowPlaceholder.vue';
 <template>
     <div class="placeholder-wave" aria-busy="true" aria-label="Loading results" data-test="results-loading">
         <div class="row g-4 mt-0">
-            <div class="col-md-5 col-xxl-4">
+            <div class="col-md-5 col-xxl-4 d-flex flex-column">
                 <SearchSectionHead title="Top result" />
-                <div class="card" data-test="top-placeholder">
-                    <div class="card-body d-flex flex-column gap-3">
+                <div class="card top-result flex-fill" data-test="top-placeholder">
+                    <div class="card-body top-body">
                         <span class="placeholder rounded top-cover-placeholder"></span>
                         <div>
                             <div><span class="placeholder col-8 top-title-placeholder"></span></div>
@@ -49,10 +49,48 @@ import TrackRowPlaceholder from '@/components/TrackRowPlaceholder.vue';
 </template>
 
 <style scoped>
+.top-result {
+    container-type: inline-size;
+}
+
+.top-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    text-align: center;
+}
+
 .top-cover-placeholder {
     display: block;
     width: 88px;
     height: 88px;
+}
+
+@container (min-width: 20rem) {
+    .top-body {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-content: center;
+        align-items: center;
+        justify-items: start;
+        gap: 0.75rem 1.5rem;
+        text-align: start;
+    }
+
+    .top-body > .top-cover-placeholder {
+        grid-row: span 2;
+        width: 112px;
+        height: 112px;
+    }
+}
+
+@container (min-width: 28rem) {
+    .top-body > .top-cover-placeholder {
+        width: 136px;
+        height: 136px;
+    }
 }
 
 .top-title-placeholder {
@@ -66,13 +104,6 @@ import TrackRowPlaceholder from '@/components/TrackRowPlaceholder.vue';
 
 .tile-art {
     aspect-ratio: 1;
-}
-
-@media (min-width: 768px) {
-    .top-cover-placeholder {
-        width: 120px;
-        height: 120px;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -46,9 +46,10 @@ const href = (target: LinkTarget): string => (typeof target === 'string' ? targe
             </div>
         </div>
         <div v-if="topResult || trackRows.length" class="row g-4 mt-0">
-            <div v-if="topResult" class="col-md-5 col-xxl-4">
+            <div v-if="topResult" class="col-md-5 col-xxl-4 d-flex flex-column">
                 <SearchSectionHead title="Top result" />
                 <SearchTopResult
+                    class="flex-fill"
                     :top="topResult"
                     :album-route="albumRoute"
                     :artist-route="artistRoute"

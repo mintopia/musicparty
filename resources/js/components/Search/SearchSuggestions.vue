@@ -39,11 +39,8 @@ const hasAny = computed(() => props.suggestions.nowPlaying !== null || props.sug
                 </div>
             </div>
         </section>
-        <section v-if="suggestions.artists.length" aria-labelledby="tonight-h" data-test="suggest-artists">
-            <div class="d-flex align-items-baseline flex-wrap column-gap-3 mb-2">
-                <h2 id="tonight-h" class="section-title m-0">Most requested tonight</h2>
-                <span class="text-secondary small">Artists by Requests at this party</span>
-            </div>
+        <section v-if="suggestions.artists.length" aria-labelledby="most-requested-h" data-test="suggest-artists">
+            <h2 id="most-requested-h" class="section-title mb-3">Most requested at this party</h2>
             <SearchTileRow round>
                 <ArtistTile
                     v-for="artist in suggestions.artists"

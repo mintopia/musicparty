@@ -25,8 +25,8 @@ const votes = computed(() => track.value?.queue.score ?? 0);
 </script>
 
 <template>
-    <div class="card" data-test="top-result">
-        <div class="card-body d-flex flex-column gap-3">
+    <div class="card top-result" data-test="top-result">
+        <div class="card-body top-body">
             <template v-if="top.kind === 'artist'">
                 <div class="top-cover">
                     <SearchCover :src="top.artist.image_url" :alt="top.artist.name" round icon="ti-user" />
@@ -119,14 +119,52 @@ const votes = computed(() => track.value?.queue.score ?? 0);
 </template>
 
 <style scoped>
+.top-result {
+    container-type: inline-size;
+}
+
+.top-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    text-align: center;
+}
+
 .top-cover {
     display: block;
     width: 88px;
 }
 
-@media (min-width: 768px) {
-    .top-cover {
-        width: 120px;
+@container (min-width: 20rem) {
+    .top-body {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-content: center;
+        align-items: center;
+        justify-items: start;
+        gap: 0.75rem 1.5rem;
+        text-align: start;
+    }
+
+    .top-body > :first-child {
+        grid-row: span 2;
+        width: 112px;
+    }
+
+    .top-body > :nth-child(2) {
+        align-self: end;
+    }
+
+    .top-body > :nth-child(3) {
+        align-self: start;
+    }
+}
+
+@container (min-width: 28rem) {
+    .top-body > :first-child {
+        width: 136px;
     }
 }
 </style>
