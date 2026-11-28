@@ -167,6 +167,6 @@
     }
 }
 
-.mp-not-held {
+.alert-warning:not(.alert-important) {
     --tblr-alert-color: color-mix(in oklab, var(--tblr-warning) 45%, var(--tblr-body-color));
 }

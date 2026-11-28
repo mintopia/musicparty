@@ -193,7 +193,7 @@ const confidenceText = (confidence: number | null | undefined): string =>
             <div v-if="error" class="alert alert-danger" role="alert" data-test="error">{{ error }}</div>
             <div
                 v-if="party.flagRequests === false"
-                class="alert alert-warning mp-not-held d-flex flex-wrap align-items-center gap-3"
+                class="alert alert-warning d-flex flex-wrap align-items-center gap-3"
                 role="status"
                 data-test="not-held"
             >

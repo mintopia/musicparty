@@ -84,6 +84,14 @@ const name = `dev-${useId()}`;
     background: color-mix(in srgb, var(--tblr-primary) 22%, transparent);
     border-color: var(--tblr-primary);
 }
+.dev .form-selectgroup-input:not(:disabled, :checked) + .form-selectgroup-label:hover {
+    background: var(--mp-deck-raised);
+    border-color: var(--mp-deck-border-strong);
+}
+.dev .form-selectgroup-input:focus-visible + .form-selectgroup-label {
+    outline: 2px solid var(--mp-deck-focus);
+    outline-offset: 2px;
+}
 .dev .form-selectgroup-input:disabled + .form-selectgroup-label {
     opacity: 0.5;
 }
