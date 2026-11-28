@@ -9,7 +9,6 @@ class FooModFixture
 {
     public const PATH = __DIR__.'/../Fixtures/Mods';
 
-    /** Bind a registry that discovers only the Foo fixture mod. */
     public static function bindRegistry(): ModRegistry
     {
         require_once self::PATH.'/Foo/FooMod.php';
