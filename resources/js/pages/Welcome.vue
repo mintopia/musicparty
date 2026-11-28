@@ -12,7 +12,7 @@ defineProps<{providers: {code: string; name: string}[]}>();
         <Head title="Music Party" />
         <div class="text-center">
             <h1 class="h3 mb-1">Join the party</h1>
-            <p class="text-secondary">Enter the four-letter code from the TV.</p>
+            <p class="text-secondary">Enter the party code from the TV.</p>
         </div>
         <div class="mb-4">
             <label class="form-label" for="party-code">Party code</label>

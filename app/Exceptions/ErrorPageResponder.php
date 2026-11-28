@@ -89,7 +89,7 @@ class ErrorPageResponder
         return [
             ...$props,
             'title' => 'No party with that code',
-            'message' => 'Check the code on the TV, or ask the host for the link. Codes are four letters.',
+            'message' => 'Check the party code on the TV, or ask the host for the link.',
             'typedCode' => mb_strtoupper($typed),
             'breadcrumbs' => $this->breadcrumbs('Party not found'),
         ];

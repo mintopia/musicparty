@@ -37,7 +37,7 @@ const stageStyle = stageImage ? {'--np-image': `url("${stageImage.replace(/["\\]
                         <EmptyState
                             v-if="parties.length === 0"
                             title="You're not in any parties yet"
-                            description="Enter the four-letter code from the TV, or open the link the host shared."
+                            description="Enter the party code from the TV, or open the link the host shared."
                             icon="ti-door-enter"
                         >
                             <Link :href="create().url" class="btn btn-outline-primary">

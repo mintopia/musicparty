@@ -25,7 +25,7 @@ export const copy: Record<string, {label: string; hint: string}> = {
     privacypolicy: {label: 'Privacy Policy URL', hint: 'Linked from the login page.'},
     defaultparty: {
         label: 'Default party code',
-        hint: 'Four letters, no digits. Anyone who opens the site goes straight to this party.',
+        hint: '3 to 10 letters or digits. Anyone who opens the site goes straight to this party.',
     },
     timezone: {
         label: 'Timezone',
