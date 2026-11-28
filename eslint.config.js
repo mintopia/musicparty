@@ -18,12 +18,7 @@ export default tseslint.config(
         ],
     },
     {
-        files: [
-            'resources/js/inertia.ts',
-            'resources/js/types.ts',
-            'resources/js/pages/**/*.{ts,vue}',
-            'resources/js/tests/**/*.ts',
-        ],
+        files: ['resources/js/**/*.{ts,vue}'],
         extends: [
             js.configs.recommended,
             ...tseslint.configs.recommended,
