@@ -46,7 +46,7 @@ function providerStatus(provider: SocialProviderRow): {
                 >
             </div>
             <div class="table-responsive">
-                <table class="table table-vcenter card-table">
+                <table class="table table-vcenter card-table mp-providers">
                     <thead>
                         <tr>
                             <th>Provider</th>

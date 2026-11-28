@@ -127,7 +127,7 @@
 }
 
 .mp-admin-dash .mp-now {
-    max-inline-size: 22rem;
+    max-inline-size: 16rem;
 
     .mp-sub {
         overflow: hidden;
@@ -140,4 +140,36 @@
     inline-size: 1.25em;
     vertical-align: middle;
     text-align: center;
+}
+
+@media (max-width: 575.98px) {
+    .mp-providers {
+        thead {
+            display: none;
+        }
+
+        tr {
+            display: block;
+            padding-block: var(--mp-space-3);
+            border-block-end: 1px solid var(--tblr-border-color);
+        }
+
+        tbody tr:last-child {
+            border-block-end: 0;
+        }
+
+        td {
+            display: block;
+            padding: var(--mp-space-2) var(--mp-space-4);
+            border: 0;
+        }
+
+        td:last-child .btn {
+            min-block-size: 44px;
+        }
+    }
+}
+
+.mp-live-table th {
+    white-space: normal;
 }

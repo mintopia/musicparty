@@ -73,7 +73,7 @@ const counts = (party: AdminDashboardParty): string[] => [
                         >
                     </EmptyState>
                     <template v-else>
-                        <table class="table table-vcenter card-table d-none d-md-table">
+                        <table class="table table-vcenter card-table d-none d-md-table mp-live-table">
                             <thead>
                                 <tr>
                                     <th>Party</th>
