@@ -37,7 +37,7 @@ const nextBump = computed(() => nextWhamageddonBump(props.timezone));
 
 const name = legacyFallbackName(props.song);
 const customFallbackName =
-    name === null || name === 'Fallback Track' || name === 'From Fallback Playlist' ? null : name;
+    name === null || name === 'Fallback Track' || name === 'From fallback playlist' ? null : name;
 
 function combineArtists(artists: LegacyArtist[] | undefined): string {
     return (artists ?? []).map((artist) => artist.name).join(', ');
@@ -114,7 +114,7 @@ function formatPlaysAt(iso: string): string {
                     >
                     <template v-else-if="customFallbackName">{{ customFallbackName }}</template>
                     <span v-else class="mp-credit" data-test="fallback-credit">
-                        <i class="icon ti ti-playlist"></i>From the party&rsquo;s Fallback Playlist
+                        <i class="icon ti ti-playlist"></i>From the party&rsquo;s fallback playlist
                     </span>
                 </div>
             </div>
@@ -146,7 +146,7 @@ function formatPlaysAt(iso: string): string {
                 type="button"
                 class="btn btn-icon btn-ghost-secondary rm"
                 :aria-label="`Remove ${song.name}`"
-                title="Remove from Queue"
+                title="Remove from queue"
                 data-test="remove"
                 @click="emit('remove')"
             >
@@ -176,14 +176,14 @@ function formatPlaysAt(iso: string): string {
                 <a :href="showRequest({party, song: song.id}).url" class="dropdown-item" data-test="view-request">
                     <i class="icon ti ti-external-link me-2"></i>
                     <span class="q-menu-text">
-                        <span>View Request</span>
+                        <span>View request</span>
                         <small class="text-secondary">Open its detail page</small>
                     </span>
                 </a>
                 <button type="button" class="dropdown-item text-danger" data-test="remove-menu" @click="emit('remove')">
                     <i class="icon ti ti-trash me-2"></i>
                     <span class="q-menu-text">
-                        <span>Remove from Queue</span>
+                        <span>Remove from queue</span>
                         <small class="text-secondary">Guests can request it again</small>
                     </span>
                 </button>

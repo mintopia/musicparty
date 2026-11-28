@@ -21,8 +21,8 @@ function submit(): void {
 </script>
 
 <template>
-    <GuestLayout :title="party ? 'Pick a nickname' : 'Create Account'">
-        <Head :title="party ? 'Pick a nickname' : 'Create Account'" />
+    <GuestLayout :title="party ? 'Pick a nickname' : 'Create account'">
+        <Head :title="party ? 'Pick a nickname' : 'Create account'" />
         <JoinSteps v-if="party" :current="2" />
         <template v-if="party">
             <h1 class="h3 text-center mb-1">Pick a nickname</h1>
@@ -30,7 +30,7 @@ function submit(): void {
                 You're joining <b>{{ party.name }}</b> ({{ party.code }}).
             </p>
         </template>
-        <h1 v-else class="h3 text-center mb-3">Create Account</h1>
+        <h1 v-else class="h3 text-center mb-3">Create account</h1>
 
         <div class="mb-3 text-center">
             <span
@@ -56,7 +56,7 @@ function submit(): void {
                         placeholder="Nickname"
                     />
                     <small class="form-hint">{{
-                        party ? 'Shown next to your Requests.' : 'Your preferred nickname'
+                        party ? 'Shown next to your requests.' : 'Your preferred nickname'
                     }}</small>
                     <p v-if="form.errors.nickname" class="invalid-feedback">{{ form.errors.nickname }}</p>
                 </div>

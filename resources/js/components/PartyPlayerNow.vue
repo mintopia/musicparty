@@ -110,7 +110,7 @@ const isCurrentTrack = computed(
                 <template v-if="state.current?.user">
                     Requested by <b>{{ state.current.user }}</b>
                 </template>
-                <template v-else>From Fallback Playlist</template>
+                <template v-else>From fallback playlist</template>
             </span>
             <span v-else class="player-by"></span>
             <RateControl v-if="state.current" :rating="score" :pressed="pressed" @rate="$emit('rate', $event)" />

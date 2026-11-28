@@ -37,7 +37,7 @@ function submit(): void {
                             class="form-control"
                             :class="{'is-invalid': form.errors.nickname}"
                         />
-                        <small class="form-hint">Shown next to your Requests.</small>
+                        <small class="form-hint">Shown next to your requests.</small>
                         <p v-if="form.errors.nickname" class="invalid-feedback">{{ form.errors.nickname }}</p>
                     </div>
                 </div>

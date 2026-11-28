@@ -34,7 +34,7 @@ async function playNow(request: DashboardRequest): Promise<void> {
                 >Queue of {{ total }} <i class="ti ti-chevron-right"></i
             ></a>
         </div>
-        <div v-if="items.length === 0" class="text-secondary small" data-test="up-next-empty">Queue empty</div>
+        <div v-if="items.length === 0" class="text-secondary small" data-test="up-next-empty">The queue is empty</div>
         <div v-else class="und">
             <div v-for="request in items" :key="request.id" class="und-row" data-test="up-next-row">
                 <div class="und-art">
@@ -75,7 +75,7 @@ async function playNow(request: DashboardRequest): Promise<void> {
                             type="button"
                             class="btn und-btn"
                             disabled
-                            aria-label="Delete request (already sent to Spotify)"
+                            aria-label="Remove request (already sent to Spotify)"
                             data-test="delete"
                         >
                             <i class="ti ti-trash"></i>
@@ -85,8 +85,8 @@ async function playNow(request: DashboardRequest): Promise<void> {
                         v-else
                         type="button"
                         class="btn und-btn"
-                        :title="canModerate ? 'Delete request' : 'Only moderators can delete requests'"
-                        aria-label="Delete request"
+                        :title="canModerate ? 'Remove request' : 'Only moderators can remove requests'"
+                        aria-label="Remove request"
                         :disabled="!canModerate"
                         data-test="delete"
                         @click="emit('delete', request)"

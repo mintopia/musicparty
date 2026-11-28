@@ -291,7 +291,7 @@ describe('control room strip', () => {
     it('labels a playing fallback track instead of naming a requester', () => {
         const wrapper = mountPage({nowPlaying: {isRequest: false, isFallback: true, requestedBy: null}});
 
-        expect(wrapper.get('[data-test="now-origin"]').text()).toBe('From the party’s Fallback Playlist');
+        expect(wrapper.get('[data-test="now-origin"]').text()).toBe('From the party’s fallback playlist');
     });
 
     it('shows the Up Next deck while the party is playing', () => {
@@ -668,7 +668,7 @@ describe('needs attention', () => {
         expect(rows[1].find('[data-test="flagged-why"]').exists()).toBe(false);
         expect(rows[2].find('[data-test="flagged-why"]').text()).toBe('No loops');
         expect(wrapper.text()).toContain('waiting for approval');
-        expect(wrapper.text()).toContain('Open Flagged Requests');
+        expect(wrapper.text()).toContain('Open flagged requests');
     });
 
     it('hides approve and reject without moderation rights', () => {

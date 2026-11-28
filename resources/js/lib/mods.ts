@@ -45,7 +45,7 @@ const MOD_LAYOUT_BY_CODE: Record<string, ModLayout> = {
             {title: 'Who to trust', intro: 'Reputation grows outward from one person.', codes: ['trusted_user_id']},
             {
                 title: 'Score bonus',
-                intro: "What a trusted member's Requests earn.",
+                intro: "What a trusted member's requests earn.",
                 codes: ['max_bonus'],
             },
         ],
@@ -58,7 +58,7 @@ const MOD_LAYOUT_BY_CODE: Record<string, ModLayout> = {
     whamageddon: {
         sections: [
             {title: 'The track', intro: 'Which song the party is trying to avoid.', codes: ['track']},
-            {title: 'Score bump', intro: 'How fast it climbs the Queue.', codes: ['score_per_hour']},
+            {title: 'Score bump', intro: 'How fast it climbs the queue.', codes: ['score_per_hour']},
         ],
         advanced: {
             title: 'Appearance',

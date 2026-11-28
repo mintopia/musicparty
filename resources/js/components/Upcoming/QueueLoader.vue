@@ -29,7 +29,7 @@ defineProps<{load: (action: LoadAction) => Promise<void>}>();
             <div class="card" role="alert" data-test="queue-error">
                 <div class="card-body text-center py-5">
                     <i class="icon ti ti-cloud-off text-secondary fs-1"></i>
-                    <h2 class="h3 mt-3 mb-1">The Queue didn&rsquo;t load</h2>
+                    <h2 class="h3 mt-3 mb-1">The queue didn&rsquo;t load</h2>
                     <div class="text-secondary mb-3">Check your connection, then try again. Your votes are saved.</div>
                     <button type="button" class="btn btn-primary" data-test="retry" @click="retry">
                         <i class="icon ti ti-refresh me-1"></i>Retry

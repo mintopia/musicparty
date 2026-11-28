@@ -94,7 +94,7 @@ const deleteMessage = computed(() => {
     if (rule === null) {
         return '';
     }
-    return `The rule ${rule.type_name} is ${rule.value} will stop ${rule.action === 'flag' ? 'flagging' : 'rejecting'} Requests. Requests already waiting in Flagged Requests stay there.`;
+    return `The rule ${rule.type_name} is ${rule.value} will stop ${rule.action === 'flag' ? 'flagging' : 'rejecting'} requests. Requests already waiting in flagged requests stay there.`;
 });
 
 function confirmDelete(): void {
@@ -156,10 +156,10 @@ function toggleChip(key: string): void {
                 v-if="counts.total > 0 || filtered"
                 :model-value="form.q"
                 placeholder="Search rules… or try action:flag"
-                label="Search Rules"
+                label="Search rules"
                 :result-count="moderations.total"
                 :total="counts.total"
-                :noun="counts.total === 1 ? 'Rule' : 'Rules'"
+                :noun="counts.total === 1 ? 'rule' : 'rules'"
                 :chips="chips"
                 @update:model-value="setQuery"
                 @submit="setQuery"
@@ -292,7 +292,7 @@ function toggleChip(key: string): void {
                 <div class="card-footer d-flex align-items-center">
                     <span class="text-secondary" data-test="rules-showing"
                         >Showing {{ moderations.from ?? 0 }} to {{ moderations.to ?? 0 }} of {{ moderations.total }}
-                        {{ moderations.total === 1 ? 'Rule' : 'Rules' }}</span
+                        {{ moderations.total === 1 ? 'rule' : 'rules' }}</span
                     >
                     <Pagination v-if="moderations.last_page > 1" class="ms-auto" :paginator="moderations" />
                 </div>

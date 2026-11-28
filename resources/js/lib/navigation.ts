@@ -87,11 +87,11 @@ export function buildNavigation(props: NavigationProps): NavItem[] {
     }
 
     if (props.auth.can.createParty) {
-        items.push({key: 'party.create', title: 'Create Party', icon: 'ti-playlist-add', href: createParty().url});
+        items.push({key: 'party.create', title: 'Create party', icon: 'ti-playlist-add', href: createParty().url});
     }
 
     if (!props.auth.user) {
-        items.push({key: 'login', title: 'Login', icon: 'ti-login', href: login().url});
+        items.push({key: 'login', title: 'Log in', icon: 'ti-login', href: login().url});
         return items;
     }
 
@@ -101,7 +101,7 @@ export function buildNavigation(props: NavigationProps): NavItem[] {
         items.push({key: 'admin', title: 'Admin', icon: 'ti-settings', children: adminLinks()});
     }
 
-    items.push({key: 'logout', title: 'Logout', icon: 'ti-logout', href: logout().url, method: 'post'});
+    items.push({key: 'logout', title: 'Log out', icon: 'ti-logout', href: logout().url, method: 'post'});
 
     return items;
 }

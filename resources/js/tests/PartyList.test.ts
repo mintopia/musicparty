@@ -31,6 +31,6 @@ describe('PartyList', () => {
             global: {stubs: {Link: {template: '<a><slot /></a>'}}},
         });
 
-        expect(wrapper.text()).toContain('Open Queue');
+        expect(wrapper.text()).toContain('Open queue');
     });
 });

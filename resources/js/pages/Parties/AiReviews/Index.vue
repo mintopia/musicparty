@@ -136,7 +136,7 @@ const showUrl = (review: AiReviewRow): string =>
 
         <div v-if="!holdsFlagged" class="alert alert-warning py-2" role="status" data-test="not-held-notice">
             <i class="icon ti ti-flag me-2" aria-hidden="true"></i>
-            Flagged Requests aren't held. They go straight to the Queue.
+            Flagged requests aren't held. They go straight to the queue.
             <a :href="settingsUrl" class="ms-1" data-test="turn-on-approval">Turn on approval</a>
         </div>
 
@@ -186,7 +186,7 @@ const showUrl = (review: AiReviewRow): string =>
                     v-else-if="reviews.data.length === 0"
                     icon="ti-robot"
                     title="No AI reviews yet"
-                    description="Each Request is reviewed when it is made, and the result is recorded here. Request a track from the Queue to see the first one."
+                    description="Each request is reviewed when it is made, and the result is recorded here. Request a track from the queue to see the first one."
                 />
                 <div v-else class="card">
                     <ul class="list-group list-group-flush d-md-none" data-test="reviews-list">

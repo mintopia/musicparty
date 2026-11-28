@@ -18,13 +18,13 @@ function submit(): void {
 </script>
 
 <template>
-    <AppLayout :title="`Remove Linked ${account.provider} Account`">
+    <AppLayout :title="`Remove linked ${account.provider} account`">
         <template #breadcrumbs>
-            <Breadcrumbs :items="[...adminUserCrumbs(user), {label: `Remove Linked ${account.provider} Account`}]" />
+            <Breadcrumbs :items="[...adminUserCrumbs(user), {label: `Remove linked ${account.provider} account`}]" />
         </template>
-        <Head :title="`Remove Linked ${account.provider} Account`" />
+        <Head :title="`Remove linked ${account.provider} account`" />
         <div class="mp-narrow mp-touch">
-            <PageHead :title="`Remove Linked ${account.provider} Account`" />
+            <PageHead :title="`Remove linked ${account.provider} account`" />
             <form class="card mx-auto" style="max-inline-size: 36rem" @submit.prevent="submit">
                 <div class="card-status-top bg-danger"></div>
                 <div class="card-body text-center">

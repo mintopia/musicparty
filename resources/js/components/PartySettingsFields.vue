@@ -60,7 +60,7 @@ function err(field: string): string | undefined {
             <SettingRow
                 label="Party is running"
                 for="active"
-                hint="Turn off to pause the Queue. Requests wait until it's back on."
+                hint="Turn off to pause the queue. Requests wait until it's back on."
             >
                 <span class="form-check form-switch mb-0 ps-0 min-height-0">
                     <input
@@ -118,7 +118,7 @@ function err(field: string): string | undefined {
             <SettingRow
                 label="Timezone"
                 for="timezone"
-                hint="Used by time-based mods and Scheduled Requests. Blank uses the instance timezone"
+                hint="Used by time-based mods and scheduled requests. Blank uses the instance timezone"
                 :error="err('timezone')"
             >
                 <OptionPicker
@@ -190,7 +190,7 @@ function err(field: string): string | undefined {
                 </span>
             </SettingRow>
             <SettingRow
-                label="Hold Flagged Requests for approval"
+                label="Hold flagged requests for approval"
                 for="flag_requests"
                 hint="They wait in Moderation until a manager or moderator decides"
             >
@@ -291,10 +291,10 @@ function err(field: string): string | undefined {
         <section v-if="tab === 'playback'">
             <h2 class="settings-heading">Playback</h2>
             <SettingRow
-                label="Fallback Playlist"
+                label="Fallback playlist"
                 for="backup_playlist_id"
                 stacked
-                hint="Plays when the Queue is empty"
+                hint="Plays when the queue is empty"
                 :error="err('backup_playlist_id') ?? err('custom_backup_playlist_id')"
             >
                 <PlaylistPicker

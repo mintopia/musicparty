@@ -199,7 +199,7 @@ const confidenceText = (confidence: number | null | undefined): string =>
             >
                 <i class="icon ti ti-flag" aria-hidden="true"></i>
                 <span class="flex-fill"
-                    >Flagged Requests aren't held. They go straight to the Queue, so nothing waits here.</span
+                    >Flagged requests aren't held. They go straight to the queue, so nothing waits here.</span
                 >
                 <a
                     v-if="party.canManage"
@@ -212,9 +212,9 @@ const confidenceText = (confidence: number | null | undefined): string =>
             <SearchBar
                 v-model="search"
                 placeholder="Search tracks, artists, people… or try reason:rule"
-                label="Search Flagged Requests"
+                label="Search flagged requests"
                 :result-count="visible.length"
-                :noun="visible.length === 1 ? 'Flagged Request' : 'Flagged Requests'"
+                :noun="visible.length === 1 ? 'flagged request' : 'flagged requests'"
                 :chips="chips"
                 @toggle-chip="toggleChip"
             />
@@ -223,12 +223,12 @@ const confidenceText = (confidence: number | null | undefined): string =>
                 icon="ti-check"
                 all-clear
                 title="Nothing waiting for approval"
-                description="When a rule or AI review flags a Request, it waits here until someone approves or rejects it."
+                description="When a rule or AI review flags a request, it waits here until someone approves or rejects it."
             />
             <EmptyState
                 v-else-if="visible.length === 0"
                 icon="ti-filter-off"
-                title="No Flagged Requests match"
+                title="No flagged requests match"
                 description="Try a different search or clear the filters."
             />
             <div v-else class="card mp-bulk-card">
@@ -255,7 +255,7 @@ const confidenceText = (confidence: number | null | undefined): string =>
                         type="checkbox"
                         class="form-check-input"
                         :checked="allSelected"
-                        :aria-label="`Select all ${visible.length} Flagged Requests`"
+                        :aria-label="`Select all ${visible.length} flagged requests`"
                         data-test="select-all"
                         @change="toggleAll"
                     />

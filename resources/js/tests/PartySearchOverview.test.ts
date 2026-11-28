@@ -307,7 +307,7 @@ describe('Party search suggestions and weak matches', () => {
 
         expect(wrapper.get('[data-test="more-like"]').attributes('href')).toContain('?query=M83');
         expect(wrapper.get('[data-test="more-like"]').text()).toContain('More like Midnight City');
-        expect(wrapper.get('[data-test="artist-subtitle"]').text()).toBe('5 Requests');
+        expect(wrapper.get('[data-test="artist-subtitle"]').text()).toBe('5 requests');
     });
 
     it('words a track you queued as requested by you with its age', () => {
@@ -338,7 +338,7 @@ describe('Party search suggestions and weak matches', () => {
         const strong = mountSearch(overview());
 
         expect(weak.get('[data-test="no-close-matches"]').text()).toContain('No close matches for “lucky dafft punk”');
-        expect(weak.get('[data-test="no-close-matches"]').text()).toContain('These are the nearest results we found.');
+        expect(weak.get('[data-test="no-close-matches"]').text()).toContain('Closest matches.');
         expect(weak.get('[data-test="no-close-matches"]').text()).not.toContain('Spotify');
         expect(strong.find('[data-test="no-close-matches"]').exists()).toBe(false);
     });
@@ -395,7 +395,7 @@ describe('Party search states', () => {
 
         const error = wrapper.get('[data-test="results-error"]');
         expect(error.text()).toContain("Search didn't load");
-        expect(error.text()).toContain('Your search is still in the box.');
+        expect(error.text()).toContain('Your search is kept.');
         expect((wrapper.get('#query').element as HTMLInputElement).value).toBe('q');
 
         await wrapper.get('[data-test="retry"]').trigger('click');

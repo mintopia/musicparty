@@ -148,10 +148,10 @@ function remove(song: SongRow): void {
         <SearchBar
             :model-value="query"
             :placeholder="narrow ? 'Search tracks, artists, people…' : 'Search tracks, artists, people… or try sent:no'"
-            label="Search Requests"
+            label="Search requests"
             :result-count="songs.total"
             :total="counts?.total"
-            noun="Requests"
+            noun="requests"
             :chips="chips"
             hint-lead="Words match every column. Add filters like"
             :hint-tokens="['sent:no', 'artist:abba', 'by:ravi']"
@@ -206,15 +206,15 @@ function remove(song: SongRow): void {
                         </div>
                         <RowMenu :label="`Actions for ${song.name}`">
                             <Link class="dropdown-item" :href="song.url"
-                                ><i class="icon ti ti-eye me-2" aria-hidden="true"></i>Open Request</Link
+                                ><i class="icon ti ti-eye me-2" aria-hidden="true"></i>Open request</Link
                             >
                             <Link class="dropdown-item" :href="`${song.url}#scheduled-for`"
-                                ><i class="icon ti ti-clock me-2" aria-hidden="true"></i>Schedule Request</Link
+                                ><i class="icon ti ti-clock me-2" aria-hidden="true"></i>Schedule request</Link
                             >
                             <div class="dropdown-divider"></div>
                             <button type="button" class="dropdown-item text-danger" @click="remove(song)">
-                                <i class="icon ti ti-trash me-2" aria-hidden="true"></i>Remove Request
-                                <small class="d-block text-secondary">Takes it out of the Queue</small>
+                                <i class="icon ti ti-trash me-2" aria-hidden="true"></i>Remove request
+                                <small class="d-block text-secondary">Takes it out of the queue</small>
                             </button>
                         </RowMenu>
                     </div>
@@ -323,10 +323,10 @@ function remove(song: SongRow): void {
                             <td class="text-end">
                                 <RowMenu :label="`Actions for ${song.name}`">
                                     <Link class="dropdown-item" :href="song.url"
-                                        ><i class="icon ti ti-eye me-2" aria-hidden="true"></i>Open Request</Link
+                                        ><i class="icon ti ti-eye me-2" aria-hidden="true"></i>Open request</Link
                                     >
                                     <Link class="dropdown-item" :href="`${song.url}#scheduled-for`"
-                                        ><i class="icon ti ti-clock me-2" aria-hidden="true"></i>Schedule Request</Link
+                                        ><i class="icon ti ti-clock me-2" aria-hidden="true"></i>Schedule request</Link
                                     >
                                     <div class="dropdown-divider"></div>
                                     <button
@@ -335,8 +335,8 @@ function remove(song: SongRow): void {
                                         data-test="remove-request"
                                         @click="remove(song)"
                                     >
-                                        <i class="icon ti ti-trash me-2" aria-hidden="true"></i>Remove Request
-                                        <small class="d-block text-secondary">Takes it out of the Queue</small>
+                                        <i class="icon ti ti-trash me-2" aria-hidden="true"></i>Remove request
+                                        <small class="d-block text-secondary">Takes it out of the queue</small>
                                     </button>
                                 </RowMenu>
                             </td>
@@ -347,11 +347,11 @@ function remove(song: SongRow): void {
             <EmptyState
                 v-else-if="filtered"
                 icon="ti-music-off"
-                :title="`No Requests match ${query.trim()}`"
+                :title="`No requests match ${query.trim()}`"
                 :description="`Remove a filter to see more of the ${counts?.total ?? 0}.`"
             >
                 <template #title
-                    >No Requests match <code>{{ query.trim() }}</code></template
+                    >No requests match <code>{{ query.trim() }}</code></template
                 >
                 <Link :href="songsUrl" class="btn btn-primary">Clear filters</Link>
             </EmptyState>
@@ -364,7 +364,7 @@ function remove(song: SongRow): void {
             <div v-if="songs.data.length > 0" class="card-footer d-flex align-items-center">
                 <p class="m-0 text-secondary mp-num">
                     Showing <span>{{ songs.from ?? 0 }}</span> to <span>{{ songs.to ?? 0 }}</span> of
-                    <span>{{ songs.total }}</span> Requests
+                    <span>{{ songs.total }}</span> requests
                 </p>
                 <div class="m-0 ms-auto"><Pagination :paginator="songs" /></div>
             </div>

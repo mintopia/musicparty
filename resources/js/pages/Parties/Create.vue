@@ -71,7 +71,7 @@ const switches: {name: 'allow_requests' | 'downvotes' | 'explicit' | 'flag_reque
         {name: 'explicit', label: 'Allow explicit tracks'},
         {
             name: 'flag_requests',
-            label: 'Hold Flagged Requests for approval',
+            label: 'Hold flagged requests for approval',
             hint: 'They wait in Moderation until a manager or moderator decides',
         },
     ];
@@ -129,11 +129,11 @@ const spokenCode = computed(() => (props.createdParty?.code ?? '').split('').joi
 </script>
 
 <template>
-    <AppLayout title="Create Party">
+    <AppLayout title="Create party">
         <template #breadcrumbs>
-            <Breadcrumbs :items="[...homeCrumbs(), {label: 'Create Party'}]" />
+            <Breadcrumbs :items="[...homeCrumbs(), {label: 'Create party'}]" />
         </template>
-        <Head title="Create Party" />
+        <Head title="Create party" />
         <div class="mp-wizard">
             <div class="mp-page-head">
                 <div v-if="createdParty">
@@ -240,9 +240,9 @@ const spokenCode = computed(() => (props.createdParty?.code ?? '').split('').joi
                         <h2 class="mp-step-title">Pick the music</h2>
                         <p class="mp-sub">What plays when nobody has requested anything.</p>
                         <SettingRow
-                            label="Fallback Playlist"
+                            label="Fallback playlist"
                             for="backup_playlist_id"
-                            hint="Plays when the Queue is empty. Pre-selected from your library; change it any time."
+                            hint="Plays when the queue is empty. Pre-selected from your library; change it any time."
                             stacked
                             :error="err('backup_playlist_id') ?? err('custom_backup_playlist_id')"
                         >
@@ -279,7 +279,7 @@ const spokenCode = computed(() => (props.createdParty?.code ?? '').split('').joi
 
                     <template v-else>
                         <h2 class="mp-step-title">Set the defaults</h2>
-                        <p class="mp-sub">The same settings as Settings. Leave them alone if you are not sure.</p>
+                        <p class="mp-sub">You can change these later. The defaults work for most parties.</p>
                         <h3 class="mp-sec">Requests</h3>
                         <SettingRow
                             v-for="item in switches"
@@ -352,7 +352,7 @@ const spokenCode = computed(() => (props.createdParty?.code ?? '').split('').joi
                         <SettingRow
                             label="Timezone"
                             for="timezone"
-                            hint="Used by time-based mods and Scheduled Requests. Blank uses the instance timezone"
+                            hint="Used by time-based mods and scheduled requests. Blank uses the instance timezone"
                             :error="err('timezone')"
                         >
                             <OptionPicker

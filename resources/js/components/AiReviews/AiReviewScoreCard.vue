@@ -32,15 +32,15 @@ const scoreExplanation = computed(() => {
     }[scoredBand.value];
     const verb = {reject: 'reject', flag: 'flag', allow: 'allow'}[scoredBand.value];
     if (props.review.confidence === null) {
-        return `The score ${score} would ${verb} it, but the model gave no confidence, so the Request is allowed whatever the score.`;
+        return `The score ${score} would ${verb} it, but the model gave no confidence, so the request is allowed whatever the score.`;
     }
     if (lowConfidence.value) {
         return scoredBand.value === 'allow'
-            ? `The score ${score} is in the ${bandRange}, and the model is only ${confidencePercent.value}% confident, below the party's ${thresholdPercent.value}% threshold, so the Request is allowed.`
-            : `The score ${score} would ${verb} it, but the model is only ${confidencePercent.value}% confident, below the party's ${thresholdPercent.value}% threshold, so the Request is allowed whatever the score (band: low confidence).`;
+            ? `The score ${score} is in the ${bandRange}, and the model is only ${confidencePercent.value}% confident, below the party's ${thresholdPercent.value}% threshold, so the request is allowed.`
+            : `The score ${score} would ${verb} it, but the model is only ${confidencePercent.value}% confident, below the party's ${thresholdPercent.value}% threshold, so the request is allowed whatever the score (band: low confidence).`;
     }
     const result = {reject: 'rejected', flag: 'flagged', allow: 'allowed'}[scoredBand.value];
-    return `The score ${score} is in the ${bandRange}, and the model is ${confidencePercent.value}% confident, above the party's ${thresholdPercent.value}% threshold, so the Request is ${result}.`;
+    return `The score ${score} is in the ${bandRange}, and the model is ${confidencePercent.value}% confident, above the party's ${thresholdPercent.value}% threshold, so the request is ${result}.`;
 });
 </script>
 

@@ -108,15 +108,15 @@ describe('Error page', () => {
         expect(wrapper.find('.mp-error-code').exists()).toBe(false);
     });
 
-    it('uses the anonymous layout style and copy with Login for guests on a 404', () => {
+    it('uses the anonymous layout style and copy with Log in for guests on a 404', () => {
         user.value = null;
         const wrapper = mount(ErrorPage, {props: base});
 
         expect(wrapper.get('[data-test="error-page"]').classes()).not.toContain('mp-stage');
         expect(wrapper.get('h1').classes()).toContain('h3');
-        expect(wrapper.get('p').text()).toBe('The link may be old. Enter a party code or login.');
+        expect(wrapper.get('p').text()).toBe('The link may be old. Enter a party code or log in.');
         expect(wrapper.text()).toContain('Enter party code');
-        expect(wrapper.text()).toContain('Login');
+        expect(wrapper.text()).toContain('Log in');
         expect(wrapper.text()).not.toContain('Go to Home');
         user.value = {nickname: 'Jess'};
     });

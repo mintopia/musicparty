@@ -12,18 +12,18 @@ describe('ModerationTabs', () => {
         const links = wrapper.findAll('a').map((a) => [a.text(), a.attributes('href')]);
 
         expect(links).toEqual([
-            ['Flagged Requests', '/parties/ABCD/flagged'],
+            ['Flagged requests', '/parties/ABCD/flagged'],
             ['Rules', '/parties/ABCD/moderation'],
         ]);
-        expect(wrapper.get('a.active').text()).toBe('Flagged Requests');
+        expect(wrapper.get('a.active').text()).toBe('Flagged requests');
     });
 
     it('shows the flagged count only when there is something to review', () => {
         expect(mountTabs({flaggedCount: 0, aiReviewEnabled: false}).get('[data-test="tab-flagged"]').text()).toBe(
-            'Flagged Requests',
+            'Flagged requests',
         );
         expect(mountTabs({flaggedCount: 3, aiReviewEnabled: false}).get('[data-test="tab-flagged"]').text()).toBe(
-            'Flagged Requests3',
+            'Flagged requests3',
         );
     });
 

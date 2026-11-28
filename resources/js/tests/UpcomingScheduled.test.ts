@@ -73,7 +73,7 @@ describe('Upcoming decoration', () => {
 });
 
 describe('Upcoming guest rows', () => {
-    it('uses the shared vote control, marks own requests and credits the Fallback Playlist', async () => {
+    it('uses the shared vote control, marks own requests and credits the fallback playlist', async () => {
         const wrapper = mount(Upcoming, {
             props: {
                 party: 'ABC',
@@ -90,8 +90,8 @@ describe('Upcoming guest rows', () => {
         expect(wrapper.findAllComponents({name: 'VoteControl'})).toHaveLength(3);
         expect(wrapper.findAll('[data-test="your-request"]')).toHaveLength(1);
         expect(wrapper.text()).toContain('Requested by you');
-        expect(wrapper.text()).toContain('From the party’s Fallback Playlist');
-        expect(wrapper.text()).not.toContain('From Fallback Playlist');
+        expect(wrapper.text()).toContain('From the party’s fallback playlist');
+        expect(wrapper.text()).not.toContain('From fallback playlist');
     });
 });
 
@@ -136,7 +136,7 @@ describe('Upcoming schedule actions', () => {
         expect(wrapper.find('[data-test="schedule-menu"]').exists()).toBe(false);
     });
 
-    it('lists Change schedule, View Request and Remove in the phone menu', async () => {
+    it('lists Change schedule, View request and Remove in the phone menu', async () => {
         const wrapper = mount(Upcoming, {
             props: {
                 party: 'ABC',
@@ -150,8 +150,8 @@ describe('Upcoming schedule actions', () => {
         const menu = wrapper.get('[data-test="actions-menu"]');
         expect(menu.findAll('.dropdown-item').map((item) => item.find('span span').text())).toEqual([
             'Change schedule',
-            'View Request',
-            'Remove from Queue',
+            'View request',
+            'Remove from queue',
         ]);
         expect(menu.get('[data-test="view-request"]').attributes('href')).toContain('/songs/1');
 

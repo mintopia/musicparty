@@ -340,7 +340,7 @@ class Party extends Model
         }
 
         $decoration = app(ModExtensions::class)->decorationFor($this, $song, $current->upcoming);
-        $data['fallback_name'] = $decoration->displayName ?? 'From Fallback Playlist';
+        $data['fallback_name'] = $decoration->displayName ?? 'From fallback playlist';
         $data['css_classes'] = $decoration->cssClass ?? '';
         $data['decoration'] = $decoration?->toArray();
 

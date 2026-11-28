@@ -61,7 +61,7 @@ async function confirm(): Promise<void> {
                     <div class="modal-status bg-danger"></div>
                     <div class="modal-body text-center py-4">
                         <i class="ti ti-trash text-danger mb-2 del-icon"></i>
-                        <h3 id="del-title">Delete this request?</h3>
+                        <h3 id="del-title">Remove this request?</h3>
                         <div class="text-secondary">
                             <strong>{{ request.name }}</strong> by {{ request.artists.map((a) => a.name).join(', ') }},
                             requested by {{ request.user ?? legacyFallbackName(request) ?? 'the fallback playlist' }},
@@ -90,7 +90,7 @@ async function confirm(): Promise<void> {
                                         data-test="delete-confirm"
                                         @click="confirm"
                                     >
-                                        Delete request
+                                        Remove request
                                     </button>
                                 </div>
                             </div>

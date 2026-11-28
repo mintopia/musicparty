@@ -46,7 +46,7 @@ function submit(): void {
         </div>
         <div v-if="error" :id="hintId" class="invalid-feedback d-block" role="alert">{{ error }}</div>
         <div v-else-if="hint" :id="hintId" class="form-hint mt-2">
-            <slot name="hint">3 to 10 letters or digits. It's on the TV, or ask the host.</slot>
+            <slot name="hint">3 to 10 letters or digits. It's on the TV, or ask the owner.</slot>
         </div>
     </form>
 </template>

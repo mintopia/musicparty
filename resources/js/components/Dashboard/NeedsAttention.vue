@@ -172,7 +172,7 @@ async function act(action: () => Promise<unknown>): Promise<void> {
                 </div>
             </div>
             <div class="card-footer py-2">
-                <a :href="flaggedUrl" class="small">Open Flagged Requests <i class="ti ti-chevron-right"></i></a>
+                <a :href="flaggedUrl" class="small">Open flagged requests <i class="ti ti-chevron-right"></i></a>
             </div>
         </template>
     </div>

@@ -166,7 +166,7 @@ describe('AI reviews list', () => {
             {holdsFlagged: false},
         );
 
-        expect(wrapper.get('[data-test="not-held-notice"]').text()).toContain("Flagged Requests aren't held");
+        expect(wrapper.get('[data-test="not-held-notice"]').text()).toContain("Flagged requests aren't held");
         expect(wrapper.get('[data-test="turn-on-approval"]').attributes('href')).toBe(
             '/parties/ABCD/edit#flag_requests',
         );
@@ -415,9 +415,9 @@ describe('AI review page', () => {
             }),
         );
         expect(flagged.get('[data-test="score-explanation"]').text()).toBe(
-            "The score 1.9 is in the Flag band (0.75 to 2.5), and the model is 82% confident, above the party's 50% threshold, so the Request is flagged.",
+            "The score 1.9 is in the Flag band (0.75 to 2.5), and the model is 82% confident, above the party's 50% threshold, so the request is flagged.",
         );
-        expect(flagged.get('[data-test="fate-title"]').text()).toBe('Held in Flagged Requests');
+        expect(flagged.get('[data-test="fate-title"]').text()).toBe('Held in flagged requests');
         expect(flagged.find('[data-test="approve"]').exists()).toBe(true);
         expect(flagged.get('[data-test="open-request"]').attributes('href')).toBe('/parties/ABCD/songs/9');
 

@@ -381,7 +381,7 @@ function subtitle(): string {
         <ConfirmDialog
             v-model="banOpen"
             :title="`Ban ${member.nickname}?`"
-            :message="`${member.nickname} will not be able to make Requests or vote. You can change their role back at any time.`"
+            :message="`${member.nickname} will not be able to make requests or vote. You can change their role back at any time.`"
             :confirm-label="`Ban ${member.nickname}`"
             @confirm="confirmBan"
         />

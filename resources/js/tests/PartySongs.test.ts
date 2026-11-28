@@ -74,7 +74,7 @@ describe('Party songs index', () => {
         expect(rows[0].text()).not.toContain('Not Sent');
         expect(rows[1].text()).toContain('3 hours ago');
         expect(rows[0].get('a').attributes('href')).toBe('/parties/ABCD/songs/1');
-        expect(wrapper.text()).toContain('Showing 1 to 2 of 2 Requests');
+        expect(wrapper.text()).toContain('Showing 1 to 2 of 2 requests');
         expect(wrapper.text()).toContain('Requested by');
         expect(wrapper.text()).toContain('Sent to Player');
     });
@@ -104,8 +104,8 @@ describe('Party songs index', () => {
         expect(first.find('[data-test="row-menu-items"]').exists()).toBe(false);
 
         await first.get('[data-test="row-menu-toggle"]').trigger('click');
-        expect(first.get('[data-test="row-menu-items"]').text()).toContain('Open Request');
-        expect(first.get('[data-test="row-menu-items"]').text()).toContain('Schedule Request');
+        expect(first.get('[data-test="row-menu-items"]').text()).toContain('Open request');
+        expect(first.get('[data-test="row-menu-items"]').text()).toContain('Schedule request');
 
         await first.get('[data-test="remove-request"]').trigger('click');
         expect(inertia.delete).toHaveBeenCalledWith('/parties/ABCD/songs/1');
@@ -120,7 +120,7 @@ describe('Party songs index', () => {
         expect(wrapper.get('[data-test="search-hint"]').text()).toBe(
             'Words match every column. Add filters like sent:no, artist:abba or by:ravi; the chips set the same filters.',
         );
-        expect(wrapper.get('[data-test="search-count"]').text()).toBe('2 of 42 Requests');
+        expect(wrapper.get('[data-test="search-count"]').text()).toBe('2 of 42 requests');
         expect(wrapper.findAll('[data-test="search-chip"]').map((chip) => chip.text())).toEqual([
             'Sent to Player 31',
             'Waiting 11',
@@ -178,7 +178,7 @@ describe('Party songs index', () => {
         });
 
         expect(wrapper.get('[data-test="empty-state"] .empty-title code').text()).toBe('zzz');
-        expect(wrapper.get('.empty-title').text()).toBe('No Requests match zzz');
+        expect(wrapper.get('.empty-title').text()).toBe('No requests match zzz');
         expect(wrapper.findAll('a').filter((link) => link.text() === 'Clear filters')).toHaveLength(1);
     });
 });
@@ -219,10 +219,10 @@ describe('Party songs show', () => {
     it('shows fallback requester, empty states and no external link', () => {
         const wrapper = mount(ShowSong, {props: base});
 
-        expect(wrapper.text()).toContain('From Fallback Playlist');
+        expect(wrapper.text()).toContain('From fallback playlist');
         expect(wrapper.text()).toContain('Not yet');
         expect(wrapper.text()).toContain('No votes yet');
-        expect(wrapper.text()).toContain('This Request was not reviewed by AI.');
+        expect(wrapper.text()).toContain('This request was not reviewed by AI.');
         expect(wrapper.text()).not.toContain('View on Spotify');
     });
 

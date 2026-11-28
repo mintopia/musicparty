@@ -18,7 +18,7 @@ function set(code: string, value: ModSettingValue): void {
         <i class="ti ti-key ai-setup-icon" aria-hidden="true"></i>
         <div class="ai-setup-body" data-setting="api_key">
             <strong>Add an API key to start reviewing</strong>
-            <p class="mb-2">Until a key is saved, every Request is allowed without a review.</p>
+            <p class="mb-2">Until a key is saved, every request is allowed without a review.</p>
             <ol class="ai-setup-steps">
                 <li>Create a key with OpenRouter, or a TypeSafe account for direct access.</li>
                 <li>Paste it here. It is stored encrypted and never shown again.</li>

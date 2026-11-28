@@ -40,7 +40,7 @@ const form = useForm({
 
 const deleteForm = useForm({});
 const confirmingDelete = ref(false);
-const deleteMessage = `The rule ${props.moderation.type_name} is ${props.moderation.value} will stop ${props.moderation.action === 'flag' ? 'flagging' : 'rejecting'} Requests. Requests already waiting in Flagged Requests stay there.`;
+const deleteMessage = `The rule ${props.moderation.type_name} is ${props.moderation.value} will stop ${props.moderation.action === 'flag' ? 'flagging' : 'rejecting'} requests. Requests already waiting in flagged requests stay there.`;
 
 function destroy(): void {
     deleteForm.delete(base);
@@ -67,7 +67,7 @@ function submit(): void {
         </template>
         <Head :title="`Edit ${moderation.type_name} rule`" />
         <div class="mp-narrow mp-touch">
-            <PageHead title="Edit rule" summary="Rules look at every new Request before it reaches the Queue." />
+            <PageHead title="Edit rule" summary="Rules look at every new request before it reaches the queue." />
             <form class="card" @submit.prevent="submit">
                 <ModerationForm :form="form" :types="types" :actions="actions" />
                 <div class="card-footer d-flex gap-2">

@@ -76,7 +76,7 @@ const nothingFound = computed(() => {
                 <h2 class="h3 mt-3 mb-1">Search didn't load</h2>
                 <div class="text-secondary" :class="{'mb-3': error.retryable}">
                     {{ error.message }}
-                    <template v-if="error.retryable">Your search is still in the box.</template>
+                    <template v-if="error.retryable">Your search is kept.</template>
                 </div>
                 <button
                     v-if="error.retryable"

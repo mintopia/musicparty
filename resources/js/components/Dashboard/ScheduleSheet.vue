@@ -190,7 +190,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown));
             <button type="button" class="btn-close" aria-label="Close" @click="emit('close')"></button>
         </div>
         <p class="sched-hint">
-            Plays as soon as possible after the time you pick. Until then it keeps its place in the Queue.
+            Plays as soon as possible after the time you pick. Until then it keeps its place in the queue.
         </p>
         <div role="group" aria-label="Pick a day">
             <div class="cal-nav">

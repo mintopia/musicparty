@@ -7,8 +7,8 @@ const focusSearch = (): void => document.getElementById('query')?.focus();
 <template>
     <EmptyState
         icon="ti-playlist-off"
-        title="The Queue is empty"
-        description="The party is waiting on you. Search for a track to add the first one."
+        title="The queue is empty"
+        description="Search for a track to add the first request."
     >
         <button type="button" class="btn btn-primary" data-test="empty-search" @click="focusSearch">
             <i class="icon ti ti-music-search me-1"></i>Search for a track

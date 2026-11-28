@@ -7,15 +7,15 @@ defineProps<{providers: {code: string; name: string}[]; fromParty?: boolean}>();
 </script>
 
 <template>
-    <GuestLayout title="Login">
-        <Head title="Login" />
+    <GuestLayout title="Log in">
+        <Head title="Log in" />
         <div class="text-center">
-            <h1 class="visually-hidden">Login</h1>
-            <p v-if="!fromParty">Login to join the party!</p>
+            <h1 class="visually-hidden">Log in</h1>
+            <p v-if="!fromParty">Log in to join the party.</p>
             <p v-for="provider in providers" :key="provider.code">
                 <a :href="redirect(provider.code).url" :class="`d-block ms-auto btn btn-${provider.code}`">
                     <i :class="`icon ti ti-brand-${provider.code}`"></i>
-                    Login with {{ provider.name }}
+                    Log in with {{ provider.name }}
                 </a>
             </p>
         </div>

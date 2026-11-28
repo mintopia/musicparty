@@ -149,7 +149,7 @@ function confirmBan(): void {
             <div>
                 <h1>Members</h1>
                 <p v-if="party.canManage">
-                    Everyone who has joined {{ party.name }}. Owners change roles; Moderators can look but not edit.
+                    Everyone who has joined {{ party.name }}. Owners change roles; moderators can look but not edit.
                 </p>
                 <p v-else>Everyone who has joined {{ party.name }}.</p>
             </div>
@@ -158,7 +158,7 @@ function confirmBan(): void {
         <div v-if="!party.canManage" class="alert alert-info mp-readonly" role="status" data-test="members-readonly">
             <i class="icon ti ti-eye" aria-hidden="true"></i>
             <div>
-                <b>Read-only for Moderators.</b> You can see everyone and their activity. Only the owner can change
+                <b>Read-only for moderators.</b> You can see everyone and their activity. Only the owner can change
                 roles or ban members.
             </div>
         </div>
@@ -308,7 +308,7 @@ function confirmBan(): void {
         <ConfirmDialog
             v-model="banOpen"
             :title="`Ban ${banTarget?.nickname}?`"
-            :message="`${banTarget?.nickname} will not be able to make Requests or vote. You can change their role back at any time.`"
+            :message="`${banTarget?.nickname} will not be able to make requests or vote. You can change their role back at any time.`"
             :confirm-label="`Ban ${banTarget?.nickname}`"
             @confirm="confirmBan"
         />

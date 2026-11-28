@@ -99,7 +99,7 @@ async function vote(track: TrackAnnotation, value: -1 | 0 | 1): Promise<void> {
                 v-else-if="album === null"
                 icon="ti-disc-off"
                 title="Album not found"
-                description="This album does not exist or is not available from this Party's music provider."
+                description="This album doesn't exist or isn't available from this party's music provider."
                 data-test="album-not-found"
             >
                 <a :href="searchUrl" class="btn btn-primary">Back to search</a>

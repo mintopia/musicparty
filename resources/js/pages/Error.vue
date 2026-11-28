@@ -48,7 +48,7 @@ const isDanger = computed(() => props.status >= 500);
 const iconClass = computed(() => props.icon ?? (props.partyNotFound ? 'ti-search' : null));
 const body = computed(() =>
     isGuest.value && props.status === 404 && !props.partyNotFound && props.actions.length === 0
-        ? 'The link may be old. Enter a party code or login.'
+        ? 'The link may be old. Enter a party code or log in.'
         : props.message,
 );
 
@@ -148,7 +148,7 @@ function reload(): void {
                     <i class="icon ti ti-door-enter"></i>Enter party code
                 </button>
                 <a :href="login().url" class="btn btn-outline-secondary">
-                    <i class="icon ti ti-brand-discord"></i>Login
+                    <i class="icon ti ti-brand-discord"></i>Log in
                 </a>
             </div>
             <div v-else class="btn-list justify-content-center">

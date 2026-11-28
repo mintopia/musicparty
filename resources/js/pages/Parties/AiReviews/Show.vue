@@ -88,7 +88,7 @@ function decide(url: string | null): void {
                     class="btn btn-outline-secondary touch"
                     data-test="open-request-button"
                 >
-                    <i class="icon ti ti-external-link me-1" aria-hidden="true"></i>Open Request
+                    <i class="icon ti ti-external-link me-1" aria-hidden="true"></i>Open request
                 </Link>
             </template>
         </PageHead>

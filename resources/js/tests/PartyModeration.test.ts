@@ -77,7 +77,7 @@ describe('party moderation pages', () => {
         expect(wrapper.find('code').text()).toBe('/x/');
         expect(wrapper.text()).toContain('Pattern');
         expect(wrapper.find('[data-test="delete-rule"]').exists()).toBe(true);
-        expect(wrapper.find('[data-test="search-count"]').text()).toBe('2 Rules');
+        expect(wrapper.find('[data-test="search-count"]').text()).toBe('2 rules');
     });
 
     it('filters through the search bar and chips and offers one clear button when nothing matches', async () => {

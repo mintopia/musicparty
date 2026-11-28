@@ -267,7 +267,7 @@ function toggleChip(key: string): void {
                                     <th class="text-end">Parties</th>
                                     <th>
                                         <SortHeader
-                                            title="Last Login"
+                                            title="Last login"
                                             field="last_login"
                                             direction="desc"
                                             :order="order"

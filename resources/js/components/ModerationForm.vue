@@ -25,10 +25,10 @@ const orderedActions = computed(() =>
 const actionDetails: Record<string, {title: string; text: string}> = {
     flag: {
         title: 'Flag for approval',
-        text: 'Hold the Request in Flagged Requests until someone approves or rejects it.',
+        text: 'Hold the request in flagged requests until someone approves or rejects it.',
     },
     reject: {
-        title: 'Reject the Request',
+        title: 'Reject the request',
         text: 'Turn it away straight away. The requester is told it was rejected.',
     },
 };
@@ -75,8 +75,8 @@ const actionDetails: Record<string, {title: string; text: string}> = {
                 />
             </span>
         </SettingRow>
-        <SettingRow label="When a Request matches" stacked :error="form.errors.action">
-            <div class="w-100" role="radiogroup" aria-label="When a Request matches">
+        <SettingRow label="When a request matches" stacked :error="form.errors.action">
+            <div class="w-100" role="radiogroup" aria-label="When a request matches">
                 <label
                     v-for="value in orderedActions"
                     :key="value"

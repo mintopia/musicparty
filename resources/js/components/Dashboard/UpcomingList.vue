@@ -90,13 +90,13 @@ async function vote(request: DashboardRequest, value: number): Promise<void> {
             ></a>
         </div>
         <div class="card">
-            <EmptyState v-if="items.length === 0" icon="ti-playlist-off" title="Queue empty">
+            <EmptyState v-if="items.length === 0" icon="ti-playlist-off" title="The queue is empty">
                 <a
                     v-if="!hasFallbackPlaylist && canManage !== false"
                     :href="fallbackSettingsUrl"
                     class="btn btn-outline-secondary"
                     data-test="set-fallback"
-                    >Set Fallback Playlist</a
+                    >Set fallback playlist</a
                 >
             </EmptyState>
             <div v-else class="list-group card-list-group">
@@ -128,13 +128,13 @@ async function vote(request: DashboardRequest, value: number): Promise<void> {
                                 <template v-if="request.user"
                                     >Requested by <b>{{ request.user }}</b></template
                                 >
-                                <span v-else class="credit" title="From the party's Fallback Playlist"
-                                    ><i class="ti ti-playlist"></i>Fallback Playlist</span
+                                <span v-else class="credit" title="From the party's fallback playlist"
+                                    ><i class="ti ti-playlist"></i>Fallback playlist</span
                                 >
                             </div>
                             <div class="text-muted small d-none d-md-block">
                                 <template v-if="request.user">Requested by {{ request.user }}</template>
-                                <template v-else>Fallback Playlist: {{ legacyFallbackName(request) }}</template>
+                                <template v-else>Fallback playlist: {{ legacyFallbackName(request) }}</template>
                             </div>
                         </div>
                         <div v-if="!request.sent" class="col-auto row-menu dropdown d-md-none">
@@ -187,7 +187,7 @@ async function vote(request: DashboardRequest, value: number): Promise<void> {
                                         ><span class="d-block">Remove request</span
                                         ><small class="text-secondary">{{
                                             canModerate
-                                                ? 'It leaves the Queue and its votes are lost'
+                                                ? 'It leaves the queue and its votes are lost'
                                                 : 'Only moderators can remove requests'
                                         }}</small></span
                                     >

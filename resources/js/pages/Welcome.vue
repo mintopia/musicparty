@@ -20,11 +20,11 @@ defineProps<{providers: {code: string; name: string}[]}>();
         </div>
         <div class="hr-text">or</div>
         <div class="text-center">
-            <p class="text-secondary small">Hosting a party? Login to create one.</p>
+            <p class="text-secondary small">Hosting a party? Log in to create one.</p>
             <p v-for="provider in providers" :key="provider.code">
                 <a :href="redirect(provider.code).url" :class="`d-block ms-auto btn btn-${provider.code}`">
                     <i :class="`icon ti ti-brand-${provider.code}`"></i>
-                    Login with {{ provider.name }}
+                    Log in with {{ provider.name }}
                 </a>
             </p>
         </div>

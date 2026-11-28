@@ -118,7 +118,7 @@ const {pressed, score, rate} = useRating({
                             Requested by {{ control.nowPlaying.requestedBy }}
                         </span>
                         <span v-else-if="control.nowPlaying.isFallback" class="np-meta small" data-test="now-fallback">
-                            From the party’s Fallback Playlist
+                            From the party’s fallback playlist
                         </span>
                         <span v-else class="badge bg-white-lt text-white">Not a party request</span>
                     </div>

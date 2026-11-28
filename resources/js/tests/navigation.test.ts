@@ -101,17 +101,17 @@ function titles(items: Array<Pick<NavItem, 'title'>>): string[] {
 }
 
 describe('buildNavigation', () => {
-    it('shows only Home and Login to guests', () => {
+    it('shows only Home and Log in to guests', () => {
         const items = buildNavigation(makeProps({user: null}));
 
-        expect(titles(items)).toEqual(['Home', 'Login']);
+        expect(titles(items)).toEqual(['Home', 'Log in']);
         expect(items.find((item) => item.key === 'login')?.href).toBe('/login');
     });
 
-    it('shows Profile and Logout, but no Login, to signed-in users', () => {
+    it('shows Profile and Log out, but no Log in, to signed-in users', () => {
         const items = titles(buildNavigation(makeProps({})));
 
-        expect(items).toEqual(['Home', 'Profile', 'Logout']);
+        expect(items).toEqual(['Home', 'Profile', 'Log out']);
     });
 
     it('hides Home on the default party', () => {
@@ -175,8 +175,8 @@ describe('buildNavigation', () => {
     });
 
     it('gates Create Party on the createParty permission', () => {
-        expect(titles(buildNavigation(makeProps({can: {createParty: true}})))).toContain('Create Party');
-        expect(titles(buildNavigation(makeProps({})))).not.toContain('Create Party');
+        expect(titles(buildNavigation(makeProps({can: {createParty: true}})))).toContain('Create party');
+        expect(titles(buildNavigation(makeProps({})))).not.toContain('Create party');
     });
 
     it('gates the admin menu on admin permission', () => {
@@ -234,12 +234,12 @@ describe('AppLayout navigation', () => {
 
     const sidebarText = (wrapper: ReturnType<typeof mountLayout>) => wrapper.get('#sidebar-menu').text();
 
-    it('renders Login and no Profile or Logout for guests', () => {
+    it('renders Log in and no Profile or Log out for guests', () => {
         const text = sidebarText(mountLayout(makeProps({user: null})));
 
-        expect(text).toContain('Login');
+        expect(text).toContain('Log in');
         expect(text).not.toContain('Profile');
-        expect(text).not.toContain('Logout');
+        expect(text).not.toContain('Log out');
     });
 
     it('hides Home when a default party is configured', () => {
@@ -369,11 +369,11 @@ describe('live moderation badges', () => {
             props: {code: 'ABC', tabs: {flaggedCount: 1, aiReviewEnabled: false}, active: 'flagged'},
         });
 
-        expect(tabs.get('[data-test="tab-flagged"]').text()).toBe('Flagged Requests1');
+        expect(tabs.get('[data-test="tab-flagged"]').text()).toBe('Flagged requests1');
 
         fire('FlaggedRequestAdded', {id: 5, flaggedCount: 4});
         await tabs.vm.$nextTick();
-        expect(tabs.get('[data-test="tab-flagged"]').text()).toBe('Flagged Requests4');
+        expect(tabs.get('[data-test="tab-flagged"]').text()).toBe('Flagged requests4');
 
         wrapper.unmount();
     });

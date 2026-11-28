@@ -100,7 +100,7 @@ function signed(score: number): string {
         <PageHead
             :title="song.name"
             :summary="`${song.artists.map((artist) => artist.name).join(', ')} · ${
-                song.requestedBy ? `Request from ${song.requestedBy.nickname}` : 'From Fallback Playlist'
+                song.requestedBy ? `Request from ${song.requestedBy.nickname}` : 'From fallback playlist'
             }, ${song.createdAt.human}`"
         >
             <a v-if="trackUrl" :href="trackUrl" class="btn btn-outline-secondary" target="_blank" rel="noopener">
@@ -118,8 +118,8 @@ function signed(score: number): string {
                     data-test="remove-request"
                     @click="removeRequest"
                 >
-                    <i class="icon ti ti-trash me-2" aria-hidden="true"></i>Remove Request
-                    <small class="d-block text-secondary">Takes it out of the Queue</small>
+                    <i class="icon ti ti-trash me-2" aria-hidden="true"></i>Remove request
+                    <small class="d-block text-secondary">Takes it out of the queue</small>
                 </button>
             </RowMenu>
         </PageHead>
@@ -167,7 +167,7 @@ function signed(score: number): string {
                                                 }}</Link>
                                                 <template v-else>{{ song.requestedBy.nickname }}</template>
                                             </span>
-                                            <span v-else class="text-secondary">From Fallback Playlist</span>
+                                            <span v-else class="text-secondary">From fallback playlist</span>
                                         </dd>
                                         <dt>Requested</dt>
                                         <dd>
@@ -214,7 +214,7 @@ function signed(score: number): string {
                             <Link :href="aiReview.url" class="mp-touch">View AI review</Link>
                         </div>
                         <div v-else class="card-body text-secondary" data-test="no-ai-review">
-                            This Request was not reviewed by AI.
+                            This request was not reviewed by AI.
                         </div>
                     </div>
 
@@ -250,7 +250,7 @@ function signed(score: number): string {
                             <h2 class="card-title">Schedule</h2>
                         </div>
                         <div class="card-body text-secondary">
-                            This Request was already sent to the Player, so it can't be scheduled.
+                            This request was already sent to the Player, so it can't be scheduled.
                         </div>
                     </div>
                     <form
@@ -271,7 +271,7 @@ function signed(score: number): string {
                                     >.</template
                                 >
                                 <template v-else
-                                    >Not scheduled. Pick a time and Music Party sends this Request to the Player
+                                    >Not scheduled. Pick a time and Music Party sends this request to the Player
                                     then.</template
                                 >
                             </p>

@@ -161,7 +161,7 @@ describe('party members', () => {
             },
         });
 
-        expect(wrapper.find('[data-test="members-readonly"]').text()).toContain('Read-only for Moderators');
+        expect(wrapper.find('[data-test="members-readonly"]').text()).toContain('Read-only for moderators');
         expect(wrapper.find('[data-test="role-badge"]').classes()).toContain('bg-purple-lt');
     });
 
@@ -187,7 +187,7 @@ describe('party members', () => {
 
         expect(edit.get('h1').text()).toBe('Change role for alice');
         expect(edit.text()).toContain('The role takes effect straight away.');
-        expect(edit.text()).toContain('Removes, approves and rejects Requests, schedules them and reads AI reviews.');
+        expect(edit.text()).toContain('Removes, approves and rejects requests, schedules them and reads AI reviews.');
         expect(edit.get('.badge').text()).toBe('New');
         expect(edit.get('button[type="submit"]').text()).toBe('Save role');
         expect(edit.get('form a.btn-link').text()).toBe('Cancel');

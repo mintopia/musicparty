@@ -158,7 +158,7 @@ describe('Upcoming safe remove', () => {
         loaderState.fail = true;
         const wrapper = mount(Upcoming, {props: {party: 'ABC', initialState: null}});
 
-        expect(wrapper.get('[data-test="queue-error"]').text()).toContain('The Queue didn’t load');
+        expect(wrapper.get('[data-test="queue-error"]').text()).toContain('The queue didn’t load');
 
         await wrapper.get('[data-test="retry"]').trigger('click');
 

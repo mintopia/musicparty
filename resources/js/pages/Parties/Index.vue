@@ -22,7 +22,7 @@ defineProps<{parties: PartyRow[]}>();
             <div class="mp-page-head">
                 <div>
                     <h1>Parties</h1>
-                    <p>Parties you host or have joined.</p>
+                    <p>Parties you own or have joined.</p>
                 </div>
                 <Link :href="create().url" class="btn btn-outline-primary">
                     <i class="icon ti ti-playlist-add" aria-hidden="true"></i>Create party
@@ -35,7 +35,7 @@ defineProps<{parties: PartyRow[]}>();
                         <EmptyState
                             v-if="parties.length === 0"
                             title="You're not in any parties yet"
-                            description="Enter the party code from the TV, or open the link the host shared."
+                            description="Enter the party code from the TV, or open the link the owner shared."
                             icon="ti-door-enter"
                         />
                         <PartyList v-else :parties="parties" />

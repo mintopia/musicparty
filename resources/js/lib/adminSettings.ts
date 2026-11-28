@@ -29,7 +29,7 @@ export const copy: Record<string, {label: string; hint: string}> = {
     },
     timezone: {
         label: 'Timezone',
-        hint: 'Used by time-based Mods and Scheduled Requests. Parties can override it.',
+        hint: 'Used by time-based mods and scheduled requests. Parties can override it.',
     },
     'logo-light': {
         label: 'Logo for dark backgrounds',
@@ -38,9 +38,9 @@ export const copy: Record<string, {label: string; hint: string}> = {
     'logo-dark': {label: 'Logo for light backgrounds', hint: 'A dark version, used in emails and on light pages.'},
     'cover-image': {label: 'Login cover image', hint: 'The large photo beside the Discord button.'},
     favicon: {label: 'Favicon', hint: 'Shown in the browser tab. Square, at least 64 pixels.'},
-    'provider-spotify-enabled': {label: 'Spotify', hint: 'Lets parties use Spotify as their Music Provider.'},
+    'provider-spotify-enabled': {label: 'Spotify', hint: 'Lets parties use Spotify as their music provider.'},
     'provider-fake-enabled': {
-        label: 'Fake Music Provider',
+        label: 'Fake music provider',
         hint: 'For local development only. Turn off on a real instance.',
     },
 };

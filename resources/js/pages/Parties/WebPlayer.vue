@@ -145,7 +145,7 @@ const {errorTitle, errorCopy, errorIcon, spotifyCheck, checks, pillLabel, pillWa
         <ConfirmDialog
             v-model="leavePromptOpen"
             title="Leave the Web Player?"
-            message="This is the active Web Player for the Party. Leaving will stop playback."
+            message="This is the active Web Player for the party. Leaving will stop playback."
             confirm-label="Leave"
             cancel-label="Stay"
             @confirm="confirmLeave"

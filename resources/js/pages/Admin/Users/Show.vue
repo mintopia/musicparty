@@ -87,7 +87,7 @@ const summary = [
             </PageHead>
 
             <div v-if="user.suspended" class="alert alert-warning alert-important" role="alert">
-                This user is suspended. They will not be able to login.
+                This user is suspended. They will not be able to log in.
             </div>
 
             <div class="mp-grid-5-7">

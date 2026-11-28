@@ -47,7 +47,7 @@ const track = (extra: Record<string, unknown> = {}) => ({
     score: 1,
     user: null,
     css_classes: '',
-    fallback_name: 'From Fallback Playlist',
+    fallback_name: 'From fallback playlist',
     ...extra,
 });
 
@@ -265,7 +265,7 @@ describe('Parties/Tv', () => {
         wrapper.unmount();
     });
 
-    it('shows the requester or From Fallback Playlist with a read-only score and no progress when the length is unknown', () => {
+    it('shows the requester or From fallback playlist with a read-only score and no progress when the length is unknown', () => {
         const wrapper = mount(Tv, {
             props: {
                 party,

@@ -28,7 +28,7 @@ const track = (extra: Record<string, unknown> = {}) => ({
     score: 3,
     user: null,
     css_classes: '',
-    fallback_name: 'From Fallback Playlist',
+    fallback_name: 'From fallback playlist',
     ...extra,
 });
 

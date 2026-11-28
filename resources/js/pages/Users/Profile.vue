@@ -35,7 +35,7 @@ const brandIcon = (code: string): string => (code === 'spotifysearch' ? 'spotify
         </template>
         <Head title="Profile" />
         <div class="mp-narrow">
-            <PageHead title="Profile" summary="Your name at parties and the accounts you login with.">
+            <PageHead title="Profile" summary="Your name at parties and the accounts you log in with.">
                 <Link :href="editProfile().url" class="btn btn-primary">
                     <i class="icon ti ti-edit"></i>
                     Edit profile

@@ -47,7 +47,7 @@ function submit(): void {
                     <SettingRow
                         label="Nickname"
                         for="nickname"
-                        hint="Shown on Requests, votes and the Members list."
+                        hint="Shown on requests, votes and the members list."
                         :error="form.errors.nickname"
                     >
                         <input
@@ -76,7 +76,7 @@ function submit(): void {
                         </label>
                     </SettingRow>
                     <SettingRow
-                        label="Accepted Terms and Conditions"
+                        label="Accepted terms and conditions"
                         for="terms"
                         hint="Records whether they have agreed to the terms and conditions."
                     >

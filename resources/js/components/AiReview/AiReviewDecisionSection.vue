@@ -37,7 +37,7 @@ function setThreshold(raw: string): void {
         <div class="ai-section-intro">
             <h3 class="h4">Decision</h3>
             <p>
-                How sure the model must be before a Request is flagged or rejected. Below that, the Request is
+                How sure the model must be before a request is flagged or rejected. Below that, the request is
                 allowed.<template v-if="locked"> Available once a key is saved.</template>
             </p>
         </div>
@@ -94,12 +94,12 @@ function setThreshold(raw: string): void {
             <div class="ai-explain" aria-live="polite" data-test="threshold-explanation">
                 <p class="ai-explain-lead">
                     At {{ threshold }}%, the model has to be at least {{ threshold }}% sure before its rating is acted
-                    on. When it is less sure, the Request is allowed.
+                    on. When it is less sure, the request is allowed.
                 </p>
                 <p class="ai-explain-line">
                     <i class="ti ti-flag ai-flag" aria-hidden="true"></i>
                     <span>
-                        <strong>{{ sureAbove }}% sure</strong> a Request breaks your guidelines: flagged for managers or
+                        <strong>{{ sureAbove }}% sure</strong> a request breaks your guidelines: flagged for managers or
                         rejected with a reason.
                     </span>
                 </p>

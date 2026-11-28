@@ -12,17 +12,17 @@ const fate = computed(() => {
         case 'held':
             return {
                 icon: 'ti-flag',
-                title: 'Held in Flagged Requests',
-                body: `Waiting for approval since ${props.review.fate.flaggedAt?.human ?? when}. It is not in the Queue.`,
+                title: 'Held in flagged requests',
+                body: `Waiting for approval since ${props.review.fate.flaggedAt?.human ?? when}. It is not in the queue.`,
             };
         case 'queued':
             return {
                 icon: 'ti-circle-check',
-                title: 'Added to the Queue',
+                title: 'Added to the queue',
                 body:
                     props.review.outcome === 'flag'
-                        ? 'It was flagged, then approved, and is in the Queue.'
-                        : `Reviewed ${when} and is in the Queue.`,
+                        ? 'It was flagged, then approved, and is in the queue.'
+                        : `Reviewed ${when} and is in the queue.`,
             };
         case 'played':
             return {
@@ -34,13 +34,13 @@ const fate = computed(() => {
             return {
                 icon: 'ti-ban',
                 title: 'Rejected',
-                body: `Not added to the Queue. ${who} was told it was rejected ${when}.`,
+                body: `Not added to the queue. ${who} was told it was rejected ${when}.`,
             };
         default:
             return {
                 icon: 'ti-circle-off',
-                title: 'No longer in the Queue',
-                body: 'The Request was removed, rejected by a moderator or has been played.',
+                title: 'No longer in the queue',
+                body: 'The request was removed, rejected by a moderator or has been played.',
             };
     }
 });
@@ -48,7 +48,7 @@ const fate = computed(() => {
 
 <template>
     <div class="card" data-test="fate">
-        <div class="card-header"><h2 class="card-title">What happened to the Request</h2></div>
+        <div class="card-header"><h2 class="card-title">What happened to the request</h2></div>
         <div class="card-body">
             <div class="d-flex gap-2">
                 <i class="icon ti text-secondary mt-1" :class="fate.icon" aria-hidden="true"></i>
@@ -62,7 +62,7 @@ const fate = computed(() => {
                 :href="review.fate.requestUrl"
                 class="d-inline-flex align-items-center mt-3 touch-link"
                 data-test="open-request"
-                >Open Request</Link
+                >Open request</Link
             >
         </div>
     </div>

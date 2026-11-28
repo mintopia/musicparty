@@ -59,7 +59,7 @@ function submit(): void {
                     <template v-if="account.providerCode === 'spotify'">
                         <p v-if="partyNames.length > 0" class="text-secondary" data-test="unlink-parties">
                             Music Party will stop playing on your Spotify. Parties you host can't play until you link
-                            Spotify again, but keep their Queue and Requests:
+                            Spotify again, but keep their queue and requests:
                             <b v-for="(name, index) in partyNames" :key="name"
                                 >{{ name }}<template v-if="index < partyNames.length - 1">, </template></b
                             >.
@@ -78,7 +78,7 @@ function submit(): void {
                     </p>
                     <p class="text-secondary mb-0" data-test="unlink-unaffected">
                         <template v-if="otherLoginText">You can still log in with {{ otherLoginText }}.</template>
-                        <template v-else>Your other linked accounts are not affected.</template>
+                        <template v-else>Your other linked accounts aren't affected.</template>
                     </p>
                 </div>
                 <div class="card-footer">

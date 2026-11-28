@@ -62,7 +62,7 @@ function submit(): void {
         </template>
         <Head :title="`Add rule - ${party.name}`" />
         <div :class="track ? 'mp-touch' : 'mp-narrow mp-touch'">
-            <PageHead title="Add rule" summary="Rules look at every new Request before it reaches the Queue." />
+            <PageHead title="Add rule" summary="Rules look at every new request before it reaches the queue." />
             <div class="row">
                 <div :class="track ? 'col-12 col-lg-6' : 'col-12'">
                     <form class="card" @submit.prevent="submit">
@@ -75,7 +75,7 @@ function submit(): void {
                 </div>
 
                 <div v-if="track" class="col-12 col-lg-6" data-test="track-data">
-                    <h2>Track Data</h2>
+                    <h2>Track data</h2>
 
                     <div class="datagrid">
                         <div>

@@ -43,7 +43,7 @@ const roleBadges: Record<string, string> = {owner: 'bg-blue-lt', vip: 'bg-purple
                 }}</span>
             </div>
             <Link :href="party.url" class="btn btn-sm btn-outline-secondary">
-                {{ party.canModerate ? 'Open Dashboard' : 'Open Queue' }}
+                {{ party.canModerate ? 'Open Dashboard' : 'Open queue' }}
             </Link>
         </div>
     </div>

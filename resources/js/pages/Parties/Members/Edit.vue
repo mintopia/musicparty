@@ -17,10 +17,10 @@ const props = defineProps<{
 const hints: Record<string, string> = {
     owner: 'Full control of the party, including Settings, members and playback.',
     moderator:
-        "Removes, approves and rejects Requests, schedules them and reads AI reviews. Cannot change Settings or roles, or start playback on the owner's Spotify.",
-    vip: 'Skips some Request limits.',
+        "Removes, approves and rejects requests, schedules them and reads AI reviews. Cannot change Settings or roles, or start playback on the owner's Spotify.",
+    vip: 'Skips some request limits.',
     user: 'Requests tracks and votes.',
-    banned: 'Cannot make Requests or vote.',
+    banned: 'Cannot make requests or vote.',
 };
 
 const usersUrl = `/parties/${props.party.code}/users`;

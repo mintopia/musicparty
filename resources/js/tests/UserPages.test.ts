@@ -108,7 +108,7 @@ describe('user pages', () => {
         const link = wrapper.find('a.btn-discord');
         expect(link.attributes('href')).toBe('/login/discord');
         expect(link.find('i').classes()).toContain('ti-brand-discord');
-        expect(link.text()).toBe('Login with Discord');
+        expect(link.text()).toBe('Log in with Discord');
     });
 
     it('does not render the join steps when arriving from a party', () => {

@@ -39,16 +39,15 @@ function addExample(text: string): void {
         <div class="ai-section-intro">
             <h3 class="h4">Guidelines</h3>
             <p>
-                What this party does and does not want to hear, passed to the model with every Request.<template
+                What this party does and doesn't want to hear, passed to the model with every request.<template
                     v-if="locked"
                 >
                     Available once a key is saved.</template
                 >
             </p>
             <ul>
-                <li>Say what you want as well as what you do not.</li>
-                <li>Be specific: times, genres, how loud.</li>
-                <li>Short and plain beats long and clever.</li>
+                <li>Say what you want, not only what to block.</li>
+                <li>Be specific: times, genres, volume.</li>
             </ul>
         </div>
         <div class="ai-section-body" data-setting="guidelines">
@@ -71,7 +70,7 @@ function addExample(text: string): void {
                     :id="`${id}-guidelines`"
                     rows="10"
                     class="ai-textarea"
-                    placeholder="Say what this party wants to hear and what it does not. One rule per line works well."
+                    placeholder="Say what this party wants to hear and what it doesn't. Put one rule on each line."
                     :value="guidelines"
                     data-test="setting-input"
                     @input="set('guidelines', ($event.target as HTMLTextAreaElement).value)"

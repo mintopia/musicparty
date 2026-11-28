@@ -24,7 +24,7 @@ const stageStyle = stageImage ? {'--np-image': `url("${stageImage.replace(/["\\]
             <div class="mp-page-head mp-stage" :style="stageStyle" data-test="home-head">
                 <div>
                     <h1>Your parties</h1>
-                    <p>Parties you host or have joined.</p>
+                    <p>Parties you own or have joined.</p>
                 </div>
                 <Link :href="create().url" class="btn btn-outline-primary">
                     <i class="icon ti ti-playlist-add" aria-hidden="true"></i>Create party
@@ -37,7 +37,7 @@ const stageStyle = stageImage ? {'--np-image': `url("${stageImage.replace(/["\\]
                         <EmptyState
                             v-if="parties.length === 0"
                             title="You're not in any parties yet"
-                            description="Enter the party code from the TV, or open the link the host shared."
+                            description="Enter the party code from the TV, or open the link the owner shared."
                             icon="ti-door-enter"
                         >
                             <Link :href="create().url" class="btn btn-outline-primary">

@@ -191,7 +191,7 @@ function startRemoval(song: LegacyUpcomingSong): void {
     failedIds.value.delete(song.id);
     removeItem(song.id);
     clearNoticeTimer();
-    notice.value = {kind: 'undo', text: `Removed ${song.name} from the Queue.`, name: song.name, id: song.id};
+    notice.value = {kind: 'undo', text: `Removed ${song.name} from the queue.`, name: song.name, id: song.id};
     pending = {song, timer: null};
     armUndoTimer();
 }
@@ -254,7 +254,7 @@ async function commitPending(): Promise<void> {
         clearNoticeTimer();
         notice.value = {
             kind: 'failed',
-            text: `Couldn't remove ${song.name}. It is back in the Queue.`,
+            text: `Couldn't remove ${song.name}. It is back in the queue.`,
             name: song.name,
             id: song.id,
         };

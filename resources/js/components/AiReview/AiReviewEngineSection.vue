@@ -14,7 +14,7 @@ defineProps<{
 const values = defineModel<Record<string, ModSettingValue>>({required: true});
 
 const DRIVER_HINTS: Record<string, string> = {
-    'decision-model': 'Scores the Request through a decisions endpoint such as OpenRouter or direct TypeSafe.',
+    'decision-model': 'Scores the request through a decisions endpoint such as OpenRouter or direct TypeSafe.',
     'openai-compatible': 'Asks a chat model. Adds Endpoint and Model under Advanced.',
 };
 
@@ -29,7 +29,7 @@ function set(code: string, value: ModSettingValue): void {
     <section class="ai-section" data-section="engine">
         <div class="ai-section-intro">
             <h3 class="h4">Engine &amp; key</h3>
-            <p>Which model reads each Request, and the key it is billed to.</p>
+            <p>Which model reads each request, and the key it is billed to.</p>
         </div>
         <div class="ai-section-body">
             <fieldset v-if="driver" class="ai-field" data-setting="driver">
