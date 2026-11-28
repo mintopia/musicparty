@@ -5,6 +5,7 @@ use App\Models\Song;
 use App\Services\Music\Data\Device;
 use App\Services\Music\Data\Playlist;
 use App\Services\Playback\StartPlayback;
+use App\Services\PlaybackStatus;
 use App\Services\Spotify\SpotifyBackoffException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Testing\TestResponse;
@@ -226,4 +227,17 @@ it('keeps non-managers out', function () {
     Sanctum::actingAs(dashboardUser($this->party, 'vip'));
 
     startPlayback($this)->assertForbidden();
+});
+
+it('resumes from the remembered paused state when Spotify reports no playback', function () {
+    $current = Song::factory()->create(['provider_id' => 'spotify', 'provider_track_id' => 'cur']);
+    $this->party->song()->associate($current)->saveQuietly();
+    $this->request->forceFill(['queued_at' => now()])->save();
+    $this->fake->withTrack(dashboardTrack('cur'))->withPlayback(null);
+    app(PlaybackStatus::class)->remember($this->party, dashboardPlaying('cur', playing: false, progressMs: 72000));
+
+    startPlayback($this)->assertOk()->assertJsonPath('target.kind', 'resume')->assertJsonPath('target.positionMs', 72000);
+
+    $play = $this->fake->callsTo('playInContext')[0];
+    expect($play[1]->id)->toBe('cur')->and($play[3])->toBe(72000);
 });

@@ -22,6 +22,7 @@ use App\Services\Music\Data\PlaybackState;
 use App\Services\Music\Data\Track;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\PlaybackControl;
+use App\Services\PlaybackStatus;
 use App\Services\PlaybackSync;
 use App\Services\QueueSelector;
 use Illuminate\Support\Facades\Cache;
@@ -38,6 +39,7 @@ class StartPlayback
         protected QueueSelector $selector,
         protected FallbackPlaylist $fallback,
         protected ContextPlaylist $context,
+        protected PlaybackStatus $status,
     ) {}
 
     public static function premiumFlagKey(Party $party): string
@@ -53,6 +55,10 @@ class StartPlayback
     public function target(Party $party, ?PlaybackState $state, UpcomingSong|false|null $sent = false): ?StartTarget
     {
         $provider = $this->providers->forParty($party, Purpose::Control);
+
+        if ($state?->trackId === null) {
+            $state = $this->status->recall($party) ?? $state;
+        }
 
         if ($state !== null && $state->trackId !== null && ! $state->isPlaying && $state->progressMs > 0
             && $party->song !== null && $state->trackId === $party->song->provider_track_id) {
