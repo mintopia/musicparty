@@ -109,7 +109,7 @@ class PlaybackSync
             if ($state === null) {
                 return;
             }
-            if ($state->source !== PlaybackSource::Encore && $this->orderingStamp($party)?->greaterThan($state->sampledAt)) {
+            if ($this->isStaleOrdered($party, $state)) {
                 Log::debug("{$party}: Dropping stale-ordered playback state from {$state->source->value}");
 
                 return;
@@ -166,6 +166,21 @@ class PlaybackSync
     public function refreshLock(): bool
     {
         return $this->heldLock?->refresh(self::LOCK_SECONDS) ?? false;
+    }
+
+    /**
+     * A different source's stamp only orders a frame while that source is still fresh, since the two clocks are unrelated.
+     */
+    protected function isStaleOrdered(Party $party, PlaybackState $state): bool
+    {
+        if ($state->source === PlaybackSource::Encore) {
+            return false;
+        }
+        if ($party->playback_source !== $state->source && ! $party->hasFreshPushedPlayback()) {
+            return false;
+        }
+
+        return $this->orderingStamp($party)?->greaterThan($state->sampledAt) === true;
     }
 
     protected function orderingStamp(Party $party): ?CarbonInterface

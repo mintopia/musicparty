@@ -128,3 +128,31 @@ it('records the Played Track, tops up the Queue and broadcasts once from a Web P
         ->and($fake->callsTo('sendToPlayer'))->toHaveCount(1);
     Event::assertDispatchedTimes(PartyUpdatedEvent::class, 1);
 });
+
+it('lets a Web Player frame take over from a lapsed Encore even when its clock is behind the last applied sample', function () {
+    [$party] = webPlayerParty();
+    $party->forceFill([
+        'playback_source' => PlaybackSource::Encore,
+        'playback_received_at' => now()->subMinutes(5),
+        'playback_sampled_at' => now()->addMinute(),
+    ])->save();
+
+    new ApplyPushedPlaybackState("private-webplayer.{$party->code}", 'client-state', json_encode(webPlayerFrame(['timestamp' => now()->getTimestampMs()])))
+        ->handle(app(PushedStateRouter::class), app(PlaybackSync::class));
+
+    expect($party->fresh()->playback_source)->toBe(PlaybackSource::WebPlayer);
+});
+
+it('keeps ordering Web Player frames against a fresh Encore', function () {
+    [$party] = webPlayerParty();
+    $party->forceFill([
+        'playback_source' => PlaybackSource::Encore,
+        'playback_received_at' => now(),
+        'playback_sampled_at' => now()->addMinute(),
+    ])->save();
+
+    new ApplyPushedPlaybackState("private-webplayer.{$party->code}", 'client-state', json_encode(webPlayerFrame(['timestamp' => now()->getTimestampMs()])))
+        ->handle(app(PushedStateRouter::class), app(PlaybackSync::class));
+
+    expect($party->fresh()->playback_source)->toBe(PlaybackSource::Encore);
+});
