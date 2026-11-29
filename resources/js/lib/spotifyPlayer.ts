@@ -15,6 +15,8 @@ export type SpotifyState = {
 };
 export type SpotifyPlayer = {
     addListener(event: string, cb: (payload: never) => void): boolean;
+    removeListener(event: string): boolean;
+    getCurrentState(): Promise<SpotifyState | null>;
     connect(): Promise<boolean>;
     disconnect(): void;
     activateElement(): Promise<void>;

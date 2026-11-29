@@ -68,10 +68,14 @@ const spotify = {
     nextTrack: vi.fn(),
     previousTrack: vi.fn(),
     seek: vi.fn(),
+    removeListener: vi.fn(),
+    getCurrentState: vi.fn(),
+    created: 0,
 };
 
 class FakePlayer {
     constructor(options: Record<string, unknown> & {getOAuthToken: (cb: (token: string) => void) => void}) {
+        spotify.created++;
         spotify.options = options;
         spotify.getOAuthToken = options.getOAuthToken;
     }
@@ -88,6 +92,8 @@ class FakePlayer {
     nextTrack = spotify.nextTrack;
     previousTrack = spotify.previousTrack;
     seek = spotify.seek;
+    removeListener = spotify.removeListener;
+    getCurrentState = spotify.getCurrentState;
 }
 
 function currentToken(): string {
@@ -139,6 +145,8 @@ describe('WebPlayer', () => {
         vi.clearAllMocks();
         spotify.listeners = {};
         spotify.getOAuthToken = null;
+        spotify.created = 0;
+        spotify.getCurrentState.mockReset().mockResolvedValue(state());
         vi.mocked(axios.get)
             .mockReset()
             .mockResolvedValue({data: {accessToken: 'tok1'}});
@@ -381,6 +389,83 @@ describe('WebPlayer', () => {
             expect(echo.visits).toEqual([[visit.url, {method: 'get', data: {}}]]);
             expect(navigate()).not.toHaveBeenCalled();
             expect(navigate()).toHaveBeenCalled();
+        });
+    });
+
+    describe('leaving and coming back', () => {
+        const sdkReady = () =>
+            (window as unknown as {onSpotifyWebPlaybackSDKReady?: () => void}).onSpotifyWebPlaybackSDKReady;
+
+        it('connects a fresh Player when the page is mounted again after leaving', async () => {
+            const first = await mountPlayer();
+            spotify.listeners.ready({device_id: 'dev1'});
+            await flushPromises();
+            first.unmount();
+            spotify.connect.mockClear();
+
+            const second = await mountPlayer();
+            spotify.listeners.ready({device_id: 'dev2'});
+            await flushPromises();
+
+            expect(spotify.created).toBe(2);
+            expect(spotify.connect).toHaveBeenCalledTimes(1);
+            expect(second.text()).toContain('Ready');
+            expect(echo.whispers.filter(([event]) => event === 'claim')).toHaveLength(2);
+        });
+
+        it('detaches the SDK listeners and ready hook when it unmounts', async () => {
+            const wrapper = await mountPlayer();
+            const attached = Object.keys(spotify.listeners);
+
+            wrapper.unmount();
+
+            expect(spotify.disconnect).toHaveBeenCalled();
+            expect(spotify.removeListener.mock.calls.map(([event]) => event).sort()).toEqual(attached.sort());
+            expect(sdkReady()).toBeUndefined();
+        });
+
+        it('does not create a Player when it unmounts before the token arrives', async () => {
+            let resolveToken: (value: unknown) => void = () => {};
+            vi.mocked(axios.get)
+                .mockReset()
+                .mockReturnValue(new Promise((resolve) => (resolveToken = resolve)));
+            const wrapper = mount(WebPlayer, {
+                props: {
+                    party: {code: 'ABC', name: 'Friday'},
+                    tokenUrl: '/token',
+                    activateUrl: '/activate',
+                    deviceName: 'Music Party',
+                },
+            });
+            await flushPromises();
+
+            wrapper.unmount();
+            resolveToken({data: {accessToken: 'tok1'}});
+            await flushPromises();
+            sdkReady()?.();
+            await flushPromises();
+
+            expect(spotify.created).toBe(0);
+        });
+
+        it('ignores an SDK that finishes loading after the page was left', async () => {
+            delete (window as unknown as {Spotify?: unknown}).Spotify;
+            const wrapper = mount(WebPlayer, {
+                props: {
+                    party: {code: 'ABC', name: 'Friday'},
+                    tokenUrl: '/token',
+                    activateUrl: '/activate',
+                    deviceName: 'Music Party',
+                },
+            });
+            await flushPromises();
+            const hook = sdkReady();
+            wrapper.unmount();
+            (window as unknown as {Spotify: unknown}).Spotify = {Player: FakePlayer};
+
+            hook?.();
+
+            expect(spotify.created).toBe(0);
         });
     });
 

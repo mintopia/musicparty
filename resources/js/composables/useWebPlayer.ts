@@ -62,6 +62,8 @@ export function useWebPlayer(props: WebPlayerOptions) {
     let reconnectAttempts = 0;
     let authFailures = 0;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let disposed = false;
+    const attachedEvents: string[] = [];
 
     const channel = useEcho().privateChannel(`webplayer.${props.partyCode}`) as WhisperChannel;
 
@@ -116,7 +118,16 @@ export function useWebPlayer(props: WebPlayerOptions) {
         claimedAt = Date.now();
         reconnectAttempts = 0;
         player = null;
-        void fetchToken().then((ok) => (ok ? createPlayer() : failToken()));
+        void fetchToken().then((ok) => {
+            if (disposed) {
+                return;
+            }
+            if (ok) {
+                createPlayer();
+            } else {
+                failToken();
+            }
+        });
     }
 
     function fail(message: string, kind: PlayerErrorKind = 'generic'): void {
@@ -158,7 +169,11 @@ export function useWebPlayer(props: WebPlayerOptions) {
         if (takenOver.value || player === null) {
             return;
         }
-        if (!(await fetchToken())) {
+        const fetched = await fetchToken();
+        if (disposed) {
+            return;
+        }
+        if (!fetched) {
             if (tokenRejected) {
                 failToken();
             } else {
@@ -207,7 +222,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
     }
 
     function createPlayer(): void {
-        if (takenOver.value) {
+        if (takenOver.value || disposed || player !== null) {
             return;
         }
         const spotify = (window as unknown as {Spotify: SpotifyGlobal}).Spotify;
@@ -216,7 +231,12 @@ export function useWebPlayer(props: WebPlayerOptions) {
             getOAuthToken: (cb) => cb(currentToken),
             volume: 0.5,
         });
-        player.addListener('ready', ({device_id}: {device_id: string}) => {
+        const sdk = player;
+        const listen = (event: string, cb: (payload: never) => void): void => {
+            attachedEvents.push(event);
+            sdk.addListener(event, cb);
+        };
+        listen('ready', ({device_id}: {device_id: string}) => {
             deviceId = device_id;
             status.value = 'Ready';
             error.value = null;
@@ -226,12 +246,12 @@ export function useWebPlayer(props: WebPlayerOptions) {
             authFailures = 0;
             claim();
         });
-        player.addListener('not_ready', () => {
+        listen('not_ready', () => {
             deviceReady.value = false;
             status.value = 'Device offline';
             scheduleReconnect();
         });
-        player.addListener('authentication_error', () => {
+        listen('authentication_error', () => {
             authFailures++;
             if (authFailures > 1) {
                 fail('Spotify no longer accepts the saved login.', 'login');
@@ -241,12 +261,12 @@ export function useWebPlayer(props: WebPlayerOptions) {
             status.value = 'Refreshing session...';
             scheduleReconnect();
         });
-        player.addListener('autoplay_failed', () => {
+        listen('autoplay_failed', () => {
             autoplayBlocked.value = true;
         });
-        player.addListener('account_error', ({message}: {message: string}) => fail(message, 'premium'));
-        player.addListener('initialization_error', ({message}: {message: string}) => fail(message));
-        player.addListener('player_state_changed', onStateChanged);
+        listen('account_error', ({message}: {message: string}) => fail(message, 'premium'));
+        listen('initialization_error', ({message}: {message: string}) => fail(message));
+        listen('player_state_changed', onStateChanged);
         void player.connect();
     }
 
@@ -351,7 +371,11 @@ export function useWebPlayer(props: WebPlayerOptions) {
                 leavePromptOpen.value = true;
             }
         });
-        if (!(await fetchToken())) {
+        const fetched = await fetchToken();
+        if (disposed) {
+            return;
+        }
+        if (!fetched) {
             failToken();
             return;
         }
@@ -359,12 +383,19 @@ export function useWebPlayer(props: WebPlayerOptions) {
     });
 
     onBeforeUnmount(() => {
+        disposed = true;
+        const sdkWindow = window as unknown as {onSpotifyWebPlaybackSDKReady?: () => void};
+        if (sdkWindow.onSpotifyWebPlaybackSDKReady === createPlayer) {
+            delete sdkWindow.onSpotifyWebPlaybackSDKReady;
+        }
         window.removeEventListener('beforeunload', warnBeforeUnload);
         removeNavigationGuard?.();
         if (reconnectTimer !== null) {
             clearTimeout(reconnectTimer);
         }
+        attachedEvents.forEach((event) => player?.removeListener(event));
         player?.disconnect();
+        player = null;
     });
 
     return {
