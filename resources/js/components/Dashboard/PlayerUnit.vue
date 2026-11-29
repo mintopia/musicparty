@@ -18,7 +18,7 @@ const props = withDefaults(
         control: DashboardControl;
         status: PlaybackStatus;
         webPlayerUrl: string | null;
-        relinkUrl: string;
+        relinkUrl: string | null;
         canControl: boolean;
         myRating?: MyRating | null;
         connected?: boolean;

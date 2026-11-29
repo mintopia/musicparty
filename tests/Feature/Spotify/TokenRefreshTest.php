@@ -6,6 +6,7 @@ use App\Jobs\PartyUpdate;
 use App\Models\LinkedAccount;
 use App\Models\Party;
 use App\Models\ProviderSetting;
+use App\Models\Role;
 use App\Models\SocialProvider;
 use App\Models\User;
 use App\Services\Music\MusicProviderFactory;
@@ -212,6 +213,10 @@ it('shows the re-link banner to managers but not guests, and re-linking clears i
 
     $this->actingAs(User::factory()->create(['first_login' => false]))->get(route('parties.show', $party->code))
         ->assertOk()->assertInertia(fn (Assert $page) => $page->component('Parties/Show')->where('spotifyNeedsRelink', false));
+    $this->actingAs($account->user)->get(route('parties.show', $party->code))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page->component('Parties/Show')->where('spotifyNeedsRelink', false));
+    $account->user->roles()->attach(Role::query()->forceCreate(['code' => 'create-party', 'name' => 'Create party']));
+    $account->user->unsetRelation('roles');
     $this->actingAs($account->user)->get(route('parties.show', $party->code))
         ->assertOk()->assertInertia(fn (Assert $page) => $page->component('Parties/Show')->where('spotifyNeedsRelink', true));
 

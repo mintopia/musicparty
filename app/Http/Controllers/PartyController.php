@@ -110,7 +110,7 @@ class PartyController extends Controller
             'member' => ['id' => $member->id],
             'upcoming' => $upcoming->values()->all(),
             'timezone' => app(PartyTimezone::class)->for($party),
-            'spotifyNeedsRelink' => $canManage && app(MusicProviderFactory::class)->partyNeedsRelink($party),
+            'spotifyNeedsRelink' => $canManage && $request->user()?->can('link-spotify') && app(MusicProviderFactory::class)->partyNeedsRelink($party),
             'relinkUrl' => route('linkedaccounts.create', 'spotify'),
             'searchUrl' => route('parties.search', $party->code),
             'playerState' => $party->getState(),

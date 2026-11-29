@@ -22,7 +22,7 @@ const props = withDefaults(
         start: DashboardControl['start'];
         status: PlaybackStatus;
         webPlayerUrl: string | null;
-        relinkUrl: string;
+        relinkUrl: string | null;
         playingFromLabel: string | null;
         canControl: boolean;
         canStart?: boolean;
@@ -95,7 +95,7 @@ const selectedDevice = computed(() => devices.value.find((device) => device.id =
 const showDevices = computed(() => props.canStart && !['premium_required', 'relink_required'].includes(state.value));
 const showWill = computed(() => ['outside', 'idle', 'stale'].includes(state.value) && target.value !== null);
 const showButton = computed(() => props.canStart && state.value !== 'relink_required');
-const showRelink = computed(() => props.canStart && state.value === 'relink_required');
+const showRelink = computed(() => props.canStart && state.value === 'relink_required' && props.relinkUrl !== null);
 const disabled = computed(
     () =>
         !props.canControl ||

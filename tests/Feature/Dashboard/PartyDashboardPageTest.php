@@ -3,6 +3,7 @@
 use App\Events\Party\UpdatedEvent;
 use App\Models\Party;
 use App\Models\PlayedSong;
+use App\Models\Role;
 use App\Models\Song;
 use App\Services\Music\Data\Device;
 use App\Services\Music\Data\PlaybackSource;
@@ -291,3 +292,16 @@ it('makes no currentPlayback provider call for an idle Party whose nothing-playi
 
     expect($this->fake->callsTo('currentPlayback'))->toBeEmpty();
 });
+
+it('only links the Spotify re-link to those who can link Spotify', function (?string $role, bool $linkable) {
+    $owner = dashboardUser($this->party, 'owner');
+    if ($role !== null) {
+        $owner->roles()->attach(Role::query()->where('code', $role)->first() ?? Role::query()->forceCreate(['code' => $role, 'name' => $role]));
+    }
+
+    $this->actingAs($owner)->get($this->url)->assertInertia(fn (Assert $page) => $page
+        ->where('links.relink', $linkable ? route('linkedaccounts.create', 'spotify') : null));
+})->with([
+    'no role' => [null, false],
+    'create-party' => ['create-party', true],
+]);

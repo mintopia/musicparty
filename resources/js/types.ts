@@ -330,7 +330,7 @@ export interface DashboardProps {
         tv: string;
         webPlayer: string | null;
         encoreRelay: string;
-        relink: string;
+        relink: string | null;
         join: string;
         fallbackSettings: string;
     };

@@ -8,7 +8,7 @@ const props = defineProps<{
     health: DashboardControl['health'];
     status: PlaybackStatus;
     webPlayerUrl: string | null;
-    relinkUrl: string;
+    relinkUrl: string | null;
 }>();
 
 const live = computed(() => props.health.player.connected === true);
@@ -52,7 +52,9 @@ const pollingLabel = computed(() => ({off: 'Off', on: 'On', backup: 'On, as back
                     <template v-if="!relink"><span class="status-dot status-green me-2"></span>Connected</template>
                     <template v-else><i class="ti ti-alert-triangle"></i> Re-link needed</template>
                 </div>
-                <a v-if="relink" :href="relinkUrl" class="fix" data-test="health-relink">Re-link Spotify</a>
+                <a v-if="relink && relinkUrl" :href="relinkUrl" class="fix" data-test="health-relink"
+                    >Re-link Spotify</a
+                >
             </div>
             <div>
                 <div class="lbl">Polling</div>

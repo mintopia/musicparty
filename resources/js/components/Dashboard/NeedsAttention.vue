@@ -93,7 +93,7 @@ async function act(action: () => Promise<unknown>): Promise<void> {
                         <div class="fw-medium">{{ issue.fact }}</div>
                         <div class="na-detail">{{ issue.detail }}</div>
                     </div>
-                    <div v-if="issue.action" class="na-acts">
+                    <div v-if="issue.action && !(issue.action.kind === 'relink' && !relinkUrl)" class="na-acts">
                         <a
                             v-if="linkFor(issue)"
                             :href="linkFor(issue) ?? undefined"

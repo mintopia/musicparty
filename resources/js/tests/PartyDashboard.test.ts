@@ -799,6 +799,32 @@ describe('one playback status', () => {
     });
 });
 
+describe('Spotify re-link prompts', () => {
+    const relinking = {
+        state: 'no_device' as const,
+        link: 'relink_required' as const,
+        connected: null,
+        receivedAt: new Date(Date.now() - 600000).toISOString(),
+    };
+
+    it('hides every re-link action from someone who cannot link Spotify', () => {
+        const props = makeProps(relinking);
+        const wrapper = mount(Dashboard, {props: {...props, links: {...props.links, relink: null}}});
+
+        expect(wrapper.find('[data-test="relink-button"]').exists()).toBe(false);
+        expect(wrapper.find('[data-test="health-relink"]').exists()).toBe(false);
+        expect(wrapper.find('[data-test="issue-action"]').exists()).toBe(false);
+        expect(wrapper.get('[data-test="status-headline"]').text()).toBe('Re-link needed');
+    });
+
+    it('keeps the re-link actions for someone who can', () => {
+        const wrapper = mountPage(relinking);
+
+        expect(wrapper.find('[data-test="relink-button"]').exists()).toBe(true);
+        expect(wrapper.find('[data-test="health-relink"]').exists()).toBe(true);
+    });
+});
+
 describe('quick links', () => {
     it('hides the Web Player link when there is none', () => {
         expect(mountPage({webPlayer: null}).find('[data-test="quick-links"]').text()).not.toContain('Web Player');
