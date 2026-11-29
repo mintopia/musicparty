@@ -4,12 +4,16 @@ namespace App\Services;
 
 use App\Enums\Purpose;
 use App\Events\Party\PlayerCommand;
+use App\Exceptions\DeviceNotFoundException;
+use App\Exceptions\DeviceRestrictedException;
 use App\Exceptions\NoActiveDeviceException;
+use App\Exceptions\PartyRelinkRequiredException;
 use App\Exceptions\PlaybackBusyException;
 use App\Models\Party;
 use App\Services\Contracts\MusicProvider;
 use App\Services\Contracts\ProviderPlayback;
 use App\Services\Music\Data\Device;
+use App\Services\Music\Data\PlaybackSource;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\Playback\ContextPlaylist;
 use App\Services\Playback\PartyDashboardCache;
@@ -107,6 +111,62 @@ class PlaybackControl
         }
 
         return true;
+    }
+
+    /**
+     * Moves Spotify playback to the device through the Web API, keeping the play or pause state it has.
+     * A pushed Player the party is leaving is dropped as the source, so the next state from the new device is accepted.
+     */
+    public function transfer(Party $party, string $deviceId): void
+    {
+        if ($this->providers->partyNeedsRelink($party)) {
+            throw new PartyRelinkRequiredException;
+        }
+
+        $ran = $this->sync->withLock($party, function () use ($party, $deviceId): void {
+            $provider = $this->providers->forParty($party, Purpose::Control);
+            $device = $this->findDevice($provider->devices(), $deviceId);
+            $provider->transferPlayback($deviceId);
+            Log::info("{$party}: Transferred playback to {$device->name}");
+            $this->recordTransfer($party, $device);
+        });
+        PartyDashboardCache::forget($party);
+        if (! $ran) {
+            throw new PlaybackBusyException;
+        }
+    }
+
+    /**
+     * @param  list<Device>  $devices
+     */
+    protected function findDevice(array $devices, string $deviceId): Device
+    {
+        foreach ($devices as $device) {
+            if ($device->id === $deviceId) {
+                return $device->isRestricted ? throw new DeviceRestrictedException : $device;
+            }
+        }
+
+        throw new DeviceNotFoundException;
+    }
+
+    protected function recordTransfer(Party $party, Device $device): void
+    {
+        $remembered = $this->status->recall($party);
+        $source = $party->playback_source;
+        $playerDeviceId = $source === PlaybackSource::WebPlayer ? $party->device_id : ($remembered?->deviceId ?? $party->recent_device_id);
+
+        $party->recent_device_id = $device->id;
+        if ($source?->isPushed() === true && $playerDeviceId !== $device->id) {
+            $party->playback_source = PlaybackSource::Polling;
+            $party->playback_received_at = now();
+            $remembered = $remembered?->withSource(PlaybackSource::Polling);
+        }
+        $party->save();
+
+        if ($remembered !== null) {
+            $this->status->remember($party, $remembered->withDevice($device->id, $device->name));
+        }
     }
 
     /**

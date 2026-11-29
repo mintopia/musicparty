@@ -86,7 +86,6 @@ describe('dashboard deck component styles', () => {
         'DevicePicker',
         'SeekBar',
         'StartPlaybackPanel',
-        'HealthGrid',
         'NeedsAttention',
         'QuickLinks',
     ];

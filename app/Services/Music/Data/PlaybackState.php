@@ -37,6 +37,11 @@ final readonly class PlaybackState
         return new self($this->isPlaying, $this->trackId, $this->linkedFromId, $this->durationMs, $this->progressMs, $this->sampledAt, $this->shuffle, $this->repeat, $this->deviceId, $this->deviceName, $source, $this->upcomingTrackIds, $this->connectionStatus, $this->contextUri);
     }
 
+    public function withDevice(?string $deviceId, ?string $deviceName): self
+    {
+        return new self($this->isPlaying, $this->trackId, $this->linkedFromId, $this->durationMs, $this->progressMs, $this->sampledAt, $this->shuffle, $this->repeat, $deviceId, $deviceName, $this->source, $this->upcomingTrackIds, $this->connectionStatus, $this->contextUri);
+    }
+
     public function differsOnlyInProgress(self $other): bool
     {
         return $this->withProgress($other->progressMs, $other->sampledAt) == $other;

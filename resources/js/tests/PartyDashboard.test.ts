@@ -508,14 +508,15 @@ describe('health grid and upcoming list', () => {
     it('shows Live without a stale warning while Encore is connected', () => {
         const wrapper = mountPage({connected: true, receivedAt: new Date(Date.now() - 600000).toISOString()});
 
-        expect(wrapper.find('[data-test="health-age"]').text()).toBe('Live');
+        expect(wrapper.get('[data-test="status-updated"]').text()).toBe('Updated live');
         expect(wrapper.find('[data-test="health-from"]').exists()).toBe(false);
     });
 
     it('shows the age from the last frame, with a stale warning, when not connected', () => {
         const wrapper = mountPage({connected: null, receivedAt: new Date(Date.now() - 600000).toISOString()});
 
-        expect(wrapper.find('[data-test="health-age"]').text()).toContain('stale');
+        expect(wrapper.get('[data-test="status-updated"]').text()).toBe('Updated 10 minutes ago');
+        expect(wrapper.get('[data-test="status-state"]').text()).toBe('Player stale');
     });
 
     it('shows a sent upcoming row with a badge instead of voting and delete', () => {
@@ -720,7 +721,7 @@ describe('one playback status', () => {
         expect(wrapper.get('[data-test="status-headline"]').text()).toBe('Player stale');
         expect(wrapper.get('[data-test="start-badge"]').text()).toBe('Player stale');
         expect(wrapper.get('[data-test="issue-row"]').text()).toContain('Player stale');
-        expect(wrapper.get('[data-test="health-age"]').text()).toBe('10 minutes ago · stale');
+        expect(wrapper.get('[data-test="status-updated"]').text()).toBe('Updated 10 minutes ago');
     });
 
     it('shows Re-link needed over every other state with the re-link action', () => {
@@ -738,18 +739,11 @@ describe('one playback status', () => {
         expect(wrapper.find('[data-test="device-picker"]').exists()).toBe(false);
     });
 
-    it('keeps the five health cells in the player and puts Diagnostics in its own card under the quick links', () => {
+    it('drops the health grid and puts Diagnostics in its own card under the quick links', () => {
         const wrapper = mountPage();
         const diagnostics = wrapper.get('[data-test="diagnostics"]');
-        const grid = wrapper.get('[data-test="health-grid"] .health');
 
-        expect(grid.findAll('.lbl').map((label) => label.text())).toEqual([
-            'Player',
-            'Device',
-            'Last update',
-            'Spotify link',
-            'Polling',
-        ]);
+        expect(wrapper.find('[data-test="health-grid"]').exists()).toBe(false);
         const quickLinks = wrapper.get('[data-test="quick-links"]').element;
         expect(quickLinks.nextElementSibling).toBe(diagnostics.element);
         expect(wrapper.get('[data-test="control-room"]').find('[data-test="diagnostics"]').exists()).toBe(false);
@@ -789,14 +783,14 @@ describe('one playback status', () => {
 
     it('follows the player as it reports over the websocket', async () => {
         const wrapper = mountPage();
-        expect(wrapper.get('[data-test="status-headline"]').text()).toBe('Playing');
+        expect(wrapper.get('[data-test="status-state"]').text()).toBe('Playing');
 
         const next = {...makeProps().playerState};
         next.status = {...next.status!, isPlaying: false};
         echo.handlers['Party\\UpdatedEvent'](next as never);
         await wrapper.vm.$nextTick();
 
-        expect(wrapper.get('[data-test="status-headline"]').text()).toBe('Paused');
+        expect(wrapper.get('[data-test="status-state"]').text()).toBe('Paused');
     });
 });
 
@@ -813,7 +807,6 @@ describe('Spotify re-link prompts', () => {
         const wrapper = mount(Dashboard, {props: {...props, links: {...props.links, relink: null}}});
 
         expect(wrapper.find('[data-test="relink-button"]').exists()).toBe(false);
-        expect(wrapper.find('[data-test="health-relink"]').exists()).toBe(false);
         expect(wrapper.find('[data-test="issue-action"]').exists()).toBe(false);
         expect(wrapper.get('[data-test="status-headline"]').text()).toBe('Re-link needed');
     });
@@ -822,7 +815,7 @@ describe('Spotify re-link prompts', () => {
         const wrapper = mountPage(relinking);
 
         expect(wrapper.find('[data-test="relink-button"]').exists()).toBe(true);
-        expect(wrapper.find('[data-test="health-relink"]').exists()).toBe(true);
+        expect(wrapper.get('[data-test="status-link"]').text()).toBe('Re-link needed');
     });
 });
 

@@ -7,6 +7,7 @@ use App\Exceptions\PartyRelinkRequiredException;
 use App\Http\Controllers\Api\V1\Concerns\RendersPlaybackErrors;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\StartPlaybackRequest;
+use App\Http\Requests\Api\V1\TransferPlaybackRequest;
 use App\Jobs\PartyUpdate;
 use App\Jobs\RefreshPartyPlayback;
 use App\Models\Party;
@@ -37,6 +38,19 @@ class PlaybackController extends Controller
             'target' => ['kind' => $target->kind->value, 'trackId' => $target->track->id, 'positionMs' => $target->positionMs],
             'deviceId' => $target->deviceId,
         ]);
+    }
+
+    public function transfer(TransferPlaybackRequest $request, Party $party, PlaybackControl $control): Response|JsonResponse
+    {
+        $this->authorize('update', $party);
+
+        try {
+            $control->transfer($party, $request->string('deviceId')->toString());
+        } catch (Throwable $e) {
+            return $this->playbackError($e, $party);
+        }
+
+        return response()->noContent();
     }
 
     public function devices(Party $party, PlaybackControl $control, MusicProviderFactory $providers, PartyDevices $devices): JsonResponse

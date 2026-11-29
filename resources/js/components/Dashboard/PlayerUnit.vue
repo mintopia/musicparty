@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {computed, inject, ref} from 'vue';
-import ResumeOnDevice from '@/components/Dashboard/ResumeOnDevice.vue';
-import HealthGrid from '@/components/Dashboard/HealthGrid.vue';
+import DeviceMenu from '@/components/Dashboard/DeviceMenu.vue';
 import SeekBar from '@/components/Dashboard/SeekBar.vue';
 import PlayerStatusPill from '@/components/PlayerStatusPill.vue';
 import RateControl from '@/components/RateControl.vue';
@@ -18,15 +17,12 @@ const props = withDefaults(
         state: LegacyPartyState;
         control: DashboardControl;
         status: PlaybackStatus;
-        webPlayerUrl: string | null;
-        relinkUrl: string | null;
         canControl: boolean;
         canStart?: boolean;
-        host?: string;
         myRating?: MyRating | null;
         connected?: boolean;
     }>(),
-    {canStart: false, host: '', myRating: null, connected: true},
+    {canStart: false, myRating: null, connected: true},
 );
 
 const run = useRun();
@@ -87,12 +83,17 @@ const {pressed, score, rate} = useRating({
         <div class="pu-status" role="status" aria-live="polite">
             <PlayerStatusPill v-if="!connected" warn data-test="reconnecting">Reconnecting…</PlayerStatusPill>
         </div>
-        <div class="pu-head" :class="`is-${status.tone}`" data-test="playback-status" aria-live="polite">
-            <span v-if="!showTrack" class="pu-tile"><i class="ti ti-music-off" aria-hidden="true"></i></span>
+        <div
+            v-if="!showTrack"
+            class="pu-head"
+            :class="`is-${status.tone}`"
+            data-test="playback-status"
+            aria-live="polite"
+        >
+            <span class="pu-tile"><i class="ti ti-music-off" aria-hidden="true"></i></span>
             <div class="min-w-0">
                 <div class="pu-headline" data-test="status-headline">
-                    <span v-if="status.kind === 'playing'" class="mp-eq" aria-hidden="true"><i></i><i></i><i></i></span>
-                    <span v-else class="pu-dot" aria-hidden="true"></span>
+                    <span class="pu-dot" aria-hidden="true"></span>
                     {{ status.headline }}
                 </div>
                 <p class="pu-detail" :title="status.detail || undefined" data-test="status-detail">
@@ -138,7 +139,15 @@ const {pressed, score, rate} = useRating({
         </div>
 
         <div v-if="showTrack" class="pu-row">
-            <div></div>
+            <DeviceMenu
+                class="pu-device"
+                :code="code"
+                :device="control.health.device"
+                :player-label="control.health.player.label"
+                :playing="playing"
+                :devices="control.start.devices"
+                :interactive="canStart"
+            />
             <div class="tp">
                 <button
                     type="button"
@@ -177,21 +186,10 @@ const {pressed, score, rate} = useRating({
             </div>
         </div>
 
-        <ResumeOnDevice
-            v-if="status.kind === 'paused' && canStart"
-            class="mt-3"
-            :code="code"
-            :host="host"
-            :devices="control.start.devices"
-            :selected-device-id="control.start.selectedDeviceId"
-        />
-
         <div v-if="outside" class="pu-hint" data-test="skip-hint">
             <i class="ti ti-info-circle"></i>
             <span>Skip moves through {{ outsideLabel }}. Use Start Playback to put the party back on.</span>
         </div>
-
-        <HealthGrid :health="control.health" :status="status" :web-player-url="webPlayerUrl" :relink-url="relinkUrl" />
     </div>
 </template>
 
@@ -279,13 +277,6 @@ const {pressed, score, rate} = useRating({
     letter-spacing: -0.02em;
     color: var(--mp-deck-text);
 }
-.pu-headline .mp-eq {
-    block-size: 36px;
-    gap: 3px;
-}
-.pu-headline .mp-eq > i {
-    inline-size: 6px;
-}
 .pu-dot {
     flex: 0 0 auto;
     width: 14px;
@@ -305,9 +296,10 @@ const {pressed, score, rate} = useRating({
 }
 .pu-row {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    column-gap: 14px;
     align-items: center;
-    margin-top: 10px;
+    margin-top: 12px;
 }
 .tp {
     display: flex;
@@ -375,6 +367,15 @@ const {pressed, score, rate} = useRating({
     }
     .pu-headline {
         font-size: 2rem;
+    }
+    .pu-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: 10px;
+    }
+    .pu-row .tp {
+        grid-column: 1 / -1;
+        justify-self: center;
+        order: -1;
     }
     .tp {
         gap: 12px;
