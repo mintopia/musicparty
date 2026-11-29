@@ -10,6 +10,7 @@ import {
     buildSettings,
     initialSettingValue,
     modIcon,
+    visibleAiReviewSettings,
 } from '@/lib/mods';
 import type {ModSettingValue} from '@/lib/mods';
 import type {AdminMod} from '@/types';
@@ -28,6 +29,10 @@ const stats = computed(() =>
               ...aiReviewActivityStats(props.mod.review_stats),
           ]
         : undefined,
+);
+
+const visibleSettings = computed(() =>
+    props.mod.code === AI_REVIEW_MOD ? visibleAiReviewSettings(props.mod.settings, form.settings) : props.mod.settings,
 );
 
 const form = useForm({
@@ -72,7 +77,7 @@ function submit(): void {
         </p>
         <form v-else class="mod-panel-form" data-test="mod-form" @submit.prevent="submit">
             <ModSettingField
-                v-for="setting in mod.settings"
+                v-for="setting in visibleSettings"
                 :id="`mod-${mod.code}-${setting.code}`"
                 :key="setting.code"
                 v-model="form.settings[setting.code]"

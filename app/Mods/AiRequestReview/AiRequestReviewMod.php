@@ -32,13 +32,13 @@ class AiRequestReviewMod implements ContributesRequestRules, Mod, ValidatesSetti
     public function settings(): array
     {
         return [
-            new SettingDefinition('driver', 'Driver', SettingType::stChoice, AiRequestReviewRule::DRIVER_DECISION_MODEL, 'A decision model (Jev) scores the request through a decisions endpoint such as OpenRouter or direct TypeSafe; OpenAI-compatible uses a chat model.', options: [AiRequestReviewRule::DRIVER_DECISION_MODEL => 'Decision model (Jev / TypeSafe)', AiRequestReviewRule::DRIVER_OPENAI_COMPATIBLE => 'OpenAI-compatible']),
-            new SettingDefinition('endpoint', 'Endpoint', SettingType::stString, null, 'Base URL of the OpenAI-compatible API. Not used by the decision model driver. Must be a public address; private, loopback or docker-network hosts need Allow internal endpoints.', validation: ['url']),
-            new SettingDefinition('api_key', 'API Key', SettingType::stSecret, null, 'Used by every driver. Stored encrypted and never shown again.'),
-            new SettingDefinition('model', 'Model', SettingType::stString),
-            new SettingDefinition('decision_endpoint', 'Decision endpoint', SettingType::stString, DecisionModelReviewer::OPENROUTER_ENDPOINT, 'Decision model driver only. An http or https URL; direct TypeSafe is https://api.typesafe.ai/v1/systemone. Checked when saved.', validation: ['url']),
-            new SettingDefinition('decision_model', 'Decision model', SettingType::stString, DecisionModelReviewer::DEFAULT_MODEL, 'Decision model driver only. Use jev-latest for direct TypeSafe.'),
-            new SettingDefinition('confidence_percentage', 'Confidence threshold (%)', SettingType::stInteger, DecisionModelReviewer::DEFAULT_CONFIDENCE_PERCENTAGE, 'Decision model driver only. When the model is at least this confident, its rating is acted on; below it, the request is allowed.', validation: ['min:0', 'max:100']),
+            new SettingDefinition('driver', 'Driver', SettingType::stChoice, AiRequestReviewRule::DRIVER_DECISION_MODEL, 'TypeSafe scores the request with a decision model through OpenRouter or direct TypeSafe; OpenAI-compatible asks a chat model.', options: [AiRequestReviewRule::DRIVER_DECISION_MODEL => 'TypeSafe', AiRequestReviewRule::DRIVER_OPENAI_COMPATIBLE => 'OpenAI-compatible']),
+            new SettingDefinition('endpoint', 'Endpoint', SettingType::stString, null, 'Base URL of the OpenAI-compatible API. Must be a public address; private, loopback or docker-network hosts need Allow internal endpoints.', validation: ['url']),
+            new SettingDefinition('api_key', 'API Key', SettingType::stSecret, null, 'Used by both engines. Stored encrypted and never shown again.'),
+            new SettingDefinition('model', 'Model', SettingType::stString, null, 'OpenAI-compatible only. The chat model to ask.'),
+            new SettingDefinition('decision_endpoint', 'TypeSafe endpoint', SettingType::stString, DecisionModelReviewer::OPENROUTER_ENDPOINT, 'TypeSafe only. An http or https URL; direct TypeSafe is https://api.typesafe.ai/v1/systemone. Checked when saved.', validation: ['url']),
+            new SettingDefinition('decision_model', 'TypeSafe model', SettingType::stString, DecisionModelReviewer::DEFAULT_MODEL, 'TypeSafe only. Use jev-latest for direct TypeSafe.'),
+            new SettingDefinition('confidence_percentage', 'Confidence threshold (%)', SettingType::stInteger, DecisionModelReviewer::DEFAULT_CONFIDENCE_PERCENTAGE, 'TypeSafe only. When the model is at least this confident, its rating is acted on; below it, the request is allowed.', validation: ['min:0', 'max:100']),
             new SettingDefinition('include_party_context', 'Include party context', SettingType::stBoolean, true, 'Sends the model a short music-only summary of this Party: recent, best-rated and most downvoted tracks, the most upvoted and downvoted requests, top artists and a few stats. No names or user data.'),
             new SettingDefinition('timeout', 'Timeout (seconds)', SettingType::stInteger, 10, 'Capped at 20 seconds.', validation: ['min:1', 'max:20']),
             new SettingDefinition('guidelines', 'Guidelines', SettingType::stText, null, 'What this Party does and does not want to hear, passed to the model.'),
@@ -51,7 +51,7 @@ class AiRequestReviewMod implements ContributesRequestRules, Mod, ValidatesSetti
         $guard = app(EndpointGuard::class);
         $allowInternal = app(ModSettingsStore::class)->instanceValue(self::CODE, 'allow_internal_endpoints') === true;
         $errors = [];
-        foreach (['endpoint', 'decision_endpoint'] as $code) {
+        foreach (self::endpointCodesFor($submitted['driver'] ?? null) as $code) {
             $value = $submitted[$code] ?? null;
             if (! is_string($value) || $value === '') {
                 continue;
@@ -64,6 +64,18 @@ class AiRequestReviewMod implements ContributesRequestRules, Mod, ValidatesSetti
         }
 
         return $errors;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function endpointCodesFor(mixed $driver): array
+    {
+        return match ($driver) {
+            AiRequestReviewRule::DRIVER_DECISION_MODEL => ['decision_endpoint'],
+            AiRequestReviewRule::DRIVER_OPENAI_COMPATIBLE => ['endpoint'],
+            default => ['endpoint', 'decision_endpoint'],
+        };
     }
 
     public function modRequestRules(): array

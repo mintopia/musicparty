@@ -150,12 +150,25 @@ export function hasSavedApiKey(settings: ModSetting[]): boolean {
     return settingByCode(settings, 'api_key')?.has_value === true;
 }
 
+const AI_REVIEW_ENGINE_SETTINGS: Record<string, string> = {
+    decision_endpoint: 'decision-model',
+    decision_model: 'decision-model',
+    confidence_percentage: 'decision-model',
+    endpoint: 'openai-compatible',
+    model: 'openai-compatible',
+};
+
+export function visibleAiReviewSettings(settings: ModSetting[], values: Record<string, ModSettingValue>): ModSetting[] {
+    const engine = String(values.driver ?? settingByCode(settings, 'driver')?.value ?? 'decision-model');
+    return settings.filter((s) => (AI_REVIEW_ENGINE_SETTINGS[s.code] ?? engine) === engine);
+}
+
 export function aiReviewStats(settings: ModSetting[], values: Record<string, ModSettingValue>): ModStat[] {
     const driver = settingByCode(settings, 'driver');
     const engine = driver?.options?.[String(values.driver ?? '')] ?? '';
     const saved = hasSavedApiKey(settings);
     return [
-        {label: 'Engine', value: engine.replace(/\s*\(.*\)$/, '').trim() || 'Not set'},
+        {label: 'Engine', value: engine || 'Not set'},
         saved
             ? {label: 'API key', value: 'Saved', tone: 'success'}
             : {label: 'API key', value: 'Not set', tone: 'warning'},

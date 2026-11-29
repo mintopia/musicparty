@@ -143,7 +143,7 @@ describe('Mods pages', () => {
         const driver = setting('driver', 'choice', {
             value: 'decision-model',
             has_value: true,
-            options: {'decision-model': 'Decision model (Jev / TypeSafe)', 'openai-compatible': 'OpenAI-compatible'},
+            options: {'decision-model': 'TypeSafe', 'openai-compatible': 'OpenAI-compatible'},
         });
         const {wrapper: w, drafts} = mountTab([
             {code: 'm', name: 'M', description: '', enabled: true, settings: [driver]},
@@ -241,12 +241,16 @@ describe('Mods pages', () => {
                 value: 'decision-model',
                 has_value: true,
                 options: {
-                    'decision-model': 'Decision model (Jev / TypeSafe)',
+                    'decision-model': 'TypeSafe',
                     'openai-compatible': 'OpenAI-compatible',
                 },
             }),
             setting('api_key', 'secret', {has_value: hasKey}),
             setting('confidence_percentage', 'integer', {value: 70, has_value: true, ...extra}),
+            setting('decision_endpoint', 'string', {value: 'https://ts.example', has_value: true}),
+            setting('decision_model', 'string', {value: 'jev-latest', has_value: true}),
+            setting('endpoint', 'string', {value: null}),
+            setting('model', 'string', {value: null}),
             setting('include_party_context', 'boolean', {value: true, has_value: true}),
             setting('timeout', 'integer', {value: 10, has_value: true}),
             setting('guidelines', 'text', {value: 'Keep it clean', has_value: true}),
@@ -278,7 +282,7 @@ describe('Mods pages', () => {
             const {wrapper: w} = mountTab([ai()]);
             expect(w.find('[data-test="mod-status"]').text()).toBe('On');
             const stats = w.findAll('[data-test="mod-stat"]').map((c) => c.text());
-            expect(stats).toEqual(['EngineDecision model', 'API keySaved']);
+            expect(stats).toEqual(['EngineTypeSafe', 'API keySaved']);
             expect(w.find('[data-test="mod-body"]').attributes('style')).toBeUndefined();
             await w.find('[data-test="mod-toggle"]').trigger('click');
             expect(w.find('[data-test="mod-body"]').attributes('style')).toContain('display: none');
@@ -333,6 +337,54 @@ describe('Mods pages', () => {
             expect(w.find('[data-test="ai-gated"]').attributes('disabled')).toBeDefined();
             await w.find('[data-test="ai-setup"] input').setValue('sk-first');
             expect(drafts['ai-request-review']!.settings.api_key).toBe('sk-first');
+        });
+
+        const codesIn = (w: ReturnType<typeof mountTab>['wrapper']) =>
+            ['confidence_percentage', 'decision_endpoint', 'decision_model', 'endpoint', 'model'].filter((c) =>
+                w.find(`[data-setting="${c}"]`).exists(),
+            );
+
+        it('shows only TypeSafe fields for the TypeSafe engine and only OpenAI-compatible fields otherwise', async () => {
+            const {wrapper: w, drafts} = mountTab([ai()]);
+            expect(codesIn(w)).toEqual(['confidence_percentage', 'decision_endpoint', 'decision_model']);
+            expect(w.find('[data-section="decision"]').exists()).toBe(true);
+            expect(w.find('[data-test="ai-advanced"]').text()).toContain('TypeSafe endpoint');
+
+            await w.findAll('[data-setting="driver"] input[type="radio"]')[1]!.setValue(true);
+            expect(codesIn(w)).toEqual(['endpoint', 'model']);
+            expect(w.find('[data-section="decision"]').exists()).toBe(false);
+            expect(w.find('[data-setting="timeout"]').exists()).toBe(true);
+            expect(w.find('[data-setting="guidelines"]').exists()).toBe(true);
+            expect(drafts['ai-request-review']!.settings.decision_endpoint).toBe('https://ts.example');
+
+            await w.findAll('[data-setting="driver"] input[type="radio"]')[0]!.setValue(true);
+            expect(codesIn(w)).toEqual(['confidence_percentage', 'decision_endpoint', 'decision_model']);
+        });
+
+        it('shows engine-specific setup hints before a key is saved', async () => {
+            const {wrapper: w} = mountTab([ai(false)]);
+            expect(w.find('[data-test="ai-setup"]').text()).toContain('OpenRouter');
+            await w.findAll('[data-setting="driver"] input[type="radio"]')[1]!.setValue(true);
+            const setup = w.find('[data-test="ai-setup"]');
+            expect(setup.text()).not.toContain('OpenRouter');
+            expect(setup.text()).toContain('OpenAI-compatible provider');
+        });
+
+        it('filters the admin form by engine too', async () => {
+            const admin = mount(AdminMods, {props: {mods: [ai()]}});
+            await admin.find('[data-test="mod-toggle"]').trigger('click');
+            const has = (c: string) => admin.find(`#mod-ai-request-review-${c}`).exists();
+            expect([has('decision_endpoint'), has('endpoint'), has('confidence_percentage')]).toEqual([
+                true,
+                false,
+                true,
+            ]);
+            await admin.findAll('input[type="radio"]')[1]!.setValue(true);
+            expect([has('decision_endpoint'), has('endpoint'), has('confidence_percentage')]).toEqual([
+                false,
+                true,
+                false,
+            ]);
         });
 
         it('keeps advanced settings in a disclosure and shows errors per setting', () => {

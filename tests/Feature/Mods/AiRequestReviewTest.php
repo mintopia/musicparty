@@ -161,7 +161,7 @@ it('registers per-party settings with an encrypted api key and a driver choice',
 
     expect($mod->settings()->whereCode('api_key')->sole())->encrypted->toBeTrue()->instance_only->toBeFalse()
         ->and($mod->settings()->whereCode('driver')->sole())->type->toBe(SettingType::stChoice)->instance_only->toBeFalse()
-        ->options->toBe(['decision-model' => 'Decision model (Jev / TypeSafe)', 'openai-compatible' => 'OpenAI-compatible']);
+        ->options->toBe(['decision-model' => 'TypeSafe', 'openai-compatible' => 'OpenAI-compatible']);
 });
 
 it('presents the settings per party with the driver as a choice', function () {
@@ -173,7 +173,7 @@ it('presents the settings per party with the driver as a choice', function () {
 
     expect($settings->keys()->all())->toBe(['driver', 'endpoint', 'api_key', 'model', 'decision_endpoint', 'decision_model', 'confidence_percentage', 'include_party_context', 'timeout', 'guidelines'])
         ->and($driver['type'])->toBe('choice')
-        ->and((array) $driver['options'])->toBe(['decision-model' => 'Decision model (Jev / TypeSafe)', 'openai-compatible' => 'OpenAI-compatible'])
+        ->and((array) $driver['options'])->toBe(['decision-model' => 'TypeSafe', 'openai-compatible' => 'OpenAI-compatible'])
         ->and($settings['model']['value'])->toBe('review-1');
 });
 

@@ -5,7 +5,7 @@ import AiReviewEngineSection from '@/components/AiReview/AiReviewEngineSection.v
 import AiReviewGuidelinesSection from '@/components/AiReview/AiReviewGuidelinesSection.vue';
 import AiReviewKeySetup from '@/components/AiReview/AiReviewKeySetup.vue';
 import ModSettingField from '@/components/ModSettingField.vue';
-import {hasSavedApiKey, settingByCode} from '@/lib/mods';
+import {hasSavedApiKey, settingByCode, visibleAiReviewSettings} from '@/lib/mods';
 import type {ModSettingValue} from '@/lib/mods';
 import type {ModSetting} from '@/types';
 
@@ -24,8 +24,14 @@ const keySetting = computed(() => settingByCode(props.settings, 'api_key'));
 const keySaved = computed(() => hasSavedApiKey(props.settings));
 const locked = computed(() => keySetting.value !== undefined && !keySaved.value);
 const hasContextSetting = computed(() => settingByCode(props.settings, 'include_party_context') !== undefined);
+const visible = computed(() => visibleAiReviewSettings(props.settings, values.value));
+const engine = computed(() => String(values.value.driver ?? driver.value?.value ?? 'decision-model'));
+const isTypeSafe = computed(() => engine.value === 'decision-model');
 const advanced = computed(() =>
-    ADVANCED.map((code) => settingByCode(props.settings, code)).filter((s): s is ModSetting => s !== undefined),
+    ADVANCED.map((code) => settingByCode(visible.value, code)).filter((s): s is ModSetting => s !== undefined),
+);
+const advancedHint = computed(() =>
+    isTypeSafe.value ? 'Timeout, TypeSafe model, TypeSafe endpoint' : 'Timeout, Model, Endpoint',
 );
 const advancedHasError = computed(() => advanced.value.some((s) => props.errors[s.code]));
 </script>
@@ -41,10 +47,10 @@ const advancedHasError = computed(() => advanced.value.some((s) => props.errors[
             :errors="errors"
         />
 
-        <AiReviewKeySetup v-if="keySetting && !keySaved" :id="id" v-model="values" :errors="errors" />
+        <AiReviewKeySetup v-if="keySetting && !keySaved" :id="id" v-model="values" :engine="engine" :errors="errors" />
 
         <fieldset class="ai-gated" :disabled="locked" :class="{'ai-gated-off': locked}" data-test="ai-gated">
-            <AiReviewDecisionSection :id="id" v-model="values" :locked="locked" :errors="errors" />
+            <AiReviewDecisionSection v-if="isTypeSafe" :id="id" v-model="values" :locked="locked" :errors="errors" />
             <AiReviewGuidelinesSection
                 :id="id"
                 v-model="values"
@@ -58,7 +64,7 @@ const advancedHasError = computed(() => advanced.value.some((s) => props.errors[
             <summary>
                 <i class="ti ti-chevron-down" aria-hidden="true"></i>
                 <strong>Advanced</strong>
-                <span class="ai-advanced-hint">Timeout, Decision model, Decision endpoint</span>
+                <span class="ai-advanced-hint">{{ advancedHint }}</span>
             </summary>
             <div class="ai-advanced-body">
                 <ModSettingField

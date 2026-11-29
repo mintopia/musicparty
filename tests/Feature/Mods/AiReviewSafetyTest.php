@@ -174,3 +174,14 @@ it('shows the last failure in the admin mods screen', function () {
     $this->actingAs($admin)->get(route('admin.mods.edit'))
         ->assertInertia(fn (Assert $page) => $page->where('mods', fn ($mods) => collect($mods)->firstWhere('code', 'ai-request-review')['review_stats']['last_failure']['message'] === 'Decision model responded with HTTP 500'));
 });
+
+it('validates only the endpoint of the selected engine', function () {
+    $mod = new AiRequestReviewMod;
+    safetyResolver([]);
+    $bad = 'http://192.168.1.5:11434/v1';
+
+    expect($mod->validateSettings(['driver' => 'decision-model', 'endpoint' => $bad]))->toBe([])
+        ->and($mod->validateSettings(['driver' => 'openai-compatible', 'decision_endpoint' => $bad]))->toBe([])
+        ->and($mod->validateSettings(['driver' => 'openai-compatible', 'endpoint' => $bad]))->toHaveKey('endpoint')
+        ->and($mod->validateSettings(['driver' => 'decision-model', 'decision_endpoint' => $bad]))->toHaveKey('decision_endpoint');
+});
