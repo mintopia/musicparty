@@ -490,13 +490,13 @@ button.devchip:hover {
     font-size: 0.78rem;
     color: var(--mp-deck-accent-danger);
 }
-@container (max-width: 620px) {
+@media (max-width: 700px) {
     .dmenu {
         max-width: 70%;
     }
     .dm {
-        width: calc(100cqw - 40px);
-        max-width: none;
+        inset-inline-start: -8px;
+        width: calc(100cqw + 16px);
     }
 }
 </style>

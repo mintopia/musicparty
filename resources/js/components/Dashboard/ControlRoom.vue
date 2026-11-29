@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import {computed} from 'vue';
+import {computed, inject, onBeforeUnmount, ref} from 'vue';
 import NowPlayingBackdrop from '@/components/NowPlayingBackdrop.vue';
 import PlayerUnit from '@/components/Dashboard/PlayerUnit.vue';
 import StartPlaybackPanel from '@/components/Dashboard/StartPlaybackPanel.vue';
 import UpNextDeck from '@/components/Dashboard/UpNextDeck.vue';
+import {errorCode, notifyKey, refreshPlayback, reloadDashboard} from '@/lib/dashboard';
 import {isWhamageddon} from '@/lib/decoration';
 import type {PlaybackStatus} from '@/lib/playbackStatus';
 import type {DashboardControl, DashboardProps, DashboardRequest, LegacyPartyState, MyRating} from '@/types';
@@ -44,6 +45,27 @@ const dotTone = computed(
 const needsRelink = computed(() => props.control.health.link === 'relink_required' || props.status.kind === 'relink');
 const updated = computed(() => (props.control.health.player.connected === true ? 'live' : props.status.age.words));
 const polling = computed(() => ({off: 'off', on: 'on', backup: 'backup'})[props.control.health.polling]);
+const notify = inject(notifyKey, () => undefined);
+const checking = ref(false);
+const timers: ReturnType<typeof setTimeout>[] = [];
+
+async function checkNow(): Promise<void> {
+    if (checking.value) {
+        return;
+    }
+    checking.value = true;
+    try {
+        await refreshPlayback(props.code);
+        timers.push(setTimeout(() => reloadDashboard(['control']), 2000));
+        timers.push(setTimeout(() => (checking.value = false), 4000));
+    } catch (failure) {
+        notify(errorCode(failure).message);
+        checking.value = false;
+    }
+}
+
+onBeforeUnmount(() => timers.forEach(clearTimeout));
+
 const bannerImage = computed(() => props.state.now?.album?.image_url ?? null);
 const wham = computed(() => isWhamageddon(props.state.now));
 </script>
@@ -64,6 +86,21 @@ const wham = computed(() => isWhamageddon(props.state.now));
                             needsRelink ? 'Re-link needed' : 'Spotify connected'
                         }}</span>
                         <span class="sepd" data-test="status-polling">Polling {{ polling }}</span>
+                        <span v-if="checking" class="visually-hidden" data-test="status-checking"
+                            >Checking&hellip;</span
+                        >
+                        <button
+                            v-if="canControl"
+                            type="button"
+                            class="mini-refresh"
+                            aria-label="Check Spotify now"
+                            title="Check Spotify now"
+                            :disabled="checking"
+                            data-test="status-refresh"
+                            @click="checkNow"
+                        >
+                            <i class="ti ti-refresh" :class="{'is-spinning': checking}" aria-hidden="true"></i>
+                        </button>
                     </div>
                     <span class="code" data-test="band-code"
                         >Join code <b>{{ code }}</b></span
@@ -155,6 +192,44 @@ const wham = computed(() => isWhamageddon(props.state.now));
     content: '\00b7';
     margin-inline-end: 12px;
     opacity: 0.6;
+}
+.mini-refresh {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--mp-deck-muted);
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+.mini-refresh:hover:not(:disabled) {
+    background: var(--mp-deck-raised);
+    color: var(--mp-deck-text);
+}
+.mini-refresh:focus-visible {
+    outline: 2px solid var(--mp-deck-focus);
+    outline-offset: 2px;
+}
+.mini-refresh:disabled {
+    cursor: default;
+}
+.mini-refresh .is-spinning {
+    animation: mini-spin 1s linear infinite;
+}
+@keyframes mini-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .mini-refresh .is-spinning {
+        animation: none;
+        opacity: 0.6;
+    }
 }
 .mini .warn {
     color: var(--mp-deck-accent-warn);
