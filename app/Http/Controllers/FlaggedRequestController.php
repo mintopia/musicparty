@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\NotificationEvent;
 use App\Events\FlaggedRequestRejected;
 use App\Events\FlaggedRequestResolved;
 use App\Events\UpcomingSong\UpdatedEvent;
 use App\Models\Party;
 use App\Models\UpcomingSong;
 use App\Models\Vote;
+use App\Services\Notifications\NotificationDispatcher;
 use App\Services\Requests\DeleteRequest;
 use App\Services\Requests\FlaggedRequests;
 use App\Services\Requests\ModerationTabs;
@@ -138,6 +140,9 @@ class FlaggedRequestController extends Controller
 
         UpdatedEvent::dispatch($upcomingSong);
         FlaggedRequestResolved::dispatch($party, $upcomingSong->id);
+        if ($upcomingSong->user_id !== null) {
+            app(NotificationDispatcher::class)->dispatch($party, NotificationEvent::RequestAdded, $upcomingSong->id);
+        }
     }
 
     protected function resolveRejected(Party $party, UpcomingSong $upcomingSong, ?string $message, DeleteRequest $deleteRequest): void
