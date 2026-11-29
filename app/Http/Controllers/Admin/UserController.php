@@ -11,6 +11,7 @@ use App\Models\PartyMember;
 use App\Models\Role;
 use App\Models\SocialProvider;
 use App\Models\User;
+use App\Support\ListOrder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -80,20 +81,10 @@ class UserController extends Controller
 
         $params = (array) $filters;
 
-        switch ($request->input('order')) {
-            case 'id':
-            case 'nickname':
-            case 'created_at':
-                $params['order'] = $request->input('order');
-                break;
-            case 'last_login':
-            default:
-                $params['order'] = 'last_login';
-                break;
-        }
+        $params['order'] = ListOrder::column($request, ['id', 'nickname', 'created_at', 'last_login'], 'last_login');
 
         $defaultDirection = $params['order'] === 'last_login' || $params['order'] === 'created_at' ? 'desc' : 'asc';
-        $params['order_direction'] = $request->input('order_direction', $defaultDirection) === 'asc' ? 'asc' : 'desc';
+        $params['order_direction'] = ListOrder::direction($request, $defaultDirection);
 
         if ($params['order'] === 'last_login') {
             $query->orderByRaw('last_login IS NULL')->orderBy('last_login', $params['order_direction']);

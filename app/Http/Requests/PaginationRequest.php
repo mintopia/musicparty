@@ -13,7 +13,7 @@ class PaginationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'per_page' => 'sometimes|nullable|int|between:0,100',
+            'per_page' => ListRules::PER_PAGE,
         ];
     }
 }

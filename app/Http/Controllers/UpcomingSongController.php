@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\PartyTimezone;
 use App\Services\Requests\DeleteRequest;
+use App\Support\ListOrder;
 use App\Support\SearchTokens;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -31,8 +32,8 @@ class UpcomingSongController extends Controller
         $viewer = $request->user();
         $query = $party->upcoming()->withCount('votes')->with(['user.accounts', 'song', 'song.album', 'song.artists']);
         $params = [
-            'order' => 'created_at',
-            'order_direction' => 'desc',
+            'order' => ListOrder::column($request, ['id', 'votes', 'score', 'created_at', 'queued_at'], 'created_at'),
+            'order_direction' => ListOrder::direction($request, 'desc'),
         ];
         $perPage = $request->input('per_page', 20);
         if ($perPage !== 20) {
@@ -72,13 +73,6 @@ class UpcomingSongController extends Controller
             if ($state !== null) {
                 $query = $state ? $query->whereNotNull($column) : $query->whereNull($column);
             }
-        }
-
-        if ($request->input('order')) {
-            $params['order'] = $request->input('order');
-        }
-        if ($request->input('order_direction')) {
-            $params['order_direction'] = $request->input('order_direction');
         }
 
         switch ($params['order']) {

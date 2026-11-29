@@ -18,9 +18,7 @@ class UpcomingSongSearchRequest extends FormRequest
             'artist' => 'string|sometimes|nullable|max:100',
             'album' => 'string|sometimes|nullable|max:100',
             'type' => 'string|sometimes|nullable|in:queued,sent',
-            'order' => 'string|sometimes|nullable|in:id,votes,score,created_at,queued_at',
-            'order_direction' => 'string|sometimes|nullable|in:asc,desc',
-            'per_page' => 'integer|sometimes|nullable|between:0,100',
+            ...ListRules::ordering(['id', 'votes', 'score', 'created_at', 'queued_at']),
         ];
     }
 }

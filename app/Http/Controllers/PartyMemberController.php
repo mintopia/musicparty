@@ -9,6 +9,7 @@ use App\Models\PartyMember;
 use App\Models\PartyMemberRole;
 use App\Models\UpcomingSong;
 use App\Models\Vote;
+use App\Support\ListOrder;
 use App\Support\SearchTokens;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -35,8 +36,8 @@ class PartyMemberController extends Controller
                 'votes_count',
             );
         $params = [
-            'order' => 'id',
-            'order_direction' => 'asc',
+            'order' => ListOrder::column($request, ['id', 'created_at', 'nickname', 'role'], 'id'),
+            'order_direction' => ListOrder::direction($request, 'asc'),
         ];
         $perPage = (int) $request->input('per_page', 20);
 
@@ -58,13 +59,6 @@ class PartyMemberController extends Controller
         }
         foreach ($search['tokens']['role'] ?? [] as $value) {
             $query = $query->whereHas('role', fn ($role) => $role->where('code', $value)->orWhere('name', $value));
-        }
-
-        if ($request->input('order')) {
-            $params['order'] = $request->input('order');
-        }
-        if ($request->input('order_direction')) {
-            $params['order_direction'] = $request->input('order_direction');
         }
 
         switch ($params['order']) {
