@@ -10,7 +10,14 @@ import AppLayout from '@/layouts/AppLayout.vue';
 const props = defineProps<{
     user: {id: number; nickname: string};
     blocked_reason: string | null;
-    impact: {accounts: string[]; accounts_count: number; memberships_count: number; owned_parties: string[]; waiting_requests_count: number; kept_requests_count: number};
+    impact: {
+        accounts: string[];
+        accounts_count: number;
+        memberships_count: number;
+        owned_parties: string[];
+        waiting_requests_count: number;
+        kept_requests_count: number;
+    };
 }>();
 
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
