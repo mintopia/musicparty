@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import VoteControl from '@/components/VoteControl.vue';
+import WhamSnow from '@/components/WhamSnow.vue';
 import {formatMs} from '@/lib/dashboard';
 import {
     isWhamageddon,
@@ -67,6 +68,7 @@ function formatPlaysAt(iso: string): string {
         :style="legacyAccentStyle(song)"
         data-test="track-row"
     >
+        <WhamSnow v-if="wham" light />
         <div class="q-pos" aria-hidden="true">{{ position }}</div>
         <div class="q-art">
             <img
@@ -208,6 +210,8 @@ function formatPlaysAt(iso: string): string {
     border-radius: 12px;
     background: linear-gradient(100deg, var(--wham-from), var(--wham-to));
     color: #fff;
+    position: relative;
+    isolation: isolate;
 }
 
 .wham-row .q-pos {
@@ -278,6 +282,14 @@ function formatPlaysAt(iso: string): string {
     block-size: 44px;
     border: 1.5px solid rgba(255, 255, 255, 0.7);
     border-radius: 50%;
+    padding: 0;
+}
+
+.wham-row .q-votes :deep(.vote-button:not(.vote-down-prominent) .icon) {
+    margin: 0;
+    inline-size: 1em;
+    block-size: 1em;
+    line-height: 1;
 }
 
 .wham-row .q-votes :deep(.vote-button .icon) {
