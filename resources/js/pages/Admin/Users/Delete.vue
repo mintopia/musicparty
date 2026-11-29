@@ -10,15 +10,16 @@ import AppLayout from '@/layouts/AppLayout.vue';
 const props = defineProps<{
     user: {id: number; nickname: string};
     blocked_reason: string | null;
-    impact: {accounts: string[]; accounts_count: number; memberships_count: number; owned_parties: string[]};
+    impact: {accounts: string[]; accounts_count: number; memberships_count: number; owned_parties: string[]; waiting_requests_count: number; kept_requests_count: number};
 }>();
 
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
 const impactSummary = computed(() => {
-    const {accounts, accounts_count, memberships_count} = props.impact;
+    const {accounts, accounts_count, memberships_count, waiting_requests_count, kept_requests_count} = props.impact;
     const accountList = accounts.length > 0 ? ` (${accounts.join(', ')})` : '';
-    return `Removes ${plural(accounts_count, 'linked account')}${accountList} and their membership of ${plural(memberships_count, 'party').replace('partys', 'parties')}.`;
+    const removed = `Removes ${plural(accounts_count, 'linked account')}${accountList}, their membership of ${plural(memberships_count, 'party').replace('partys', 'parties')}, their votes and ${plural(waiting_requests_count, 'waiting Request')}.`;
+    return `${removed} Keeps ${plural(kept_requests_count, 'Request')} already sent to the player in the history, without a requester.`;
 });
 
 const form = useForm({confirm: ''});

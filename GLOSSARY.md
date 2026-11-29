@@ -18,6 +18,9 @@ _Avoid_: Upcoming, playlist
 The point at which a Request is handed to the Player to play next. It is still a Request until it plays.
 _Avoid_: Queued
 
+**Requester-less Request**:
+A Sent or Played Request whose requester was deleted. It keeps its history and shows without a requester. Waiting Requests of a deleted user are removed instead.
+
 **Flagged Request**:
 A Request held back for a Party manager to approve or reject. It exists only in Parties that have flagging enabled.
 _Avoid_: Pending, moderated request

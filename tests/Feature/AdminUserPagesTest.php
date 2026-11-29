@@ -238,6 +238,8 @@ it('summarises what deleting a user removes', function () {
             ->where('impact.accounts_count', 2)
             ->has('impact.accounts', 2)
             ->where('impact.memberships_count', 1)
+            ->where('impact.waiting_requests_count', 0)
+            ->where('impact.kept_requests_count', 0)
             ->where('impact.owned_parties', ['Retro Room']));
 });
 
