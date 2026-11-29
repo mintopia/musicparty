@@ -145,12 +145,16 @@ class Party extends Model
         'playback_source' => PlaybackSource::class,
         'playback_received_at' => MillisecondTimestamp::class,
         'playback_sampled_at' => MillisecondTimestamp::class,
+        'notification_secret' => 'encrypted',
     ];
 
     /** @var array<int, string> */
     public const array RENDERED_ATTRIBUTES = [
         'code', 'name', 'backup_playlist_id', 'show_qrcode', 'allow_requests', 'song_id', 'song_started_at',
     ];
+
+    /** @var list<string> */
+    protected $hidden = ['notification_secret'];
 
     protected bool $coalescingBroadcasts = false;
 

@@ -30,7 +30,7 @@ class NotificationSender
         return Http::withOptions($this->guard->pinnedOptions($request->url, $addresses))
             ->timeout(self::TIMEOUT_SECONDS)
             ->withHeaders($request->headers)
-            ->asJson()
-            ->post($request->url, $request->body);
+            ->withBody($request->json(), 'application/json')
+            ->post($request->url);
     }
 }
