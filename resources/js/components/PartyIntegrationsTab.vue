@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import EmptyState from '@/components/EmptyState.vue';
+import NotificationSecretPanel from '@/components/NotificationSecretPanel.vue';
 import NotificationRow from '@/components/NotificationRow.vue';
-import type {NotificationDraft, NotificationRow as NotificationRowData} from '@/lib/notifications';
+import type {NotificationDraft, NotificationRow as NotificationRowData, NotificationSecret} from '@/lib/notifications';
 
 defineProps<{
     notifications: NotificationRowData[];
     drafts: Record<string, NotificationDraft>;
     errors: Record<string, string>;
+    partyCode: string;
+    secret: NotificationSecret;
 }>();
 </script>
 
@@ -33,6 +36,7 @@ defineProps<{
             :row="row"
             :error="errors[row.event]"
         />
+        <NotificationSecretPanel :party-code="partyCode" :secret="secret" />
     </section>
 </template>
 
