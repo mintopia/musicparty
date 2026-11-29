@@ -16,6 +16,7 @@ use App\Services\Music\Data\Track;
 use App\Services\Music\Fake\FakeMusicProvider;
 use App\Services\Playback\PushedStateRouter;
 use App\Services\Playback\WebPlayerStateMapper;
+use App\Services\PlaybackStatus;
 use App\Services\PlaybackSync;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Support\Facades\Cache;
@@ -169,4 +170,67 @@ it('ignores a paused Web Player frame while Encore is fresh', function () {
         ->handle(app(PushedStateRouter::class), app(PlaybackSync::class));
 
     expect($party->fresh()->playback_source)->toBe(PlaybackSource::Encore);
+});
+
+function applyEncoreFrame(Party $party, string $type, array $data = []): void
+{
+    new ApplyPushedPlaybackState("private-encore.{$party->code}", "client-{$type}", json_encode($data))
+        ->handle(app(PushedStateRouter::class), app(PlaybackSync::class));
+}
+
+function playWebPlayerThenEncore(): Party
+{
+    [$party] = webPlayerParty();
+    new ApplyPushedPlaybackState("private-webplayer.{$party->code}", 'client-state', json_encode(webPlayerFrame(['timestamp' => now()->getTimestampMs()])))
+        ->handle(app(PushedStateRouter::class), app(PlaybackSync::class));
+    applyEncoreFrame($party, 'auth_state', ['logged_in' => true]);
+
+    return $party;
+}
+
+it('keeps the Web Player source when an idle Encore sends routine frames', function (string $type, array $data) {
+    $party = playWebPlayerThenEncore();
+    $before = $party->fresh();
+
+    applyEncoreFrame($party, $type, $data);
+
+    $after = $party->fresh();
+    expect($after->playback_source)->toBe(PlaybackSource::WebPlayer)
+        ->and($after->song?->provider_track_id)->toBe('A')
+        ->and($after->playback_sampled_at->equalTo($before->playback_sampled_at))->toBeTrue();
+})->with([
+    'auth_state' => ['auth_state', ['logged_in' => true]],
+    'queue_changed' => ['queue_changed', ['upcoming' => []]],
+    'position_sync' => ['position_sync', ['position' => ['position_ms' => 9000, 'timestamp_ms' => 1_760_000_100_000]]],
+    'paused playback_state' => ['playback_state', ['status' => 'paused', 'position' => ['position_ms' => 9000, 'timestamp_ms' => 1_760_000_100_000]]],
+    'error' => ['error', ['message' => 'boom']],
+]);
+
+it('lets a playing Encore playback state take over from the Web Player', function () {
+    $party = playWebPlayerThenEncore();
+
+    applyEncoreFrame($party, 'playback_state', [
+        'status' => 'playing',
+        'position' => ['position_ms' => 1000, 'timestamp_ms' => now()->addSecond()->getTimestampMs()],
+        'item' => ['uri' => 'fake:track:B', 'decorations' => ['playback' => ['duration_ms' => 200000]]],
+    ]);
+
+    $fresh = $party->fresh();
+    expect($fresh->playback_source)->toBe(PlaybackSource::Encore)
+        ->and($fresh->song?->provider_track_id)->toBe('B');
+});
+
+it('merges an Encore position sync onto the previous Encore frame', function () {
+    [$party] = webPlayerParty();
+    applyEncoreFrame($party, 'playback_state', [
+        'status' => 'playing',
+        'position' => ['position_ms' => 1000, 'timestamp_ms' => now()->subSeconds(10)->getTimestampMs()],
+        'item' => ['uri' => 'fake:track:A', 'decorations' => ['playback' => ['duration_ms' => 200000]]],
+    ]);
+    applyEncoreFrame($party, 'position_sync', ['position' => ['position_ms' => 90000, 'timestamp_ms' => now()->getTimestampMs()]]);
+
+    $fresh = $party->fresh();
+    expect($fresh->playback_source)->toBe(PlaybackSource::Encore)
+        ->and($fresh->song?->provider_track_id)->toBe('A')
+        ->and(app(PlaybackStatus::class)->recall($fresh)->progressMs)->toBe(90000);
 });

@@ -28,7 +28,8 @@ class EncoreStateMapper implements PushedStateMapper
     public function map(Party $party, string $event, array $data): ?PlaybackState
     {
         $type = $data['type'] ?? (str_starts_with($event, 'client-') ? substr($event, 7) : $event);
-        $previous = $this->status->recall($party) ?? PlaybackState::idle(PlaybackSource::Encore);
+        $recalled = $this->status->recall($party);
+        $previous = $recalled?->source === PlaybackSource::Encore ? $recalled : PlaybackState::idle(PlaybackSource::Encore);
         $provider = fn (): MusicProvider => $this->providers->forParty($party, Purpose::Control);
 
         return match ($type) {
