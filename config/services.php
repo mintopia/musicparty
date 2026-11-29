@@ -41,9 +41,4 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
-
-    'tickettailor' => [
-        'endpoint' => env('TICKETTAILOR_ENDPOINT', 'https://api.tickettailor.com'),
-        'verifytls' => env('TICKETTAILOR_VERIFYTLS', true),
-    ],
 ];
