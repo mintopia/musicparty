@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import {adminThemesCrumbs} from '@/lib/breadcrumbs';
-import {Head, Link, useForm} from '@inertiajs/vue3';
+import {Head, useForm} from '@inertiajs/vue3';
 import {computed} from 'vue';
 import {themeThumbStyle} from '@/lib/themeThumb';
+import DeleteConfirmCard from '@/components/DeleteConfirmCard.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 
 const props = defineProps<{
@@ -32,27 +33,24 @@ function submit(): void {
             </div>
         </div>
 
-        <form class="card mx-auto" style="max-inline-size: 560px" @submit.prevent="submit">
-            <div class="card-status-top bg-danger"></div>
-            <div class="card-body text-center">
-                <i class="icon mb-3 ti ti-alert-triangle icon-lg text-danger"></i>
-                <p class="mt-3">
-                    Delete the theme <strong>{{ editableTheme.name }}</strong
-                    >?
-                </p>
-                <div class="d-inline-flex mb-3">
-                    <span class="mp-thumb" :style="thumbStyle" aria-hidden="true"><i></i><b></b></span>
-                </div>
-                <p v-if="editableTheme.active" class="text-secondary" data-test="delete-active-note">
-                    It is the active theme. The site goes back to the Default theme straight away, for everyone.
-                </p>
+        <DeleteConfirmCard
+            class="mx-auto"
+            style="max-inline-size: 560px"
+            cancel-href="/admin/themes"
+            :confirm-label="`Delete ${editableTheme.name}`"
+            :disabled="form.processing"
+            @submit="submit"
+        >
+            <p>
+                Delete the theme <strong>{{ editableTheme.name }}</strong
+                >?
+            </p>
+            <div class="d-inline-flex mb-3">
+                <span class="mp-thumb" :style="thumbStyle" aria-hidden="true"><i></i><b></b></span>
             </div>
-            <div class="card-footer d-flex">
-                <Link href="/admin/themes" class="btn btn-link">Cancel</Link>
-                <button type="submit" class="btn btn-danger ms-auto" :disabled="form.processing">
-                    Delete {{ editableTheme.name }}
-                </button>
-            </div>
-        </form>
+            <p v-if="editableTheme.active" class="text-secondary" data-test="delete-active-note">
+                It is the active theme. The site goes back to the Default theme straight away, for everyone.
+            </p>
+        </DeleteConfirmCard>
     </AppLayout>
 </template>
