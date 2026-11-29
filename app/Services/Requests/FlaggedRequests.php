@@ -2,6 +2,7 @@
 
 namespace App\Services\Requests;
 
+use App\Enums\NotificationEvent;
 use App\Enums\Purpose;
 use App\Events\FlaggedRequestAdded;
 use App\Http\Resources\TrackAnnotationResource;
@@ -13,12 +14,13 @@ use App\Mods\AiRequestReview\AiRequestReviewMod;
 use App\Mods\ModExtensions;
 use App\Mods\PartyMods;
 use App\Services\Music\MusicProviderFactory;
+use App\Services\Notifications\NotificationDispatcher;
 use App\Services\QueueSelector;
 use Carbon\CarbonInterface;
 
 class FlaggedRequests
 {
-    public function __construct(protected MusicProviderFactory $providers, protected QueueSelector $queue, protected ModExtensions $mods, protected PartyMods $partyMods) {}
+    public function __construct(protected MusicProviderFactory $providers, protected QueueSelector $queue, protected ModExtensions $mods, protected PartyMods $partyMods, protected NotificationDispatcher $notifications) {}
 
     public function flag(Party $party, Song $song, User $user, string $reason, ?CarbonInterface $scheduledFor = null): UpcomingSong
     {
@@ -28,6 +30,7 @@ class FlaggedRequests
         }
         $request = $this->queue->addRequest($party, $song, $user, $attributes);
         FlaggedRequestAdded::dispatch($party, $this->item($request->load(['party', 'user', 'song.album', 'song.artists'])));
+        $this->notifications->dispatch($party, NotificationEvent::RequestFlagged, $request->id);
 
         return $request;
     }
