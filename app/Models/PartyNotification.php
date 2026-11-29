@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property NotificationEvent $event
  * @property string|null $url
  * @property bool $enabled
+ * @property string|null $disabled_reason
  * @property Carbon|null $last_sent_at
  * @property string|null $last_error
  * @property Carbon|null $last_error_at
@@ -33,7 +34,7 @@ class PartyNotification extends Model
 
     public const string INTEGRATION_WEBHOOK = 'webhook';
 
-    protected $fillable = ['party_id', 'integration', 'event', 'url', 'enabled', 'last_sent_at', 'last_error', 'last_error_at'];
+    protected $fillable = ['party_id', 'integration', 'event', 'url', 'enabled', 'disabled_reason', 'last_sent_at', 'last_error', 'last_error_at'];
 
     protected $hidden = ['url'];
 

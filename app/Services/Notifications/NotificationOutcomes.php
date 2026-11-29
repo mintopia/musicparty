@@ -2,6 +2,7 @@
 
 namespace App\Services\Notifications;
 
+use App\Enums\NotificationDestination;
 use App\Models\PartyNotification;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Str;
@@ -20,7 +21,36 @@ class NotificationOutcomes
 
     public function failed(PartyNotification $notification, string $error, ?Response $response = null): void
     {
-        $notification->forceFill(['last_error' => Str::limit($error, 500), 'last_error_at' => now()])->save();
+        $notification->forceFill(['last_error' => Str::limit($error, 500), 'last_error_at' => now()]);
+
+        $reason = $response === null ? null : $this->goneReason($notification, $response);
+        if ($reason !== null) {
+            $notification->forceFill(['enabled' => false, 'disabled_reason' => $reason]);
+        }
+
+        $notification->save();
+    }
+
+    /**
+     * Whether the failure means the address is permanently gone, so the Notification should switch itself off.
+     */
+    public function isGone(PartyNotification $notification, Response $response): bool
+    {
+        return $this->goneReason($notification, $response) !== null;
+    }
+
+    protected function goneReason(PartyNotification $notification, Response $response): ?string
+    {
+        $status = $response->status();
+        if ($notification->destination() === NotificationDestination::Discord) {
+            return match ($status) {
+                404, 410 => 'Discord says this webhook was deleted',
+                401 => "Discord rejected this webhook's token",
+                default => null,
+            };
+        }
+
+        return $status === 410 ? 'The address says it is gone (HTTP 410)' : null;
     }
 
     public function describe(Response $response): string

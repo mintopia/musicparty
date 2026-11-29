@@ -5,6 +5,7 @@ namespace App\Enums;
 use App\Models\Party;
 use App\Services\Notifications\Messages\FlagResolvedMessage;
 use App\Services\Notifications\Messages\NotificationMessage;
+use App\Services\Notifications\Messages\RequestAddedMessage;
 use App\Services\Notifications\Messages\RequestFlaggedMessage;
 use App\Services\Notifications\Messages\TrackPlayingMessage;
 
@@ -16,6 +17,7 @@ enum NotificationEvent: string
     case TrackPlaying = 'track.playing';
     case RequestFlagged = 'request.flagged';
     case FlagResolved = 'request.flag_resolved';
+    case RequestAdded = 'request.added';
 
     public function label(): string
     {
@@ -23,6 +25,7 @@ enum NotificationEvent: string
             self::TrackPlaying => 'Track Playing',
             self::RequestFlagged => 'Request Flagged',
             self::FlagResolved => 'Flag Resolved',
+            self::RequestAdded => 'Request Added',
         };
     }
 
@@ -32,6 +35,7 @@ enum NotificationEvent: string
             self::TrackPlaying => 'Posted when the playing track changes.',
             self::RequestFlagged => 'Posted when a Request is held back for a Moderator to review.',
             self::FlagResolved => 'Posted when a Moderator approves or rejects a Flagged Request.',
+            self::RequestAdded => 'Posted when a Request joins the Queue.',
         };
     }
 
@@ -43,6 +47,7 @@ enum NotificationEvent: string
         return match ($this) {
             self::TrackPlaying => 5,
             self::RequestFlagged, self::FlagResolved => 0,
+            self::RequestAdded => 0,
         };
     }
 
@@ -57,6 +62,7 @@ enum NotificationEvent: string
             self::TrackPlaying => new TrackPlayingMessage($party, $subjectId),
             self::RequestFlagged => new RequestFlaggedMessage($party, $subjectId),
             self::FlagResolved => new FlagResolvedMessage($party, $context),
+            self::RequestAdded => new RequestAddedMessage($party, $subjectId),
         };
     }
 }

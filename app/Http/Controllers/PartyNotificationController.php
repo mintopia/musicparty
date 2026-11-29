@@ -30,7 +30,11 @@ class PartyNotificationController extends Controller
         if ($notification->url !== $url) {
             $notification->fill(['last_sent_at' => null, 'last_error' => null, 'last_error_at' => null]);
         }
-        $notification->fill(['url' => $url, 'enabled' => (bool) $validated['enabled']])->save();
+        $enabled = (bool) $validated['enabled'];
+        if ($enabled || $notification->url !== $url) {
+            $notification->disabled_reason = null;
+        }
+        $notification->fill(['url' => $url, 'enabled' => $enabled])->save();
 
         return redirect()->to(url()->previous(route('parties.edit', ['party' => $party->code, 'tab' => 'integrations'])));
     }
