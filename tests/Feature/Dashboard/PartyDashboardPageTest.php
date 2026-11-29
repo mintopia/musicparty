@@ -5,6 +5,7 @@ use App\Models\Party;
 use App\Models\PlayedSong;
 use App\Models\Role;
 use App\Models\Song;
+use App\Services\Dashboard\PlayerStaleness;
 use App\Services\Music\Data\Device;
 use App\Services\Music\Data\PlaybackSource;
 use App\Services\Music\Data\PlaybackState;
@@ -306,3 +307,23 @@ it('only links the Spotify re-link to those who can link Spotify', function (?st
     'no role' => [null, false],
     'create-party' => ['create-party', true],
 ]);
+
+it('tells the UI how long each playback source may stay silent before it is stale', function (PlaybackSource $source, int $seconds) {
+    $this->party->forceFill(['poll' => true, 'playback_source' => $source, 'playback_received_at' => now()->subSeconds(90)])->saveQuietly();
+
+    $props = dashboardControl($this);
+
+    expect($props['control']['health']['player']['staleAfterSeconds'])->toBe($seconds);
+})->with([
+    'polling' => [PlaybackSource::Polling, 120],
+    'webhook' => [PlaybackSource::Webhook, 120],
+    'web player' => [PlaybackSource::WebPlayer, 60],
+]);
+
+it('does not flag a polling party as not reporting at 90 seconds, but does at 130', function () {
+    $this->party->forceFill(['poll' => true, 'playback_source' => PlaybackSource::Polling, 'playback_received_at' => now()->subSeconds(90)])->saveQuietly();
+    expect(app(PlayerStaleness::class)->isStale($this->party->fresh()))->toBeFalse();
+
+    $this->party->forceFill(['playback_received_at' => now()->subSeconds(130)])->saveQuietly();
+    expect(app(PlayerStaleness::class)->isStale($this->party->fresh()))->toBeTrue();
+});

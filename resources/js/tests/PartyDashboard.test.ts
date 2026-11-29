@@ -211,6 +211,7 @@ function makeProps(options: Options = {}): DashboardProps {
                     source: 'encore',
                     label: 'Encore',
                     fresh: true,
+                    staleAfterSeconds: 60,
                     connected: options.connected === undefined ? true : options.connected,
                 },
                 device: {id: 'd1', name: 'Main Hall Speaker'},

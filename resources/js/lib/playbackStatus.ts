@@ -37,8 +37,6 @@ export interface PlaybackStatusInput {
     now: number;
 }
 
-export const STALE_SECONDS = 60;
-
 export function formatAge(seconds: number): string {
     const s = Math.max(0, Math.floor(seconds));
     if (s < 1) {
@@ -61,7 +59,7 @@ export function derivePlaybackStatus({control, state, host, hasWebPlayer, now}: 
     const live = health.player.connected === true;
     const ageSeconds = health.receivedAt === null ? null : Math.max(0, (now - Date.parse(health.receivedAt)) / 1000);
     const ageWords = ageSeconds === null ? 'Never' : formatAge(ageSeconds);
-    const stale = !live && ageSeconds !== null && ageSeconds > STALE_SECONDS;
+    const stale = !live && ageSeconds !== null && ageSeconds > health.player.staleAfterSeconds;
     const age = {text: live ? 'Live' : stale ? `${ageWords} · stale` : ageWords, stale, words: ageWords};
     const device = health.device.name ?? 'your device';
     const player = health.player.label;

@@ -24,7 +24,9 @@ use Throwable;
 
 class PartyPlayerControl
 {
-    private const int POLLING_FRESH_SECONDS = 120;
+    public const int POLLING_FRESH_SECONDS = 120;
+
+    public const int PUSHED_STALE_AFTER_SECONDS = 60;
 
     private const int IDLE_TRUST_SECONDS = 30;
 
@@ -120,6 +122,11 @@ class PartyPlayerControl
         return ['isRequest' => $requestedBy !== null, 'isFallback' => $request !== null && $request->user_id === null, 'requestedBy' => $requestedBy];
     }
 
+    public static function staleAfterSeconds(?PlaybackSource $source): int
+    {
+        return $source?->isPushed() === true ? self::PUSHED_STALE_AFTER_SECONDS : self::POLLING_FRESH_SECONDS;
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -130,6 +137,7 @@ class PartyPlayerControl
             $source = null;
         }
         $connected = $source === PlaybackSource::Encore ? $this->encore->isConnected($party) : null;
+        $staleAfter = self::staleAfterSeconds($source);
         $fresh = $connected === true || ($source !== null && $party->playback_received_at !== null && $party->playback_received_at->greaterThan(
             now()->subSeconds($source->isPushed() ? Party::PUSHED_PLAYBACK_FRESH_SECONDS : self::POLLING_FRESH_SECONDS)
         ));
@@ -146,6 +154,7 @@ class PartyPlayerControl
                 'label' => $source?->label() ?? 'None',
                 'fresh' => $fresh,
                 'connected' => $connected,
+                'staleAfterSeconds' => $staleAfter,
             ],
             'device' => ['id' => $state->deviceId ?? $party->recent_device_id, 'name' => $state->deviceName ?? $party->device_name],
             'receivedAt' => $party->playback_received_at?->toIso8601String(),

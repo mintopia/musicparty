@@ -14,6 +14,8 @@ interface Scenario {
     track?: boolean;
     playing?: boolean;
     webPlayer?: boolean;
+    source?: 'polling' | 'webplayer' | 'encore';
+    staleAfter?: number;
 }
 
 function input(s: Scenario = {}): PlaybackStatusInput {
@@ -29,9 +31,10 @@ function input(s: Scenario = {}): PlaybackStatusInput {
         nowPlaying: {isRequest: true, isFallback: false, requestedBy: null},
         health: {
             player: {
-                source: 'encore',
+                source: s.source ?? 'encore',
                 label: 'Encore',
                 fresh: true,
+                staleAfterSeconds: s.staleAfter ?? 60,
                 connected: s.connected === undefined ? true : s.connected,
             },
             device: {id: 'd1', name: 'Main Hall Speaker'},
@@ -113,6 +116,17 @@ describe('derivePlaybackStatus', () => {
         );
         expect(noWebPlayer.panelMessage).toContain('Check the');
         expect(noWebPlayer.panelMessage).not.toContain('Web Player');
+    });
+
+    it('uses the server stale threshold per source', () => {
+        const polling = (receivedAgo: number) =>
+            derivePlaybackStatus(input({source: 'polling', staleAfter: 120, connected: null, receivedAgo})).kind;
+
+        expect(polling(90)).not.toBe('stale');
+        expect(polling(130)).toBe('stale');
+        expect(
+            derivePlaybackStatus(input({source: 'webplayer', staleAfter: 60, connected: null, receivedAgo: 61})).kind,
+        ).toBe('stale');
     });
 
     it('says Never when nothing has been received', () => {
