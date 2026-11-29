@@ -65,12 +65,12 @@ it('falls back when a stored timezone is invalid', function () {
 it('saves a valid instance timezone and rejects an invalid one', function () {
     $admin = timezoneAdmin();
 
-    $this->actingAs($admin)->put(route('admin.settings.update'), ['name' => 'Music Party', 'timezone' => 'Australia/Sydney'])
+    $this->actingAs($admin)->put(route('admin.settings.update'), adminSettingsPayload(['timezone' => 'Australia/Sydney']))
         ->assertRedirect()->assertSessionHasNoErrors();
     Setting::query()->get()->each->clearCache();
     expect(app(PartyTimezone::class)->instance())->toBe('Australia/Sydney');
 
-    $this->actingAs($admin)->put(route('admin.settings.update'), ['name' => 'Music Party', 'timezone' => 'Mars/Olympus'])
+    $this->actingAs($admin)->put(route('admin.settings.update'), adminSettingsPayload(['timezone' => 'Mars/Olympus']))
         ->assertSessionHasErrors('timezone');
 });
 

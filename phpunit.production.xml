@@ -16,6 +16,7 @@
         <env name="APP_ENV" value="production" force="true"/>
         <env name="APP_DEBUG" value="false" force="true"/>
         <env name="APP_KEY" value="base64:dGVzdGluZy1rZXktMzItYnl0ZXMtbG9uZy1hYmNkZWY="/>
+        <env name="BROADCAST_CONNECTION" value="null" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="LOG_AI_REVIEW_LEVEL" value="emergency"/>
         <env name="DB_CONNECTION" value="sqlite" force="true"/>

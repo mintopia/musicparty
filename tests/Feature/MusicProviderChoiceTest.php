@@ -112,7 +112,7 @@ it('lets admins toggle providers on the settings page', function () {
     $this->actingAs($admin)->get(route('admin.settings.index'))
         ->assertOk()->assertSee('provider-spotify-enabled', false);
 
-    $this->actingAs($admin)->put(route('admin.settings.update'), ['name' => 'Music Party'])
+    $this->actingAs($admin)->put(route('admin.settings.update'), adminSettingsPayload())
         ->assertRedirect();
     Setting::query()->get()->each->clearCache();
 
@@ -126,7 +126,7 @@ it('round-trips a provider toggle through the settings page and the party form',
     LinkedAccount::factory()->create(['user_id' => $admin->id, 'social_provider_id' => $search->id]);
     $factory = app(MusicProviderFactory::class);
 
-    $this->actingAs($admin)->put(route('admin.settings.update'), ['name' => 'Music Party'])->assertRedirect();
+    $this->actingAs($admin)->put(route('admin.settings.update'), adminSettingsPayload())->assertRedirect();
     Setting::query()->get()->each->clearCache();
 
     expect($factory->isEnabled('spotify'))->toBeFalse();
@@ -135,7 +135,7 @@ it('round-trips a provider toggle through the settings page and the party form',
     $this->actingAs($admin)->post(route('parties.store'), partyPayload(['provider_id' => 'spotify']))
         ->assertSessionHasErrors('provider_id');
 
-    $this->actingAs($admin)->put(route('admin.settings.update'), ['name' => 'Music Party', 'provider-spotify-enabled' => '1'])->assertRedirect();
+    $this->actingAs($admin)->put(route('admin.settings.update'), adminSettingsPayload(['provider-spotify-enabled' => '1']))->assertRedirect();
     Setting::query()->get()->each->clearCache();
 
     expect($factory->isEnabled('spotify'))->toBeTrue();
@@ -193,7 +193,7 @@ it('hides the Fake provider setting from the admin UI and ignores it in producti
 
     $this->withoutMiddleware(VerifyCsrfToken::class);
     $before = Setting::query()->where('code', 'provider-fake-enabled')->first()->getRawOriginal('value');
-    $this->actingAs($admin)->put(route('admin.settings.update'), ['name' => 'Music Party'])->assertRedirect();
+    $this->actingAs($admin)->put(route('admin.settings.update'), adminSettingsPayload())->assertRedirect();
     Setting::query()->get()->each->clearCache();
 
     expect(Setting::query()->where('code', 'provider-fake-enabled')->first()->getRawOriginal('value'))->toBe($before);

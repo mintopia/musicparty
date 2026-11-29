@@ -21,3 +21,18 @@ function tuning(array $values): void
         $setting->save();
     }
 }
+
+/**
+ * A full admin settings payload as the settings form submits it, with overrides applied.
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function adminSettingsPayload(array $overrides = []): array
+{
+    $payload = Setting::query()->where('type', '!=', SettingType::stBoolean)->get()
+        ->mapWithKeys(fn (Setting $setting): array => [$setting->code => $setting->value])
+        ->all();
+
+    return array_merge($payload, $overrides);
+}
