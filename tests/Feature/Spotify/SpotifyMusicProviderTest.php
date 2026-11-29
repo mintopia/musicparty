@@ -42,7 +42,7 @@ it('sends tracks to the player by id and plays with a track uri', function () {
     $provider->play();
 
     expect($api->callsTo('queue'))->toBe([['abc']])
-        ->and($api->callsTo('play'))->toBe([['dev1', ['uris' => ['spotify:track:abc']]], ['', []]]);
+        ->and($api->callsTo('play'))->toBe([['dev1', ['uris' => ['spotify:track:abc'], 'position_ms' => 0]], ['', []]]);
 });
 
 it('transfers playback with changeMyDevice and maps a player 404 to NoActiveDeviceException', function () {
