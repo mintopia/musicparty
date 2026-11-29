@@ -1,7 +1,16 @@
-export interface AuthUser {
+export interface UserRef {
     id: number;
     nickname: string;
     avatar: string;
+}
+
+export interface MemberRef extends UserRef {
+    role: string;
+    roleCode: string;
+    createdAt: When | null;
+}
+
+export interface AuthUser extends UserRef {
     roles: string[];
     impersonating: boolean;
 }

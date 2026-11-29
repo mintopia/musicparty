@@ -158,6 +158,14 @@ class User extends Authenticatable
         return $this->belongsToMany(Role::class);
     }
 
+    /**
+     * @return array{id: int, nickname: string, avatar: string}
+     */
+    public function toRef(): array
+    {
+        return ['id' => $this->id, 'nickname' => $this->nickname, 'avatar' => $this->avatarUrl()];
+    }
+
     public function avatarUrl(): string
     {
         foreach ($this->accounts as $acc) {

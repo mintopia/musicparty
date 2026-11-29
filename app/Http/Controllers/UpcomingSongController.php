@@ -109,8 +109,7 @@ class UpcomingSongController extends Controller
             'scheduledLabel' => $song->scheduled_for?->copy()->setTimezone($zone)->format('H:i'),
             'flagged' => $song->flagged_at !== null,
             'requestedBy' => $song->user ? [
-                'nickname' => $song->user->nickname,
-                'avatar' => $song->user->avatarUrl(),
+                ...$song->user->toRef(),
                 'isYou' => $song->user_id === $viewer?->id,
             ] : null,
             'url' => route('parties.songs.show', [$party->code, $song->id]),
@@ -180,8 +179,7 @@ class UpcomingSongController extends Controller
         $played = $song->played;
 
         $voteRows = fn ($row): array => [
-            'nickname' => $row->user->nickname,
-            'avatar' => $row->user->avatarUrl(),
+            ...$row->user->toRef(),
             'userUrl' => $this->memberUrl($party, $row->user),
             'value' => (int) $row->value,
             'createdAt' => format_moment($row->created_at),
@@ -212,8 +210,7 @@ class UpcomingSongController extends Controller
                     ? $song->scheduled_for->copy()->setTimezone(app(PartyTimezone::class)->dateTimeZone($party))->format('Y-m-d\TH:i')
                     : '',
                 'requestedBy' => $requester ? [
-                    'nickname' => $requester->nickname,
-                    'avatar' => $requester->avatarUrl(),
+                    ...$requester->toRef(),
                     'url' => $this->memberUrl($party, $requester),
                 ] : null,
                 'moderateUrl' => route('parties.moderation.create', ['party' => $party->code, 'track' => $song->song->provider_track_id]),

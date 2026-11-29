@@ -6,19 +6,17 @@ import StatePill from '@/components/StatePill.vue';
 import PageHead from '@/components/PageHead.vue';
 import {show as showParty} from '@/routes/parties';
 import AppLayout from '@/layouts/AppLayout.vue';
+import type {UserRef} from '@/types';
 
 function roleBadgeClass(role: string): string {
     return role === 'Owner' ? 'badge bg-blue-lt' : 'badge bg-secondary-lt';
 }
 
-interface ShowUser {
-    id: number;
-    nickname: string;
+interface ShowUser extends UserRef {
     email: string | null;
     suspended: boolean;
     first_login: boolean;
     terms_agreed: boolean;
-    avatar_url: string;
     roles: {name: string}[];
     last_login: string | null;
     last_login_human: string | null;
@@ -67,7 +65,7 @@ const summary = [
                 <template #lead>
                     <span
                         class="avatar avatar-lg"
-                        :style="{backgroundImage: `url('${user.avatar_url}')`}"
+                        :style="{backgroundImage: `url('${user.avatar}')`}"
                         data-test="user-avatar"
                     ></span>
                 </template>

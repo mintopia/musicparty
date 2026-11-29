@@ -46,7 +46,7 @@ it('lists, filters and sorts users', function () {
             ->has('users.data', 1)
             ->where('users.data.0.nickname', 'Target')
             ->where('users.data.0.last_login', null)
-            ->has('users.data.0.avatar_url')
+            ->has('users.data.0.avatar')
             ->has('users.data.0.accounts')
             ->where('users.data.0.parties_count', 0));
 });
@@ -115,7 +115,7 @@ it('shows a user with linked accounts', function () {
             ->missing('accounts.0.token_expires_human')
             ->missing('accounts.0.token_expired')
             ->has('accounts.0.linked_human')
-            ->has('user.avatar_url')
+            ->has('user.avatar')
             ->where('parties', []));
 });
 

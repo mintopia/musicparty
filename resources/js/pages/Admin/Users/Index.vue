@@ -13,14 +13,11 @@ import type {SearchChip} from '@/components/SearchBar.vue';
 import SortHeader from '@/components/SortHeader.vue';
 import PageHead from '@/components/PageHead.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type {Paginator} from '@/types';
+import type {Paginator, UserRef} from '@/types';
 
-interface AdminUserRow {
-    id: number;
-    nickname: string;
+interface AdminUserRow extends UserRef {
     is_admin?: boolean;
     suspended?: boolean;
-    avatar_url?: string;
     accounts?: {provider: string | null; name: string | null; needs_relink: boolean}[];
     parties_count?: number;
     last_login: string | null;
@@ -182,7 +179,7 @@ function toggleChip(key: string): void {
                             <div class="d-flex gap-3 align-items-start">
                                 <span
                                     class="avatar avatar-sm"
-                                    :style="{backgroundImage: `url(${user.avatar_url})`}"
+                                    :style="{backgroundImage: `url(${user.avatar})`}"
                                     data-test="user-avatar"
                                 ></span>
                                 <div class="flex-fill min-w-0">
@@ -295,9 +292,7 @@ function toggleChip(key: string): void {
                                             <span
                                                 class="avatar avatar-sm"
                                                 :style="
-                                                    user.avatar_url
-                                                        ? {backgroundImage: `url(${user.avatar_url})`}
-                                                        : undefined
+                                                    user.avatar ? {backgroundImage: `url(${user.avatar})`} : undefined
                                                 "
                                                 data-test="user-avatar"
                                             ></span>

@@ -3,12 +3,7 @@ import axios from 'axios';
 import {computed, nextTick, onBeforeUnmount, ref} from 'vue';
 
 import UserAvatar from '@/components/UserAvatar.vue';
-
-interface UserOption {
-    id: number;
-    nickname: string;
-    avatar?: string | null;
-}
+import type {UserRef} from '@/types';
 
 type Status = 'idle' | 'loading' | 'error';
 
@@ -28,7 +23,7 @@ const model = defineModel<number | null>({default: null});
 const selectedLabel = ref<string | null>(model.value !== null ? (props.initialLabel ?? `User #${model.value}`) : null);
 const selectedAvatar = ref<string | null>(props.initialAvatar ?? null);
 const term = ref('');
-const options = ref<UserOption[]>([]);
+const options = ref<UserRef[]>([]);
 const status = ref<Status>('idle');
 const open = ref(false);
 const activeIndex = ref(-1);
@@ -55,7 +50,7 @@ async function search(): Promise<void> {
     const seq = ++requestSeq;
     status.value = 'loading';
     try {
-        const response = await axios.get<{data: UserOption[]}>(props.searchUrl, {params: {q: term.value}});
+        const response = await axios.get<{data: UserRef[]}>(props.searchUrl, {params: {q: term.value}});
         if (seq !== requestSeq) {
             return;
         }
@@ -100,7 +95,7 @@ function onInput(event: Event): void {
     timer = setTimeout(() => void search(), SEARCH_DELAY_MS);
 }
 
-function choose(option: UserOption): void {
+function choose(option: UserRef): void {
     model.value = option.id;
     selectedLabel.value = option.nickname;
     selectedAvatar.value = option.avatar ?? null;

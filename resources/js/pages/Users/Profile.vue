@@ -9,10 +9,10 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import {create as linkAccount, deleteMethod as removeAccount} from '@/routes/linkedaccounts';
 import {edit as editProfile} from '@/routes/user/profile';
 import {spotify as spotifyLinks} from '@/routes/user';
-import type {SharedProps} from '@/types';
+import type {SharedProps, UserRef} from '@/types';
 
 defineProps<{
-    user: {nickname: string; email: string; avatar: string};
+    user: UserRef & {email: string};
     accounts: {
         id: number;
         providerCode: string;

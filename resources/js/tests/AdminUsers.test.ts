@@ -34,7 +34,7 @@ const user = {
     suspended: true,
     first_login: false,
     terms_agreed: true,
-    avatar_url: 'https://img.test/u.png',
+    avatar: 'https://img.test/u.png',
     roles: [],
     last_login: null,
     last_login_human: null,
@@ -55,7 +55,7 @@ describe('admin users', () => {
                         {
                             ...user,
                             is_admin: true,
-                            avatar_url: 'https://img.test/a.png',
+                            avatar: 'https://img.test/a.png',
                             accounts: [
                                 {provider: 'discord', name: 'Discord', needs_relink: false},
                                 {provider: 'spotify', name: 'Spotify', needs_relink: true},

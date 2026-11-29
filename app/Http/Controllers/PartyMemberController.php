@@ -84,12 +84,7 @@ class PartyMemberController extends Controller
         $members = $query->orderBy('party_members.id')->paginate($perPage)->appends($params);
 
         $members->through(fn (PartyMember $member): array => [
-            'id' => $member->id,
-            'nickname' => $member->user->nickname,
-            'avatar' => $member->user->avatarUrl(),
-            'role' => $member->role->name,
-            'roleCode' => $member->role->code,
-            'createdAt' => format_moment($member->created_at),
+            ...$this->memberProps($member),
             'requests' => (int) $member->getAttribute('requests_count'),
             'votes' => (int) $member->getAttribute('votes_count'),
             'flagged' => (int) $member->getAttribute('flagged_count'),

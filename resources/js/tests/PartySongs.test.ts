@@ -88,7 +88,7 @@ describe('Party songs index', () => {
                         ...row(1),
                         scheduledLabel: '22:30',
                         flagged: true,
-                        requestedBy: {nickname: 'Jess', avatar: 'https://img.test/j.png', isYou: true},
+                        requestedBy: {id: 1, nickname: 'Jess', avatar: 'https://img.test/j.png', isYou: true},
                         removeUrl: '/parties/ABCD/songs/1',
                     },
                 ]),
@@ -231,8 +231,25 @@ describe('Party songs show', () => {
             props: {
                 ...base,
                 trackUrl: 'https://open.spotify.com/track/t',
-                song: {...song, requestedBy: {nickname: 'Sam', url: '/parties/ABCD/users/1'}},
-                votes: paginator([{nickname: 'Kim', userUrl: '/u/2', value: 1, createdAt: when}]),
+                song: {
+                    ...song,
+                    requestedBy: {
+                        id: 1,
+                        nickname: 'Sam',
+                        avatar: 'https://img.test/s.png',
+                        url: '/parties/ABCD/users/1',
+                    },
+                },
+                votes: paginator([
+                    {
+                        id: 2,
+                        nickname: 'Kim',
+                        avatar: 'https://img.test/k.png',
+                        userUrl: '/u/2',
+                        value: 1,
+                        createdAt: when,
+                    },
+                ]),
                 aiReview: {
                     outcome: 'allow',
                     outcomeLabel: 'Allowed',

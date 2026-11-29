@@ -11,11 +11,9 @@ import Pagination from '@/components/Pagination.vue';
 import UserAvatar from '@/components/UserAvatar.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import {index, update} from '@/routes/parties/songs';
-import type {LegacyPartyState, Paginator, When} from '@/types';
+import type {LegacyPartyState, Paginator, UserRef, When} from '@/types';
 
-interface Reaction {
-    nickname: string;
-    avatar?: string | null;
+interface Reaction extends UserRef {
     userUrl: string | null;
     value: number;
     createdAt: When;
@@ -40,7 +38,7 @@ const props = defineProps<{
         queuedAt: When | null;
         scheduledFor: When | null;
         scheduledForInput: string;
-        requestedBy: {nickname: string; avatar?: string | null; url: string | null} | null;
+        requestedBy: (UserRef & {url: string | null}) | null;
         moderateUrl: string;
         removeUrl: string;
     };

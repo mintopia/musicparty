@@ -67,9 +67,7 @@ class HandleInertiaRequests extends Middleware
         }
 
         return [
-            'id' => $user->id,
-            'nickname' => $user->nickname,
-            'avatar' => $user->avatarUrl(),
+            ...$user->toRef(),
             'roles' => $user->roles->map(fn (Role $role): string => $role->code)->values()->all(),
             'impersonating' => (bool) request()->session()->get('impersonating', false),
         ];

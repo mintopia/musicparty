@@ -111,11 +111,9 @@ class UserController extends Controller
             ->paginate($params['perPage'])->appends($params);
 
         $users->through(fn (User $row): array => [
-            'id' => $row->id,
-            'nickname' => $row->nickname,
+            ...$row->toRef(),
             'is_admin' => (bool) $row->getAttribute('is_admin'),
             'suspended' => (bool) $row->suspended,
-            'avatar_url' => $row->avatarUrl(),
             'accounts' => $row->accounts->map(fn (LinkedAccount $account): array => [
                 'provider' => $account->provider?->code,
                 'name' => $account->provider?->name,
@@ -181,10 +179,8 @@ class UserController extends Controller
 
         return Inertia::render('Admin/Users/Show', [
             'user' => [
-                'id' => $user->id,
-                'nickname' => $user->nickname,
+                ...$user->toRef(),
                 'email' => $user->getEmail(),
-                'avatar_url' => $user->avatarUrl(),
                 'suspended' => (bool) $user->suspended,
                 'first_login' => (bool) $user->first_login,
                 'terms_agreed' => (bool) $user->terms_agreed_at,

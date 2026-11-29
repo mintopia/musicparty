@@ -12,16 +12,10 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import RowMenu from '@/components/RowMenu.vue';
 import UserAvatar from '@/components/UserAvatar.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type {LegacyPartyState, Paginator, When} from '@/types';
+import type {LegacyPartyState, MemberRef, Paginator} from '@/types';
 import {hasToken, parseSearch, serializeSearch, toggleToken} from '@/utils/searchTokens';
 
-interface MemberRow {
-    id: number;
-    nickname: string;
-    avatar?: string | null;
-    role: string;
-    roleCode?: string;
-    createdAt: When | null;
+interface MemberRow extends MemberRef {
     requests?: number;
     votes?: number;
     flagged?: number;

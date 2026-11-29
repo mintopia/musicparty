@@ -59,7 +59,7 @@ vi.mock('@/routes/user/profile', () => ({
     update: () => ({url: '/profile'}),
 }));
 
-const user = {nickname: 'Ada', email: 'ada@example.test', avatar: 'https://img.test/a.png'};
+const user = {id: 1, nickname: 'Ada', email: 'ada@example.test', avatar: 'https://img.test/a.png'};
 
 describe('user pages', () => {
     it('renders the home party list with join and create', () => {

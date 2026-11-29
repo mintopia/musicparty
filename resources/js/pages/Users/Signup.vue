@@ -4,9 +4,10 @@ import type {PartyInvite} from '@/components/PartyInviteCard.vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
 import {logout} from '@/routes';
 import {signup} from '@/routes/login';
+import type {UserRef} from '@/types';
 
 const props = defineProps<{
-    user: {nickname: string; avatar: string};
+    user: UserRef;
     party?: PartyInvite | null;
     terms: string | null;
     privacy: string | null;

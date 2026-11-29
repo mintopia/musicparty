@@ -31,7 +31,14 @@ const roles = [
     {code: 'owner', name: 'Owner'},
     {code: 'banned', name: 'Banned'},
 ];
-const member = {id: 5, nickname: 'alice', role: 'User', roleCode: 'user', createdAt: when};
+const member = {
+    id: 5,
+    nickname: 'alice',
+    avatar: 'https://img.test/a.png',
+    role: 'User',
+    roleCode: 'user',
+    createdAt: when,
+};
 const paginator = <T>(data: T[]) => ({
     data,
     total: data.length,
@@ -59,7 +66,9 @@ describe('party members', () => {
                     {
                         id: 5,
                         nickname: 'alice',
+                        avatar: 'https://img.test/a.png',
                         role: 'User',
+                        roleCode: 'user',
                         createdAt: when,
                         requests: 4,
                         votes: 18,
@@ -127,7 +136,15 @@ describe('party members', () => {
 
     it('offers change role, view activity and ban in a row menu for the owner only', async () => {
         const members = paginator([
-            {id: 5, nickname: 'alice', role: 'User', createdAt: when, url: '/parties/ABCD/users/5'},
+            {
+                id: 5,
+                nickname: 'alice',
+                avatar: 'https://img.test/a.png',
+                role: 'User',
+                roleCode: 'user',
+                createdAt: when,
+                url: '/parties/ABCD/users/5',
+            },
         ]);
         const base = {playerState: idle, roles, filters: {order: 'id', order_direction: 'asc' as const}, members};
 
@@ -156,7 +173,15 @@ describe('party members', () => {
                 roles,
                 filters: {order: 'nickname', order_direction: 'asc'},
                 members: paginator([
-                    {id: 6, nickname: 'dev', role: 'Moderator', createdAt: when, url: '/parties/ABCD/users/6'},
+                    {
+                        id: 6,
+                        nickname: 'dev',
+                        avatar: 'https://img.test/d.png',
+                        role: 'Moderator',
+                        roleCode: 'moderator',
+                        createdAt: when,
+                        url: '/parties/ABCD/users/6',
+                    },
                 ]),
             },
         });

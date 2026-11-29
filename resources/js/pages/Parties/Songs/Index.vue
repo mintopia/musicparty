@@ -13,7 +13,7 @@ import SortHeader from '@/components/SortHeader.vue';
 import UserAvatar from '@/components/UserAvatar.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import {index} from '@/routes/parties/songs';
-import type {LegacyPartyState, Paginator, When} from '@/types';
+import type {LegacyPartyState, Paginator, UserRef, When} from '@/types';
 import {hasToken, parseSearch, serializeSearch, toggleToken} from '@/utils/searchTokens';
 
 const narrowQuery = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(max-width: 575px)') : null;
@@ -36,7 +36,7 @@ interface SongRow {
     queuedAt: When | null;
     scheduledLabel?: string | null;
     flagged?: boolean;
-    requestedBy?: {nickname: string; avatar?: string | null; isYou: boolean} | null;
+    requestedBy?: (UserRef & {isYou: boolean}) | null;
     url: string;
     removeUrl?: string;
 }

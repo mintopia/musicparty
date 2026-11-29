@@ -33,9 +33,8 @@ class UserController extends Controller
 
         return Inertia::render('Users/Profile', [
             'user' => [
-                'nickname' => $user->nickname,
+                ...$user->toRef(),
                 'email' => $user->getEmail(),
-                'avatar' => $user->avatarUrl(),
             ],
             'accounts' => $user->accounts->map(fn ($account) => [
                 'id' => $account->id,
@@ -123,8 +122,7 @@ class UserController extends Controller
         return Inertia::render('Users/Signup', [
             'party' => $invite->fromIntended($request),
             'user' => [
-                'nickname' => $user->nickname,
-                'avatar' => $user->avatarUrl(),
+                ...$user->toRef(),
             ],
             'terms' => Setting::fetch('terms'),
             'privacy' => Setting::fetch('privacypolicy'),
