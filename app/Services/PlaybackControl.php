@@ -54,11 +54,10 @@ class PlaybackControl
         }
 
         if ($action === 'play' && $party->hasFreshPushedPlayback()) {
-            // Encore and the Web Player are Connect devices, so the Web API can start them; the pushed command is the fallback.
             try {
                 $this->performViaProvider($party, $action, $deviceId, $positionMs);
             } catch (NoActiveDeviceException $exception) {
-                if (! $this->sendToCurrentPlayer($party, $action, $deviceId, $positionMs)) {
+                if (! $this->resumeOnPushedDevice($party, $action, $deviceId, $positionMs) && ! $this->sendToCurrentPlayer($party, $action, $deviceId, $positionMs)) {
                     throw $exception;
                 }
             }
@@ -71,6 +70,36 @@ class PlaybackControl
         }
 
         $this->performViaProvider($party, $action, $deviceId, $positionMs);
+    }
+
+    /**
+     * Encore and the Web Player are Connect devices. A bare pushed `play` can make Spotify re-read the emptied party context and skip the track, so the paused track is resumed by URI at its position on the Player's own device first.
+     */
+    protected function resumeOnPushedDevice(Party $party, string $action, ?string $deviceId, ?int $positionMs): bool
+    {
+        $pushedDeviceId = $this->pushedDeviceId($party);
+        if ($deviceId !== null || $pushedDeviceId === null) {
+            return false;
+        }
+
+        try {
+            $this->performViaProvider($party, $action, $pushedDeviceId, $positionMs);
+        } catch (NoActiveDeviceException|DeviceNotFoundException|DeviceRestrictedException $exception) {
+            Log::debug("{$party}: Could not resume on the pushed Player device: {$exception->getMessage()}");
+
+            return false;
+        }
+
+        return true;
+    }
+
+    protected function pushedDeviceId(Party $party): ?string
+    {
+        if ($party->playback_source === PlaybackSource::WebPlayer && $party->device_id !== null) {
+            return $party->device_id;
+        }
+
+        return $this->status->recall($party)->deviceId ?? $party->recent_device_id;
     }
 
     protected function performViaProvider(Party $party, string $action, ?string $deviceId, ?int $positionMs): void

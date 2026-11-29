@@ -81,10 +81,23 @@ it('does not queue again when an existing Request changes', function () {
     Queue::assertPushed(DeliverNotification::class, 1);
 });
 
-it('queues for a Request with no requester and posts it without a requester line', function () {
-    $request = UpcomingSong::factory()->create(['party_id' => $this->party->id, 'song_id' => requestedSong()->id, 'user_id' => null]);
+it('does not queue for a Request with no requester', function () {
+    UpcomingSong::factory()->create(['party_id' => $this->party->id, 'song_id' => requestedSong()->id, 'user_id' => null]);
 
-    Queue::assertPushed(DeliverNotification::class, fn (DeliverNotification $job) => $job->subjectId === $request->id);
+    Queue::assertNotPushed(DeliverNotification::class);
+});
+
+it('does not queue for a Flagged Request with no requester that is approved', function () {
+    $request = UpcomingSong::factory()->create(['party_id' => $this->party->id, 'song_id' => requestedSong()->id, 'user_id' => null, 'flagged_at' => now(), 'flag_reason' => 'Nope']);
+
+    $this->actingAs($this->party->user, 'sanctum')->post(route('parties.flagged.approve', [$this->party, $request]))->assertRedirect();
+
+    Queue::assertNotPushed(DeliverNotification::class);
+});
+
+it('posts without a requester line when the requester was deleted before delivery', function () {
+    $request = UpcomingSong::factory()->create(['party_id' => $this->party->id, 'song_id' => requestedSong()->id, 'user_id' => $this->requester->id]);
+    $request->forceFill(['user_id' => null])->save();
 
     notificationHttpFake();
     deliverRequestAdded($this->notification, $request->id);

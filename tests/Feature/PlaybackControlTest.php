@@ -1,6 +1,7 @@
 <?php
 
 use App\Events\Party\PlayerCommand;
+use App\Exceptions\DeviceNotFoundException;
 use App\Exceptions\ProviderPremiumRequiredException;
 use App\Jobs\PartyUpdate;
 use App\Models\Party;
@@ -239,6 +240,34 @@ it('falls back to the pushed play command when the Web API finds no active devic
 
     Event::assertDispatched(PlayerCommand::class, fn (PlayerCommand $e) => $e->player === $player && $e->command === ['type' => 'play']);
 })->with([PlaybackSource::Encore, PlaybackSource::WebPlayer]);
+
+it('resumes a paused pushed Player on its own Connect device at its position instead of a bare play', function (PlaybackSource $player) {
+    Event::fake([PlayerCommand::class]);
+    $fake = app(FakeMusicProvider::class)->withoutActiveDevice()->withTrack(FakeFallbackPlaylist::track('cur'));
+    $party = controlPartyWithSong('cur');
+    $party->forceFill(['playback_source' => $player, 'playback_received_at' => now(), 'device_id' => 'pushed-dev', 'recent_device_id' => 'pushed-dev'])->save();
+    app(PlaybackStatus::class)->remember($party, new PlaybackState(false, 'cur', null, 180000, 72000, CarbonImmutable::now(), false, 'off', 'pushed-dev', 'Pushed', $player));
+
+    $this->postJson(route('api.v1.parties.control', $party), ['action' => 'play'])->assertOk();
+
+    $resume = array_last($fake->callsTo('play'));
+    expect($fake->callsTo('transferPlayback'))->toBe([['pushed-dev']])
+        ->and($resume[0])->toBe('pushed-dev')
+        ->and($resume[1]->id)->toBe('cur')
+        ->and($resume[2])->toBe(72000);
+    Event::assertNotDispatched(PlayerCommand::class);
+})->with([PlaybackSource::Encore, PlaybackSource::WebPlayer]);
+
+it('sends the bare pushed play only when resuming on the pushed Player device fails', function () {
+    Event::fake([PlayerCommand::class]);
+    app(FakeMusicProvider::class)->withoutActiveDevice()->failingTransferWith(new DeviceNotFoundException);
+    $party = controlPartyWithSong('cur');
+    $party->forceFill(['playback_source' => PlaybackSource::Encore, 'playback_received_at' => now(), 'recent_device_id' => 'pushed-dev'])->save();
+
+    $this->postJson(route('api.v1.parties.control', $party), ['action' => 'play'])->assertOk();
+
+    Event::assertDispatched(PlayerCommand::class, fn (PlayerCommand $e) => $e->command === ['type' => 'play']);
+});
 
 it('falls back to the provider instead of erroring when the broadcaster cannot send a pushed command', function () {
     Event::listen(PlayerCommand::class, fn () => throw new BroadcastException('Pusher error: No matching application for ID [1]'));

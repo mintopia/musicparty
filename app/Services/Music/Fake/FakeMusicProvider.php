@@ -75,6 +75,8 @@ class FakeMusicProvider implements MusicProvider, ProviderPlayback
 
     protected ?Throwable $devicesFailure = null;
 
+    protected ?Throwable $transferFailure = null;
+
     public function __construct()
     {
         for ($i = 1; $i <= self::CATALOGUE_SIZE; $i++) {
@@ -222,6 +224,13 @@ class FakeMusicProvider implements MusicProvider, ProviderPlayback
     public function withPlaybackFailure(?Throwable $failure): self
     {
         $this->playbackFailure = $failure;
+
+        return $this;
+    }
+
+    public function failingTransferWith(?Throwable $failure): self
+    {
+        $this->transferFailure = $failure;
 
         return $this;
     }
@@ -518,6 +527,9 @@ class FakeMusicProvider implements MusicProvider, ProviderPlayback
     public function transferPlayback(string $deviceId): void
     {
         $this->record(__FUNCTION__, func_get_args());
+        if ($this->transferFailure !== null) {
+            throw $this->transferFailure;
+        }
         $this->failIfScheduled();
         $this->activeDeviceId = $deviceId;
     }
