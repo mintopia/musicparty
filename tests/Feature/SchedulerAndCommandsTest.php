@@ -144,7 +144,7 @@ it('party:force starts a forced party whose device is online and stamps last_upd
     expect($party->fresh()->last_updated_at->gt(now()->subMinute()))->toBeTrue();
 });
 
-it('party:force sends play to a fresh pushed Player through the transport seam', function () {
+it('party:force falls back to the transport play for a fresh Encore with no known Connect device', function () {
     Event::fake([PlayerCommand::class]);
     app(FakeMusicProvider::class)->withoutActiveDevice();
     $party = activeParty(['poll' => false, 'force' => true, 'device_id' => 'dev1', 'last_updated_at' => now()->subMinutes(20), 'playback_source' => PlaybackSource::Encore, 'playback_received_at' => now()]);
@@ -164,14 +164,28 @@ it('party:force leaves a pushed Player that already holds a paused track alone',
     Event::assertNotDispatched(PlayerCommand::class);
 });
 
-it('party:force sends play to a fresh Web Player through the transport seam', function () {
+it('party:force resumes a fresh Web Player on its own Connect device without a transport command', function () {
     Event::fake([PlayerCommand::class]);
-    app(FakeMusicProvider::class)->withoutActiveDevice();
+    $fake = app(FakeMusicProvider::class)->withoutActiveDevice();
     $party = activeParty(['poll' => false, 'force' => true, 'device_id' => 'dev1', 'last_updated_at' => now()->subMinutes(20), 'playback_source' => PlaybackSource::WebPlayer, 'playback_received_at' => now()]);
 
     $this->artisan('party:force', ['code' => $party->code])->assertSuccessful();
 
-    Event::assertDispatched(PlayerCommand::class, fn (PlayerCommand $e) => $e->player === PlaybackSource::WebPlayer && $e->command === ['type' => 'play']);
+    expect($fake->callsTo('transferPlayback'))->toBe([['dev1']])
+        ->and(array_last($fake->callsTo('play'))[0])->toBe('dev1');
+    Event::assertNotDispatched(PlayerCommand::class);
+});
+
+it('party:force resumes a fresh Encore on its known Connect device like the Web Player', function () {
+    Event::fake([PlayerCommand::class]);
+    $fake = app(FakeMusicProvider::class)->withoutActiveDevice();
+    $party = activeParty(['poll' => false, 'force' => true, 'device_id' => 'dev1', 'recent_device_id' => 'encore-dev', 'last_updated_at' => now()->subMinutes(20), 'playback_source' => PlaybackSource::Encore, 'playback_received_at' => now()]);
+
+    $this->artisan('party:force', ['code' => $party->code])->assertSuccessful();
+
+    expect($fake->callsTo('transferPlayback'))->toBe([['encore-dev']])
+        ->and(array_last($fake->callsTo('play'))[0])->toBe('encore-dev');
+    Event::assertNotDispatched(PlayerCommand::class);
 });
 
 it('party:force skips a party whose device is offline', function () {
