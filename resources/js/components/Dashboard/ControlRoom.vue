@@ -90,16 +90,20 @@ const wham = computed(() => isWhamageddon(props.state.now));
                             ><span v-if="checking" class="visually-hidden" data-test="status-checking"
                                 >Checking&hellip;</span
                             ><button
-                            v-if="canControl"
-                            type="button"
-                            class="mini-refresh"
-                            aria-label="Check Spotify now"
-                            title="Check Spotify now"
-                            :disabled="checking"
-                            data-test="status-refresh"
-                            @click="checkNow"
-                        >
-                            <i class="ti ti-refresh" :class="{'is-spinning': checking}" aria-hidden="true"></i></button
+                                v-if="canControl"
+                                type="button"
+                                class="mini-refresh"
+                                aria-label="Check Spotify now"
+                                title="Check Spotify now"
+                                :disabled="checking"
+                                data-test="status-refresh"
+                                @click="checkNow"
+                            >
+                                <i
+                                    class="ti ti-refresh"
+                                    :class="{'is-spinning': checking}"
+                                    aria-hidden="true"
+                                ></i></button
                         ></span>
                     </div>
                     <span class="code" data-test="band-code"

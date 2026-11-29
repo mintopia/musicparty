@@ -88,7 +88,7 @@ it('performs one forced sync, clears the dashboard cache and schedules no follow
     $this->fake->withPlayback(refreshState($this->trackA));
     Cache::put(PartyDashboardCache::playbackKey($this->party), 'stale', 60);
 
-    (new RefreshPartyPlayback($this->party->fresh()))->handle(app(PlaybackSync::class));
+    new RefreshPartyPlayback($this->party->fresh())->handle(app(PlaybackSync::class));
 
     expect($this->fake->callsTo('currentPlayback'))->toHaveCount(1)
         ->and(Cache::has(PartyDashboardCache::playbackKey($this->party)))->toBeFalse();
@@ -173,7 +173,7 @@ it('is unique per party for ten seconds', function () {
 
     expect($job)->toBeInstanceOf(ShouldBeUnique::class)
         ->and($job->uniqueId())->toBe((string) $this->party->id)
-        ->and((new RefreshPartyPlayback(Party::factory()->create()))->uniqueId())->not->toBe($job->uniqueId())
+        ->and(new RefreshPartyPlayback(Party::factory()->create())->uniqueId())->not->toBe($job->uniqueId())
         ->and($job->uniqueFor)->toBe(10);
 
     Queue::fake();
