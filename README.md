@@ -169,8 +169,9 @@ volume before upgrading an old deployment. Data lives in the `dbdata` and `redis
 
 ### Logs
 
-Logs go to stderr, so read them with `docker compose logs`. `./logs` holds only the file-based AI review log
-(`ai-review.log`). The entrypoint hands `./logs` to `PUID:PGID` on start.
+Logs go to stderr, so `docker compose logs` shows them, and to daily files in `./logs` (`laravel-YYYY-MM-DD.log`,
+kept for `LOG_DAILY_DAYS`, default 14), alongside the AI review log (`ai-review-*.log`). Set `LOG_STACK=stderr` to drop the files.
+The entrypoint hands `./logs` to `PUID:PGID` on start.
 
 ### Observability
 

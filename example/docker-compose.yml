@@ -22,7 +22,7 @@ x-app: &app
     REVERB_APP_KEY: "${REVERB_APP_KEY:?set REVERB_APP_KEY}"
     REVERB_APP_SECRET: "${REVERB_APP_SECRET:?set REVERB_APP_SECRET}"
   volumes:
-    # Only the file-based AI review log; everything else logs to stderr.
+    # Daily log files and the AI review log; logs also go to stderr.
     - ./logs:/app/storage/logs
   depends_on:
     database:
