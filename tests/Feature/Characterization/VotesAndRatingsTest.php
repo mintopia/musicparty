@@ -135,6 +135,16 @@ describe('votes', function () {
             ->and($song->fresh()->score)->toBe(-1);
     });
 
+    it('rejects votes on a request already sent to the player', function (int $value) {
+        $party = voteParty();
+        $song = UpcomingSong::factory()->for($party)->sentToPlayer()->create();
+        $user = voteMember($party);
+
+        castVote($party, $song, $user, $value)->assertStatus(400)->assertJsonPath('message', 'This request has been sent to the player and can no longer be voted on');
+        expect(Vote::count())->toBe(0)
+            ->and(fn () => $song->upvote($user))->toThrow(VoteException::class);
+    })->with([1, -1, 0]);
+
     it('ignores a downvote and returns null when the party disables downvotes', function () {
         $party = voteParty(['downvotes' => false]);
         $song = voteSong($party);

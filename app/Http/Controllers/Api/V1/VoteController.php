@@ -28,6 +28,7 @@ class VoteController extends Controller
             } elseif ($input > 0) {
                 $vote = $upcomingsong->upvote($user);
             } else {
+                $upcomingsong->assertNotSentToPlayer();
                 $vote = $user->votes()->whereUpcomingSongId($upcomingsong->id)->first();
                 if ($vote) {
                     $vote->delete();
