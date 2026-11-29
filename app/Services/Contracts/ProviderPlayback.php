@@ -19,7 +19,7 @@ interface ProviderPlayback
 
     public function transferPlayback(string $deviceId): void;
 
-    public function play(?string $deviceId = null, ?Track $track = null): void;
+    public function play(?string $deviceId = null, ?Track $track = null, int $positionMs = 0): void;
 
     /**
      * Starts $track from $positionMs on $deviceId (null = active device) with the given provider playlist as the playback context.

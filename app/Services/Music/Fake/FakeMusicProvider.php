@@ -522,7 +522,7 @@ class FakeMusicProvider implements MusicProvider, ProviderPlayback
         $this->activeDeviceId = $deviceId;
     }
 
-    public function play(?string $deviceId = null, ?Track $track = null): void
+    public function play(?string $deviceId = null, ?Track $track = null, int $positionMs = 0): void
     {
         $this->record(__FUNCTION__, func_get_args());
         $this->failIfScheduled();

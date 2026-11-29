@@ -97,7 +97,7 @@ it('records the attempt time when a provider call throws at any step', function 
             return [new Device('dev1', 'Dev', 'Speaker', true)];
         }
 
-        public function play(?string $deviceId = null, ?Track $track = null): void
+        public function play(?string $deviceId = null, ?Track $track = null, int $positionMs = 0): void
         {
             $this->failIf('play');
         }

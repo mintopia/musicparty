@@ -58,7 +58,7 @@ it('starts the current party song in the party context when Spotify has nothing 
         ->and($fake->callsTo('play'))->toBeEmpty();
 });
 
-it('resumes a paused track where it is instead of replaying it through the party context', function () {
+it('resumes a paused track at its position by playing it directly, not through the emptied party context', function () {
     $fake = app(FakeMusicProvider::class)
         ->withTrack(FakeFallbackPlaylist::track('cur'))
         ->withPlayback(new PlaybackState(false, 'cur', null, 180000, 72000, CarbonImmutable::now(), false, 'off', 'fake-device', 'Fake Speaker', PlaybackSource::Polling));
@@ -66,7 +66,10 @@ it('resumes a paused track where it is instead of replaying it through the party
 
     $this->postJson(route('api.v1.parties.control', $party), ['action' => 'play'])->assertOk();
 
-    expect($fake->callsTo('play'))->toBe([[null]])
+    $calls = $fake->callsTo('play');
+    expect($calls)->toHaveCount(1)
+        ->and($calls[0][1]->id)->toBe('cur')
+        ->and($calls[0][2])->toBe(72000)
         ->and($fake->callsTo('playInContext'))->toBeEmpty();
 });
 
