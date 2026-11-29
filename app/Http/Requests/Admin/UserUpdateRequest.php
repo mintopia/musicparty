@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Http\Requests\NicknameRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
@@ -25,13 +26,7 @@ class UserUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nickname' => [
-                'required',
-                'string',
-                'max:255',
-                'min:2',
-                Rule::unique('users', 'nickname')->ignore($this->user->id),
-            ],
+            'nickname' => NicknameRules::ignoring($this->user->id),
             'primary_email_id' => [
                 'sometimes',
                 'integer',

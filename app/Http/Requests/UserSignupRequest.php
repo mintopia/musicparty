@@ -6,7 +6,6 @@ use App\Http\Concerns\ResolvesAuthenticatedUser;
 use App\Models\Setting;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class UserSignupRequest extends FormRequest
 {
@@ -42,13 +41,7 @@ class UserSignupRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'nickname' => [
-                'required',
-                'string',
-                'max:255',
-                'min:2',
-                Rule::unique('users', 'nickname')->ignore($this->resolveAuthenticatedUser($this)->id),
-            ],
+            'nickname' => NicknameRules::ignoring($this->resolveAuthenticatedUser($this)->id),
         ];
 
         if (Setting::fetch('terms') || Setting::fetch('privacypolicy')) {
