@@ -35,13 +35,8 @@ class VoteController extends Controller
                 }
             }
             $upcomingsong->refresh();
-            $resource = new UpcomingSongResource($upcomingsong);
-            $resource->placement($queue->placement($party, $upcomingsong->id));
-            $resource->augment((object) [
-                'vote' => $vote,
-            ]);
 
-            return $resource;
+            return UpcomingSongResource::forQueue($upcomingsong, $queue->placement($party, $upcomingsong->id), (object) ['vote' => $vote]);
         } catch (LockTimeoutException) {
             abort(429, 'Too many votes at once. Try again in a moment');
         } catch (VoteException $ex) {

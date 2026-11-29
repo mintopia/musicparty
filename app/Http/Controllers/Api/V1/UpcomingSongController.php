@@ -51,21 +51,19 @@ class UpcomingSongController extends Controller
 
         $augmentedData = $augmentService->augmentCollection(collect($page->items()), $this->resolveAuthenticatedUser($request));
         $collection->augment($augmentedData->toArray());
-        $collection->queueStates($listing['states']);
+        $collection->placements($listing['placements']);
 
         return $collection;
     }
 
-    public function show(UpcomingSongAugmentService $augmentService, Request $request, Party $party, UpcomingSong $upcomingsong): UpcomingSongResource
+    public function show(UpcomingSongAugmentService $augmentService, QueueListing $queue, Request $request, Party $party, UpcomingSong $upcomingsong): UpcomingSongResource
     {
-        $resource = new UpcomingSongResource($upcomingsong);
         $data = $augmentService->augment($upcomingsong, $this->resolveAuthenticatedUser($request));
-        $resource->augment($data);
 
-        return $resource;
+        return UpcomingSongResource::forQueue($upcomingsong, $queue->placement($party, $upcomingsong->id), $data);
     }
 
-    public function store(UpcomingSongAugmentService $augmentService, UpcomingSongRequest $request, Party $party): JsonResponse|UpcomingSongResource
+    public function store(UpcomingSongAugmentService $augmentService, QueueListing $queue, UpcomingSongRequest $request, Party $party): JsonResponse|UpcomingSongResource
     {
         $member = $party->members()->whereUserId($this->resolveAuthenticatedUser($request)->id)->first();
         if (! $member instanceof PartyMember) {
@@ -94,11 +92,9 @@ class UpcomingSongController extends Controller
         }
         $upcoming = $outcome;
 
-        $resource = new UpcomingSongResource($upcoming);
         $data = $augmentService->augment($upcoming, $this->resolveAuthenticatedUser($request));
-        $resource->augment($data);
 
-        return $resource;
+        return UpcomingSongResource::forQueue($upcoming, $queue->placement($party, $upcoming->id), $data);
     }
 
     private function waitingRequest(Party $party, string $trackId): ?UpcomingSong

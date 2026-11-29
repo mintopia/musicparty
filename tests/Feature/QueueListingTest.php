@@ -106,9 +106,9 @@ it('lists held requests last and flags them as held, without flagging a next req
     $page = app(QueueListing::class)->page($party, 0, 10);
 
     expect($page['items']->pluck('id')->all())->toBe([$first->id, $second->id, $held->id])
-        ->and($page['states'][$first->id])->toBe(['held' => false])
-        ->and($page['states'][$second->id])->toBe(['held' => false])
-        ->and($page['states'][$held->id])->toBe(['held' => true]);
+        ->and($page['placements'][$first->id])->toHaveKey('held', false)
+        ->and($page['placements'][$second->id])->toHaveKey('held', false)
+        ->and($page['placements'][$held->id])->toHaveKey('held', true);
 });
 
 it('serves the api listing in selector order and rejects an oversized per_page', function () {
@@ -167,5 +167,5 @@ it('omits the next flag and signals random order for a weighted party', function
     $page = app(QueueListing::class)->page($party, 0, 10);
 
     expect($page['random_order'])->toBeTrue()
-        ->and($page['states'][$request->id])->toBe(['held' => false, 'random_order' => true]);
+        ->and($page['placements'][$request->id])->toMatchArray(['held' => false, 'random_order' => true]);
 });

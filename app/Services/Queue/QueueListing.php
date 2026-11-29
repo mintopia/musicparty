@@ -52,7 +52,7 @@ class QueueListing
     }
 
     /**
-     * @return array{items: Collection<int, UpcomingSong>, total: int, random_order: bool, states: array<int, array{held: bool, random_order?: bool}>}
+     * @return array{items: Collection<int, UpcomingSong>, total: int, random_order: bool, placements: array<int, array{position: int, held: bool, random_order?: bool}>}
      */
     public function page(Party $party, int $offset, int $limit): array
     {
@@ -72,13 +72,15 @@ class QueueListing
         $randomOrder = (bool) $party->weighted;
         $heldIds = array_flip($ranked['held']);
 
-        $states = [];
-        foreach ($items as $request) {
-            $states[$request->id] = ['held' => isset($heldIds[$request->id])]
-                + ($randomOrder ? ['random_order' => true] : []);
+        $placements = [];
+        foreach ($items as $index => $request) {
+            $placements[$request->id] = [
+                'position' => $offset + $index + 1,
+                'held' => isset($heldIds[$request->id]),
+            ] + ($randomOrder ? ['random_order' => true] : []);
         }
 
-        return ['items' => $items, 'total' => count($ordered), 'random_order' => $randomOrder, 'states' => $states];
+        return ['items' => $items, 'total' => count($ordered), 'random_order' => $randomOrder, 'placements' => $placements];
     }
 
     /**

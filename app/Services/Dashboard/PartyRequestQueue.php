@@ -29,7 +29,7 @@ class PartyRequestQueue
 
         return array_merge(
             $sent === null ? [] : $this->requests(new Collection([$sent]), $viewer, [], sent: true),
-            $this->requests($page['items'], $viewer, $page['states'], sent: false),
+            $this->requests($page['items'], $viewer, $page['placements'], sent: false),
         );
     }
 
@@ -44,7 +44,7 @@ class PartyRequestQueue
         return [
             'items' => array_merge(
                 $sent === null ? [] : $this->requests(new Collection([$sent]), $viewer, [], sent: true),
-                $this->requests($page['items'], $viewer, $page['states'], sent: false),
+                $this->requests($page['items'], $viewer, $page['placements'], sent: false),
             ),
             'total' => $page['total'] + ($sent === null ? 0 : 1),
         ];
@@ -64,19 +64,15 @@ class PartyRequestQueue
 
     /**
      * @param  Collection<int, UpcomingSong>|SupportCollection<int, UpcomingSong>  $requests
-     * @param  array<int, array{held: bool, random_order?: bool}>  $states
+     * @param  array<int, array{position: int, held: bool, random_order?: bool}>  $placements
      * @return list<array<string, mixed>>
      */
-    private function requests(Collection|SupportCollection $requests, User $viewer, array $states, bool $sent): array
+    private function requests(Collection|SupportCollection $requests, User $viewer, array $placements, bool $sent): array
     {
         $augmented = $this->augment->augmentCollection($requests, $viewer);
 
-        return array_values($requests->map(function (UpcomingSong $request) use ($augmented, $states, $sent): array {
-            $resource = new UpcomingSongResource($request);
-            $resource->augment($augmented[$request->id] ?? null);
-            $resource->queueState($states[$request->id] ?? null);
-
-            return $resource->toArray(request()) + ['sent' => $sent];
+        return array_values($requests->map(function (UpcomingSong $request) use ($augmented, $placements, $sent): array {
+            return UpcomingSongResource::forQueue($request, $placements[$request->id] ?? null, $augmented[$request->id] ?? null)->toArray(request()) + ['sent' => $sent];
         })->all());
     }
 }

@@ -16,8 +16,8 @@ class UpcomingSongResourceCollection extends ResourceCollection
     /** @var array<int, object> */
     protected array $augmentedData = [];
 
-    /** @var array<int, array{held: bool, next?: bool, random_order?: bool}> */
-    protected array $queueStates = [];
+    /** @var array<int, array{position: int, held: bool, random_order?: bool}> */
+    protected array $placements = [];
 
     /**
      * @return array<int|string, mixed>
@@ -26,21 +26,17 @@ class UpcomingSongResourceCollection extends ResourceCollection
     {
         return [
             'data' => $this->collection->map(function (UpcomingSong $item) {
-                $resource = new UpcomingSongResource($item);
-                $resource->augment($this->augmentedData[$item->id] ?? null);
-                $resource->queueState($this->queueStates[$item->id] ?? null);
-
-                return $resource;
+                return UpcomingSongResource::forQueue($item, $this->placements[$item->id] ?? null, $this->augmentedData[$item->id] ?? null);
             }),
         ];
     }
 
     /**
-     * @param  array<int, array{held: bool, next?: bool, random_order?: bool}>  $states
+     * @param  array<int, array{position: int, held: bool, random_order?: bool}>  $placements
      */
-    public function queueStates(array $states): void
+    public function placements(array $placements): void
     {
-        $this->queueStates = $states;
+        $this->placements = $placements;
     }
 
     /**
