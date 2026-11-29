@@ -136,6 +136,10 @@ class PartyController extends Controller
             'tab' => $this->settingsTab($request->query('tab')),
             'mods' => fn () => $mods->presentFor($party),
             'notifications' => fn () => app(NotificationPresenter::class)->for($party),
+            'notificationSecret' => fn () => [
+                'exists' => $party->notification_secret !== null,
+                'revealed' => $request->session()->get('notificationSecret'),
+            ],
             'encore' => [
                 'host' => $request->getHost(),
                 'key' => $reverbApp['key'] ?? null,

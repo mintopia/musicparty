@@ -19,4 +19,12 @@ final readonly class OutgoingNotification
         public array $body,
         public array $headers = [],
     ) {}
+
+    /**
+     * The exact bytes posted, so the signature and the request agree.
+     */
+    public function json(): string
+    {
+        return json_encode($this->body, JSON_THROW_ON_ERROR);
+    }
 }

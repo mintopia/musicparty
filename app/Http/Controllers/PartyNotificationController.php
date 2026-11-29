@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\NotificationEvent;
 use App\Models\Party;
 use App\Models\PartyNotification;
+use App\Services\Notifications\NotificationSigner;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -36,5 +37,14 @@ class PartyNotificationController extends Controller
         $notification->fill(['url' => $url, 'enabled' => $enabled])->save();
 
         return redirect()->to(url()->previous(route('parties.edit', ['party' => $party->code, 'tab' => 'integrations'])));
+    }
+
+    public function regenerateSecret(Request $request, Party $party, NotificationSigner $signer): RedirectResponse
+    {
+        $this->authorize('update', $party);
+
+        $request->session()->flash('notificationSecret', $signer->regenerate($party));
+
+        return redirect()->route('parties.edit', ['party' => $party->code, 'tab' => 'integrations']);
     }
 }
