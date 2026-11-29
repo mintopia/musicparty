@@ -109,6 +109,11 @@ class PlaybackSync
             if ($state === null) {
                 return;
             }
+            if ($state->source === PlaybackSource::Encore && ! $state->isActive() && ! $party->isEncoreActive()) {
+                Log::debug("{$party}: Dropping inactive Encore state, Encore is not the active player");
+
+                return;
+            }
             if ($this->isStaleOrdered($party, $state)) {
                 Log::debug("{$party}: Dropping stale-ordered playback state from {$state->source->value}");
 
@@ -305,7 +310,8 @@ class PlaybackSync
 
         PartyDashboardCache::forget($party);
         $party->playback_source = $state->source;
-        $party->playback_received_at = $state->connectionStatus === null || $state->connectionStatus === PlaybackConnectionStatus::Connected ? now() : null;
+        $party->playback_received_at = ($state->connectionStatus === null || $state->connectionStatus === PlaybackConnectionStatus::Connected)
+            && ($state->source !== PlaybackSource::Encore || $state->isActive()) ? now() : null;
         $party->playback_sampled_at = Carbon::instance($state->sampledAt);
 
         if (! $party->active) {

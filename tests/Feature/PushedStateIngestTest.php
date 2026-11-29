@@ -165,7 +165,7 @@ it('ignores pusher protocol events and unparseable frames', function () {
 
 it('routes a frame by channel to the Party and applies the mapped state', function () {
     $party = Party::factory()->create(['provider_id' => 'fake', 'active' => false]);
-    $state = new PlaybackState(false, null, null, null, 0, CarbonImmutable::now(), false, 'off', null, null, PlaybackSource::Encore);
+    $state = new PlaybackState(true, null, null, null, 0, CarbonImmutable::now(), false, 'off', null, null, PlaybackSource::Encore);
     $mapper = stateMapper($state);
 
     runIngest($mapper, "private-encore.{$party->code}", '{"item":{"uri":"u"}}');

@@ -3,7 +3,6 @@
 namespace App\Services\Dashboard;
 
 use App\Models\Party;
-use App\Services\Music\Data\PlaybackSource;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\Playback\EncoreConnection;
 use App\Services\Playback\StartPlayback;
@@ -48,7 +47,7 @@ class PartyAttention
         if (! $party->active) {
             $issues[] = ['code' => 'party_inactive', 'fact' => 'Party inactive', 'detail' => 'Nothing is sent to Spotify', 'action' => ['label' => 'Activate', 'kind' => 'activate']];
         }
-        $encoreConnected = $party->playback_source === PlaybackSource::Encore && $this->encore->isConnected($party) === true;
+        $encoreConnected = $party->isEncoreActive() && $this->encore->isConnected($party) === true;
         if ($party->playback_source?->isPushed() === true && ! $party->hasFreshPushedPlayback() && ! $encoreConnected) {
             $issues[] = ['code' => 'player_stale', 'fact' => 'Player not reporting', 'detail' => $party->poll ? 'Polling is checking Spotify' : 'Polling is off', 'action' => null];
         }

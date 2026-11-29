@@ -374,6 +374,14 @@ class Party extends Model
         return $member !== null && ! $member->isBanned();
     }
 
+    /**
+     * Encore is the current player only while its latest state was active; an idle or logged-out Encore clears the received-at, so socket presence alone never qualifies.
+     */
+    public function isEncoreActive(): bool
+    {
+        return $this->playback_source === PlaybackSource::Encore && $this->playback_received_at !== null;
+    }
+
     public function hasFreshPushedPlayback(): bool
     {
         return $this->playback_source?->isPushed() === true

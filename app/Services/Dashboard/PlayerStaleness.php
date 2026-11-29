@@ -3,7 +3,6 @@
 namespace App\Services\Dashboard;
 
 use App\Models\Party;
-use App\Services\Music\Data\PlaybackSource;
 use App\Services\Playback\EncoreConnection;
 use Carbon\CarbonInterface;
 
@@ -20,7 +19,7 @@ class PlayerStaleness
             return false;
         }
 
-        return $party->playback_source !== PlaybackSource::Encore || $this->encore->isConnected($party) !== true;
+        return ! $party->isEncoreActive() || $this->encore->isConnected($party) !== true;
     }
 
     public function words(?CarbonInterface $at): string

@@ -13,6 +13,7 @@ use App\Services\Playback\EncoreConnection;
 use App\Services\Playback\PartyDashboardCache;
 use App\Services\PlaybackStatus;
 use App\Services\PlaybackSync;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -261,7 +262,7 @@ it('warns again once the Encore activity signal expires', function () {
 it('reports a newer receivedAt after an unchanged Encore frame, which broadcasts nothing', function () {
     Event::fake([UpdatedEvent::class]);
     $this->party->forceFill(['playback_source' => PlaybackSource::Encore, 'playback_received_at' => null])->saveQuietly();
-    $state = PlaybackState::idle(PlaybackSource::Encore);
+    $state = new PlaybackState(true, null, null, null, 0, CarbonImmutable::now(), false, 'off', null, null, PlaybackSource::Encore);
     $sync = app(PlaybackSync::class);
 
     $sync->apply($this->party->fresh(), $state);

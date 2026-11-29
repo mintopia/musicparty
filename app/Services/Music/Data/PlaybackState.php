@@ -24,6 +24,14 @@ final readonly class PlaybackState
         public ?string $contextUri = null,
     ) {}
 
+    /**
+     * Whether the device is playing or still holds a track (paused-but-active); an idle device with nothing loaded is not the player.
+     */
+    public function isActive(): bool
+    {
+        return $this->isPlaying || $this->trackId !== null;
+    }
+
     public function withSource(PlaybackSource $source): self
     {
         return new self($this->isPlaying, $this->trackId, $this->linkedFromId, $this->durationMs, $this->progressMs, $this->sampledAt, $this->shuffle, $this->repeat, $this->deviceId, $this->deviceName, $source, $this->upcomingTrackIds, $this->connectionStatus, $this->contextUri);

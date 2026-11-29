@@ -126,6 +126,9 @@ class PartyPlayerControl
     private function health(Party $party, ?PlaybackState $state, bool $needsRelink): array
     {
         $source = $party->playback_source;
+        if ($source === PlaybackSource::Encore && ! $party->isEncoreActive()) {
+            $source = null;
+        }
         $connected = $source === PlaybackSource::Encore ? $this->encore->isConnected($party) : null;
         $fresh = $connected === true || ($source !== null && $party->playback_received_at !== null && $party->playback_received_at->greaterThan(
             now()->subSeconds($source->isPushed() ? Party::PUSHED_PLAYBACK_FRESH_SECONDS : self::POLLING_FRESH_SECONDS)
