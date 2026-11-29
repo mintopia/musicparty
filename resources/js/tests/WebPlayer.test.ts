@@ -590,16 +590,51 @@ describe('WebPlayer', () => {
             go.mockRestore();
         });
 
-        it('opens the same dialog from the Leave button and visits the dashboard on confirm', async () => {
-            const wrapper = await activePlayer();
+        describe('Leave button', () => {
+            const setHistoryLength = (length: number) =>
+                Object.defineProperty(window.history, 'length', {value: length, configurable: true});
 
-            await wrapper.get('[data-test="leave"]').trigger('click');
-            expect(wrapper.get('[role="dialog"]').text()).toContain('Leave the Web Player?');
-            expect(echo.visits).toEqual([]);
+            afterEach(() => delete (window.history as {length?: number}).length);
 
-            await wrapper.get('.modal-footer .btn-danger').trigger('click');
+            it('opens the same dialog and visits nothing until confirmed', async () => {
+                const wrapper = await activePlayer();
 
-            expect(echo.visits).toEqual([['/parties/ABC/dashboard', {replace: true}]]);
+                await wrapper.get('[data-test="leave"]').trigger('click');
+
+                expect(wrapper.get('[role="dialog"]').text()).toContain('Leave the Web Player?');
+                expect(echo.visits).toEqual([]);
+            });
+
+            it('steps back past the duplicate and the Web Player, then pushes the dashboard once history has settled', async () => {
+                setHistoryLength(5);
+                const wrapper = await activePlayer();
+                const go = vi.spyOn(window.history, 'go').mockImplementation(() => {});
+
+                await wrapper.get('[data-test="leave"]').trigger('click');
+                await wrapper.get('.modal-footer .btn-danger').trigger('click');
+
+                expect(go).toHaveBeenCalledWith(-2);
+                expect(echo.visits).toEqual([]);
+
+                expect(pop()).not.toHaveBeenCalled();
+                expect(echo.visits).toEqual([['/parties/ABC/dashboard', {replace: false}]]);
+                expect(pop()).toHaveBeenCalled();
+                go.mockRestore();
+            });
+
+            it('only drops the duplicate and replaces when the Web Player was the first entry', async () => {
+                setHistoryLength(2);
+                const wrapper = await activePlayer();
+                const go = vi.spyOn(window.history, 'go').mockImplementation(() => {});
+
+                await wrapper.get('[data-test="leave"]').trigger('click');
+                await wrapper.get('.modal-footer .btn-danger').trigger('click');
+                pop();
+
+                expect(go).toHaveBeenCalledWith(-1);
+                expect(echo.visits).toEqual([['/parties/ABC/dashboard', {replace: true}]]);
+                go.mockRestore();
+            });
         });
     });
 

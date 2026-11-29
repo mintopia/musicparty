@@ -359,6 +359,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
     let pendingLeave: (() => void) | null = null;
     let leaveConfirmed = false;
     let sentinels = 0;
+    let afterStepBack: (() => void) | null = null;
 
     function visitAfterConfirm(url: string | URL, options: Parameters<typeof router.visit>[1]): () => void {
         return () => {
@@ -373,7 +374,14 @@ export function useWebPlayer(props: WebPlayerOptions) {
     }
 
     function requestLeave(): void {
-        askToLeave(visitAfterConfirm(props.leaveUrl, {replace: true}));
+        askToLeave(() => {
+            const hasEntryBefore = window.history.length > sentinels + 1;
+            afterStepBack = () => {
+                leaveConfirmed = true;
+                router.visit(props.leaveUrl, {replace: !hasEntryBefore});
+            };
+            window.history.go(-(hasEntryBefore ? sentinels + 1 : sentinels));
+        });
     }
 
     function confirmLeave(): void {
@@ -388,6 +396,14 @@ export function useWebPlayer(props: WebPlayerOptions) {
 
     function onPopState(event: PopStateEvent): void {
         event.stopImmediatePropagation();
+        if (afterStepBack !== null) {
+            const next = afterStepBack;
+            afterStepBack = null;
+            window.removeEventListener('popstate', onPopState, true);
+            next();
+
+            return;
+        }
         if (!active.value) {
             window.removeEventListener('popstate', onPopState, true);
             history.go(-1);
