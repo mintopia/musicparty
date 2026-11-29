@@ -3,6 +3,7 @@ import {Head, router, useForm} from '@inertiajs/vue3';
 import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import SaveBar from '@/components/SaveBar.vue';
+import PartyIntegrationsTab from '@/components/PartyIntegrationsTab.vue';
 import PartyModsTab from '@/components/PartyModsTab.vue';
 import PartyPlayer from '@/components/PartyPlayer.vue';
 import PartySettingsFields from '@/components/PartySettingsFields.vue';
@@ -10,6 +11,8 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import {partyCrumbs} from '@/lib/breadcrumbs';
 import {buildSettings, cloneDraft, initialModDraft, isModDirty, partyModUrl, partyModUsersUrl} from '@/lib/mods';
 import type {ModDraft} from '@/lib/mods';
+import {initialNotificationDraft, isNotificationDirty, partyNotificationUrl} from '@/lib/notifications';
+import type {NotificationDraft, NotificationRow} from '@/lib/notifications';
 import {initialPartyForm} from '@/lib/partyForm';
 import type {NamedOption, PartyFormValues, PlaylistOption} from '@/lib/partyForm';
 import {update} from '@/routes/parties';
@@ -21,6 +24,7 @@ const TABS = [
     {id: 'playlists', label: 'Playlists'},
     {id: 'playback', label: 'Playback'},
     {id: 'mods', label: 'Mods'},
+    {id: 'integrations', label: 'Integrations'},
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -69,6 +73,7 @@ const props = defineProps<{
     contextPlaylistName?: string | null;
     encore: {host: string; key: string | null; channel: string; secret: string | null};
     mods?: PartyMod[];
+    notifications?: NotificationRow[];
     tab?: string;
 }>();
 
@@ -89,6 +94,15 @@ for (const mod of modList.value) {
     modBaselines[mod.code] = cloneDraft(drafts[mod.code]!);
 }
 const modErrors = reactive<Record<string, Record<string, string>>>({});
+
+const notificationList = computed(() => props.notifications ?? []);
+const notificationDrafts = reactive<Record<string, NotificationDraft>>({});
+const notificationBaselines = reactive<Record<string, NotificationDraft>>({});
+for (const row of notificationList.value) {
+    notificationDrafts[row.event] = initialNotificationDraft(row);
+    notificationBaselines[row.event] = {...notificationDrafts[row.event]!};
+}
+const notificationErrors = reactive<Record<string, string>>({});
 
 const activeTab = ref<TabId>(props.tab === 'screens' ? 'playback' : isTab(props.tab) ? props.tab : 'general');
 const saving = ref(false);
@@ -142,7 +156,14 @@ const changedFields = computed(() =>
 const changedMods = computed(() =>
     modList.value.filter((mod) => drafts[mod.code] && isModDirty(drafts[mod.code]!, modBaselines[mod.code]!)),
 );
-const changeCount = computed(() => changedFields.value.length + changedMods.value.length);
+const changedNotifications = computed(() =>
+    notificationList.value.filter((row) =>
+        isNotificationDirty(notificationDrafts[row.event]!, notificationBaselines[row.event]!),
+    ),
+);
+const changeCount = computed(
+    () => changedFields.value.length + changedMods.value.length + changedNotifications.value.length,
+);
 const dirty = computed(() => changeCount.value > 0);
 
 const changeSummary = computed(() => {
@@ -153,6 +174,9 @@ const changeSummary = computed(() => {
     }
     for (const mod of changedMods.value) {
         labels.add(mod.name);
+    }
+    if (changedNotifications.value.length > 0) {
+        labels.add('Integrations');
     }
     const count = `${changeCount.value} ${changeCount.value === 1 ? 'change' : 'changes'}`;
     return labels.size > 0 ? `${count}: ${[...labels].join(', ')}` : count;
@@ -166,6 +190,10 @@ function discard(): void {
     for (const mod of modList.value) {
         drafts[mod.code] = cloneDraft(modBaselines[mod.code]!);
         delete modErrors[mod.code];
+    }
+    for (const row of notificationList.value) {
+        notificationDrafts[row.event] = {...notificationBaselines[row.event]!};
+        delete notificationErrors[row.event];
     }
 }
 
@@ -217,6 +245,32 @@ function saveMod(mod: PartyMod): Promise<boolean> {
     });
 }
 
+function saveNotification(row: NotificationRow): Promise<boolean> {
+    const draft = notificationDrafts[row.event]!;
+    const url = draft.url.trim();
+    return new Promise((resolve) => {
+        router.put(
+            partyNotificationUrl(props.party.code, row.event),
+            {url, enabled: draft.enabled},
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ['notifications'],
+                onSuccess: () => {
+                    draft.url = url;
+                    notificationBaselines[row.event] = {...draft};
+                    delete notificationErrors[row.event];
+                    resolve(true);
+                },
+                onError: (errors: Record<string, string>) => {
+                    notificationErrors[row.event] = Object.values(errors)[0] ?? 'Could not save this Notification.';
+                    resolve(false);
+                },
+            },
+        );
+    });
+}
+
 async function save(): Promise<void> {
     if (saving.value || !dirty.value) {
         return;
@@ -233,6 +287,12 @@ async function save(): Promise<void> {
         }
         for (const mod of queue) {
             await saveMod(mod);
+        }
+        for (const row of [...changedNotifications.value]) {
+            await saveNotification(row);
+        }
+        if (Object.keys(notificationErrors).length > 0) {
+            selectTab('integrations');
         }
         const failed = Object.keys(modErrors).find((code) => modList.value.some((m) => m.code === code));
         if (failed) {
@@ -299,6 +359,12 @@ function holdFlagged(): void {
                         :user-search-url="partyModUsersUrl(party.code)"
                         :holds-flagged="form.flag_requests"
                         @hold-flagged="holdFlagged"
+                    />
+                    <PartyIntegrationsTab
+                        v-else-if="activeTab === 'integrations'"
+                        :notifications="notificationList"
+                        :drafts="notificationDrafts"
+                        :errors="notificationErrors"
                     />
                     <PartySettingsFields
                         v-else

@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Models\PartyNotification;
+use App\Services\Notifications\NotificationOutcomes;
+use App\Services\Notifications\NotificationRequestBuilder;
+use App\Services\Notifications\NotificationSender;
+use App\Support\Outbound\UnsafeEndpointException;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use RuntimeException;
+
+class DeliverNotification implements ShouldQueue
+{
+    use Dispatchable;
+    use InteractsWithQueue;
+    use Queueable;
+    use SerializesModels;
+
+    public bool $deleteWhenMissingModels = true;
+
+    public int $maxExceptions = 5;
+
+    /**
+     * @return list<int>
+     */
+    public function backoff(): array
+    {
+        return [10, 30, 60, 120, 300];
+    }
+
+    /**
+     * Bounded by time, not a try count, so rate-limit releases do not use up retries.
+     */
+    public function retryUntil(): \DateTimeInterface
+    {
+        return now()->addMinutes(15);
+    }
+
+    public function __construct(public PartyNotification $notification, public int $subjectId)
+    {
+        $this->onQueue('default');
+    }
+
+    public function handle(NotificationRequestBuilder $builder, NotificationSender $sender, NotificationOutcomes $outcomes): void
+    {
+        $notification = $this->notification->fresh(['party']);
+        if ($notification === null || ! $notification->isDeliverable()) {
+            return;
+        }
+
+        $message = $notification->event->message($notification->party, $this->subjectId);
+        if (! $message->isCurrent()) {
+            return;
+        }
+
+        try {
+            $response = $sender->send($builder->build($notification, $message));
+        } catch (UnsafeEndpointException $e) {
+            $outcomes->failed($notification, $e->getMessage());
+
+            return;
+        }
+
+        if ($response->successful()) {
+            $outcomes->sent($notification);
+
+            return;
+        }
+
+        $outcomes->failed($notification, $outcomes->describe($response), $response);
+        if ($response->status() === 429) {
+            $this->release($outcomes->retryAfter($response));
+
+            return;
+        }
+
+        throw new RuntimeException($outcomes->describe($response));
+    }
+}
