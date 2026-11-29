@@ -147,6 +147,7 @@ describe('admin users', () => {
         );
         expect(wrapper.findAll('[data-test="search-chip"]').map((chip) => chip.attributes('aria-pressed'))).toEqual([
             'false',
+            'false',
             'true',
             'true',
             'true',
