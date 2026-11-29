@@ -143,7 +143,7 @@ it('lets a Web Player frame take over from a lapsed Encore even when its clock i
     expect($party->fresh()->playback_source)->toBe(PlaybackSource::WebPlayer);
 });
 
-it('keeps ordering Web Player frames against a fresh Encore', function () {
+it('lets a playing Web Player frame take over from a fresh Encore even when its clock is behind', function () {
     [$party] = webPlayerParty();
     $party->forceFill([
         'playback_source' => PlaybackSource::Encore,
@@ -151,7 +151,21 @@ it('keeps ordering Web Player frames against a fresh Encore', function () {
         'playback_sampled_at' => now()->addMinute(),
     ])->save();
 
-    new ApplyPushedPlaybackState("private-webplayer.{$party->code}", 'client-state', json_encode(webPlayerFrame(['timestamp' => now()->getTimestampMs()])))
+    new ApplyPushedPlaybackState("private-webplayer.{$party->code}", 'client-state', json_encode(webPlayerFrame(['timestamp' => now()->subSeconds(5)->getTimestampMs()])))
+        ->handle(app(PushedStateRouter::class), app(PlaybackSync::class));
+
+    expect($party->fresh()->playback_source)->toBe(PlaybackSource::WebPlayer);
+});
+
+it('ignores a paused Web Player frame while Encore is fresh', function () {
+    [$party] = webPlayerParty();
+    $party->forceFill([
+        'playback_source' => PlaybackSource::Encore,
+        'playback_received_at' => now(),
+        'playback_sampled_at' => now()->subMinute(),
+    ])->save();
+
+    new ApplyPushedPlaybackState("private-webplayer.{$party->code}", 'client-state', json_encode(webPlayerFrame(['paused' => true, 'timestamp' => now()->getTimestampMs()])))
         ->handle(app(PushedStateRouter::class), app(PlaybackSync::class));
 
     expect($party->fresh()->playback_source)->toBe(PlaybackSource::Encore);

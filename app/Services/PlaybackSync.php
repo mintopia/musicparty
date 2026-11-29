@@ -169,14 +169,19 @@ class PlaybackSync
     }
 
     /**
-     * A different source's stamp only orders a frame while that source is still fresh, since the two clocks are unrelated.
+     * While another pushed source is live, only a playing frame may take over. It takes over a source that is not playing outright, and is ordered by clock against one that is, since only one device should be playing.
      */
     protected function isStaleOrdered(Party $party, PlaybackState $state): bool
     {
-        if ($state->source === PlaybackSource::Encore) {
-            return false;
-        }
-        if ($party->playback_source !== $state->source && ! $party->hasFreshPushedPlayback()) {
+        $current = $party->playback_source;
+        if ($current !== null && $current !== $state->source && $party->hasFreshPushedPlayback()) {
+            if (! $state->isPlaying) {
+                return true;
+            }
+            if ($state->source === PlaybackSource::Encore || $this->status->recall($party)?->isPlaying !== true) {
+                return false;
+            }
+        } elseif ($state->source === PlaybackSource::Encore || $current !== $state->source) {
             return false;
         }
 
