@@ -17,7 +17,7 @@ class PlayerCommand implements ShouldBroadcastNow
     use SerializesModels;
 
     /**
-     * @param  array{type: string, position_ms?: int}  $command
+     * @param  array{type: string, position_ms?: int, uri?: string}  $command
      */
     public function __construct(
         public Party $party,

@@ -60,7 +60,7 @@ class StartPlayback
             $state = $this->status->recall($party) ?? $state;
         }
 
-        if ($state !== null && $state->trackId !== null && ! $state->isPlaying && $state->progressMs > 0
+        if ($state !== null && $state->trackId !== null && ! $state->isPlaying
             && $party->song !== null && $state->trackId === $party->song->provider_track_id) {
             $track = $this->sync->trackFor($party, $provider, $state->trackId);
             if ($track !== null) {
@@ -142,8 +142,7 @@ class StartPlayback
         $target = new StartTarget($target->kind, $target->track, $target->positionMs, $target->request, $target->alreadySent, $device);
 
         if ($target->alreadySent) {
-            $provider->playInContext($playlistId, $target->track, $device);
-            $provider->next();
+            $provider->play($device, $target->track);
         } else {
             $provider->playInContext($playlistId, $target->track, $device, $target->positionMs);
             if ($target->kind === StartTargetKind::Select && $target->request !== null) {

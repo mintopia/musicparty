@@ -17,8 +17,6 @@ class ContextPlaylist
 
     private const int VERIFIED_SECONDS = 600;
 
-    private const int RESUMED_SECONDS = 21600;
-
     public function __construct(protected MusicProviderFactory $providers) {}
 
     public function ensure(Party $party, MusicProvider $provider): string
@@ -73,32 +71,9 @@ class ContextPlaylist
             && $contextUri === $provider->playlistContextUri($party->context_playlist_id);
     }
 
-    /**
-     * A resume started by track URI carries no context, so until Spotify reports one again the Party's own playback has to be recognised by this marker.
-     */
-    public function markResumedWithoutContext(Party $party): void
-    {
-        Cache::put($this->resumedKey($party), true, self::RESUMED_SECONDS);
-    }
-
-    public function isResumedWithoutContext(Party $party): bool
-    {
-        return Cache::get($this->resumedKey($party)) === true;
-    }
-
-    public function forgetResumedWithoutContext(Party $party): void
-    {
-        Cache::forget($this->resumedKey($party));
-    }
-
     public function forgetVerified(Party $party): void
     {
         Cache::forget($this->verifiedKey($party));
-    }
-
-    protected function resumedKey(Party $party): string
-    {
-        return "party.{$party->id}.context-resumed";
     }
 
     protected function verifiedKey(Party $party): string

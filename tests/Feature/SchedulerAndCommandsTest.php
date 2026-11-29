@@ -11,8 +11,11 @@ use App\Models\User;
 use App\Mods\ModScheduler;
 use App\Services\Music\Data\Device;
 use App\Services\Music\Data\PlaybackSource;
+use App\Services\Music\Data\PlaybackState;
 use App\Services\Music\Fake\FakeMusicProvider;
+use App\Services\PlaybackStatus;
 use App\Services\Spotify\SpotifyGateway;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
@@ -149,6 +152,16 @@ it('party:force sends play to a fresh pushed Player through the transport seam',
     $this->artisan('party:force', ['code' => $party->code])->assertSuccessful();
 
     Event::assertDispatched(PlayerCommand::class, fn (PlayerCommand $e) => $e->player === PlaybackSource::Encore && $e->command === ['type' => 'play']);
+});
+
+it('party:force leaves a pushed Player that already holds a paused track alone', function () {
+    Event::fake([PlayerCommand::class]);
+    $party = activeParty(['poll' => false, 'force' => true, 'device_id' => 'dev1', 'last_updated_at' => now()->subMinutes(20), 'playback_source' => PlaybackSource::WebPlayer, 'playback_received_at' => now()]);
+    app(PlaybackStatus::class)->remember($party, new PlaybackState(false, 'A', null, 200000, 5000, CarbonImmutable::now(), false, 'off', 'dev1', 'Web', PlaybackSource::WebPlayer));
+
+    $this->artisan('party:force', ['code' => $party->code])->assertSuccessful();
+
+    Event::assertNotDispatched(PlayerCommand::class);
 });
 
 it('party:force sends play to a fresh Web Player through the transport seam', function () {

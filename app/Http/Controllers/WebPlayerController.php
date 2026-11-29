@@ -25,6 +25,7 @@ class WebPlayerController extends Controller
             'party' => ['code' => $party->code, 'name' => $party->name],
             'tokenUrl' => route('parties.player.token', $party),
             'activateUrl' => route('parties.player.activate', $party),
+            'previousUrl' => route('parties.player.previous', $party),
             'deviceName' => "Music Party {$party->code}",
             'leaveUrl' => route('parties.dashboard', $party),
         ]);
@@ -52,6 +53,19 @@ class WebPlayerController extends Controller
         $remembered = $this->status->recall($party);
         if ($remembered !== null && $remembered->source !== PlaybackSource::WebPlayer) {
             $this->status->remember($party, $remembered->withSource(PlaybackSource::WebPlayer));
+        }
+
+        return response()->json(['status' => 'ok'])->header('Cache-Control', 'no-store, private');
+    }
+
+    public function previous(Party $party): JsonResponse
+    {
+        try {
+            $this->playback->perform($party, 'previous');
+        } catch (SpotifyRelinkRequiredException) {
+            return response()->json(['message' => 'Spotify needs re-linking.'], 409);
+        } catch (Throwable $e) {
+            return $this->spotifyUnavailable($party, $e);
         }
 
         return response()->json(['status' => 'ok'])->header('Cache-Control', 'no-store, private');

@@ -88,6 +88,7 @@ it('renders the web player for an owner-role member without the token in the HTM
         ->where('party.code', $party->code)
         ->where('tokenUrl', route('parties.player.token', $party))
         ->where('activateUrl', route('parties.player.activate', $party))
+        ->where('previousUrl', route('parties.player.previous', $party))
         ->missing('accessToken'));
     expect($response->getContent())->not->toContain('secret-token');
     expect(webPlayerChannelAllows($member, $party))->toBeTrue();

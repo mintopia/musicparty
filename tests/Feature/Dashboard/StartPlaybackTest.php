@@ -126,14 +126,24 @@ it('resumes a paused track from its position', function () {
     expect($play[1]->id)->toBe('cur')->and($play[3])->toBe(72000);
 });
 
-it('plays in context then skips when the target was already sent to Spotify', function () {
+it('starts a target already sent to Spotify directly by URI without skipping', function () {
     $this->request->forceFill(['queued_at' => now()])->save();
 
     startPlayback($this)->assertOk()->assertJsonPath('target.kind', 'next');
 
-    $methods = array_column($this->fake->calls(), 'method');
-    expect(array_search('playInContext', $methods, true))->toBeLessThan(array_search('next', $methods, true))
-        ->and($this->fake->callsTo('playInContext')[0][1]->id)->toBe($this->request->song->provider_track_id);
+    $play = $this->fake->callsTo('play');
+    expect($play)->toHaveCount(1)
+        ->and($play[0][1]->id)->toBe($this->request->song->provider_track_id)
+        ->and($this->fake->callsTo('next'))->toBeEmpty()
+        ->and($this->fake->callsTo('playInContext'))->toBeEmpty();
+});
+
+it('offers to resume a track paused at 0:00', function () {
+    $current = Song::factory()->create(['provider_id' => 'spotify', 'provider_track_id' => 'cur']);
+    $this->party->song()->associate($current)->saveQuietly();
+    $this->fake->withTrack(dashboardTrack('cur'))->withPlayback(dashboardPlaying('cur', playing: false, progressMs: 0));
+
+    startPlayback($this)->assertOk()->assertJsonPath('target.kind', 'resume')->assertJsonPath('target.positionMs', 0);
 });
 
 it('stamps a selected request as sent and appends it to the history playlist', function () {

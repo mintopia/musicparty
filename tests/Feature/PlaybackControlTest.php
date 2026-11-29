@@ -4,6 +4,7 @@ use App\Events\Party\PlayerCommand;
 use App\Exceptions\ProviderPremiumRequiredException;
 use App\Jobs\PartyUpdate;
 use App\Models\Party;
+use App\Models\PlayedSong;
 use App\Models\Role;
 use App\Models\Song;
 use App\Models\User;
@@ -11,6 +12,8 @@ use App\Services\Music\Data\Device;
 use App\Services\Music\Data\PlaybackSource;
 use App\Services\Music\Data\PlaybackState;
 use App\Services\Music\Fake\FakeMusicProvider;
+use App\Services\PlaybackControl;
+use App\Services\PlaybackStatus;
 use App\Services\PlaybackSync;
 use App\Services\Spotify\SpotifyBackoffException;
 use Carbon\CarbonImmutable;
@@ -125,7 +128,6 @@ it('routes pause, next and previous to the provider', function (string $action, 
 })->with([
     'pause' => ['pause', 'pause', []],
     'next' => ['next', 'next', []],
-    'previous' => ['previous', 'seek', [0]],
 ]);
 
 it('rejects an unsupported control action without calling the provider', function () {
@@ -214,7 +216,6 @@ it('sends commands to Encore as Soloist commands when Encore is the Player', fun
 })->with([
     ['pause', ['type' => 'pause']],
     ['next', ['type' => 'next']],
-    ['previous', ['type' => 'skip_prev']],
     ['seek', ['type' => 'seek', 'position_ms' => 4200]],
 ]);
 
@@ -310,4 +311,73 @@ it('answers 409 busy when the sync lock is held while playing', function () {
     $this->postJson(route('api.v1.parties.control', $party), ['action' => 'play'])->assertStatus(409)->assertJsonPath('code', 'busy');
 
     $lock->release();
+});
+
+function partyWithHistory(array $attributes = []): Party
+{
+    $party = controlParty($attributes);
+    $earlier = Song::fromTrack(FakeFallbackPlaylist::track('earlier'));
+    $current = Song::fromTrack(FakeFallbackPlaylist::track('cur'));
+    PlayedSong::factory()->create(['party_id' => $party->id, 'song_id' => $earlier->id, 'played_at' => now()->subMinutes(5)]);
+    PlayedSong::factory()->create(['party_id' => $party->id, 'song_id' => $current->id, 'played_at' => now()->subSeconds(30)]);
+    $party->song()->associate($current)->save();
+
+    return $party;
+}
+
+function playingAt(string $trackId, int $progressMs, PlaybackSource $source = PlaybackSource::Polling): PlaybackState
+{
+    return new PlaybackState(true, $trackId, null, 180000, $progressMs, CarbonImmutable::now(), false, 'off', 'fake-device', 'Fake Speaker', $source);
+}
+
+it('restarts the current track on previous once it is past the first seconds', function () {
+    $fake = app(FakeMusicProvider::class)->withPlayback(playingAt('cur', PlaybackControl::PREVIOUS_RESTART_THRESHOLD_MS + 2000));
+    $party = partyWithHistory();
+
+    $this->postJson(route('api.v1.parties.control', $party), ['action' => 'previous'])->assertOk();
+
+    expect($fake->callsTo('seek'))->toBe([[0]])->and($fake->callsTo('play'))->toBeEmpty();
+});
+
+it('plays the previous played track by URI on previous within the first seconds', function () {
+    $fake = app(FakeMusicProvider::class)->withTrack(FakeFallbackPlaylist::track('earlier'))->withPlayback(playingAt('cur', 1000));
+    $party = partyWithHistory();
+
+    $this->postJson(route('api.v1.parties.control', $party), ['action' => 'previous'])->assertOk();
+
+    $play = $fake->callsTo('play');
+    expect($play)->toHaveCount(1)
+        ->and($play[0][1]->id)->toBe('earlier')
+        ->and($play[0][2])->toBe(0)
+        ->and($fake->callsTo('seek'))->toBeEmpty();
+});
+
+it('applies the same previous rule to a pushed Player, never sending skip_prev', function (int $progressMs, string $expected) {
+    Event::fake([PlayerCommand::class]);
+    $fake = app(FakeMusicProvider::class)->withTrack(FakeFallbackPlaylist::track('earlier'));
+    $party = partyWithHistory(['playback_source' => PlaybackSource::WebPlayer, 'playback_received_at' => now()]);
+    app(PlaybackStatus::class)->remember($party, playingAt('cur', $progressMs, PlaybackSource::WebPlayer));
+
+    $this->postJson(route('api.v1.parties.control', $party), ['action' => 'previous'])->assertOk();
+
+    Event::assertNotDispatched(PlayerCommand::class, fn (PlayerCommand $e) => $e->command['type'] === 'skip_prev');
+    if ($expected === 'seek') {
+        Event::assertDispatched(PlayerCommand::class, fn (PlayerCommand $e) => $e->command === ['type' => 'seek', 'position_ms' => 0]);
+    } else {
+        expect($fake->callsTo('play')[0][1]->id)->toBe('earlier');
+    }
+})->with([
+    'late in the track' => [PlaybackControl::PREVIOUS_RESTART_THRESHOLD_MS + 5000, 'seek'],
+    'early in the track' => [500, 'previous'],
+]);
+
+it('sends the paused track and position with the pushed play fallback', function () {
+    Event::fake([PlayerCommand::class]);
+    app(FakeMusicProvider::class)->withoutActiveDevice();
+    $party = controlParty(['playback_source' => PlaybackSource::WebPlayer, 'playback_received_at' => now()]);
+    app(PlaybackStatus::class)->remember($party, new PlaybackState(false, 'cur', null, 180000, 42000, CarbonImmutable::now(), false, 'off', 'dev', 'Web', PlaybackSource::WebPlayer));
+
+    $this->postJson(route('api.v1.parties.control', $party), ['action' => 'play'])->assertOk();
+
+    Event::assertDispatched(PlayerCommand::class, fn (PlayerCommand $e) => $e->command === ['type' => 'play', 'uri' => 'spotify:track:cur', 'position_ms' => 42000]);
 });

@@ -4,7 +4,9 @@ use App\Models\Song;
 use App\Services\Music\Data\PlaybackSource;
 use App\Services\Music\Data\PlaybackState;
 use App\Services\Playback\PartyDashboardCache;
+use App\Services\PlaybackStatus;
 use App\Services\PlaybackSync;
+use App\Services\Spotify\SpotifyBackoffException;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -37,26 +39,36 @@ function pressPlay(mixed $test): void
     $test->actingAs($test->party->user)->postJson(route('api.v1.parties.control', $test->party), ['action' => 'play'])->assertOk();
 }
 
-it('keeps showing party playback after a resume by track URI until Spotify reports another context', function () {
-    $this->fake->withPlayback(dashboardPlaying('cur', playing: false, progressMs: 72000, contextUri: 'fake:playlist:ctx1'));
-    pressPlay($this);
+it('treats contextless playback as party playback for as long as it plays', function () {
     $this->fake->withPlayback(dashboardPlaying('cur', progressMs: 73000));
+    $this->travel(7)->hours();
 
     $control = resumedControl($this);
     expect($control['playingFrom']['kind'])->toBe('party')
         ->and($control['start']['state'])->toBe('hidden');
-
-    $this->fake->withPlayback(dashboardPlaying('cur', contextUri: 'spotify:user:abc:collection'))->withContextName('spotify:user:abc:collection', 'Liked Songs');
-    expect(resumedControl($this)['playingFrom']['kind'])->toBe('outside');
-
-    $this->fake->withPlayback(dashboardPlaying('cur'));
-    expect(resumedControl($this)['playingFrom']['kind'])->toBe('unknown');
 });
 
-it('still reports contextless playback as unknown when the party never resumed it', function () {
-    $this->fake->withPlayback(dashboardPlaying('cur'));
+it('does not treat contextless paused playback as playing from the party', function () {
+    $this->fake->withPlayback(dashboardPlaying('cur', playing: false, progressMs: 73000));
 
-    expect(resumedControl($this)['playingFrom']['kind'])->toBe('unknown');
+    expect(resumedControl($this)['playingFrom']['kind'])->toBe('nothing');
+});
+
+it('still reports a foreign context as outside', function () {
+    $this->fake->withPlayback(dashboardPlaying('cur', contextUri: 'spotify:user:abc:collection'))->withContextName('spotify:user:abc:collection', 'Liked Songs');
+
+    expect(resumedControl($this)['playingFrom']['kind'])->toBe('outside');
+});
+
+it('hides the Start panel when a pushed Player is playing and the provider state is unavailable', function () {
+    $this->party->forceFill(['playback_source' => PlaybackSource::WebPlayer, 'playback_received_at' => now()])->saveQuietly();
+    $pushed = new PlaybackState(true, 'cur', null, 180000, 5000, CarbonImmutable::now(), false, 'off', 'web-1', 'Music Party', PlaybackSource::WebPlayer);
+    app(PlaybackStatus::class)->remember($this->party, $pushed);
+    $this->fake->withPlaybackFailure(new SpotifyBackoffException(12));
+
+    $control = resumedControl($this);
+    expect($control['playingFrom']['kind'])->toBe('party')
+        ->and($control['start']['state'])->toBe('hidden');
 });
 
 it('resumes at the new position on a second pause and resume cycle', function () {
