@@ -91,10 +91,13 @@ it('opens Settings on the requested tab and defaults to general', function () {
 
     $this->actingAs($this->owner)->get(route('parties.edit', [$this->party->code, 'tab' => 'bogus']))
         ->assertInertia(fn ($page) => $page->where('tab', 'general'));
+
+    $this->actingAs($this->owner)->get(route('parties.edit', [$this->party->code, 'tab' => 'screens']))
+        ->assertInertia(fn ($page) => $page->where('tab', 'playback'));
 });
 
 it('returns to the page the Settings form was saved from', function () {
-    $this->actingAs($this->owner)->from(route('parties.edit', [$this->party->code, 'tab' => 'playback']))
+    $this->actingAs($this->owner)->from(route('parties.edit', [$this->party->code, 'tab' => 'playlists']))
         ->put(($this->url)('foo'), ['settings' => ['count' => 4]])
-        ->assertRedirect(route('parties.edit', [$this->party->code, 'tab' => 'playback']));
+        ->assertRedirect(route('parties.edit', [$this->party->code, 'tab' => 'playlists']));
 });

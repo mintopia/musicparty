@@ -238,13 +238,13 @@ describe('create party wizard and edit form', () => {
             },
         });
 
-        await wrapper.find('[data-test="tab-playback"]').trigger('click');
+        await wrapper.find('[data-test="tab-playlists"]').trigger('click');
         expect(wrapper.find('#custom_backup_playlist_id').exists()).toBe(true);
         await wrapper.find('#backup_playlist_id').trigger('click');
         await wrapper.find('[data-test="playlist-option"]').trigger('click');
         expect(wrapper.find('#custom_backup_playlist_id').exists()).toBe(false);
         expect(wrapper.find('select[name="provider_id"]').exists()).toBe(false);
-        await wrapper.find('[data-test="tab-screens"]').trigger('click');
+        await wrapper.find('[data-test="tab-playback"]').trigger('click');
         expect(wrapper.text()).toContain('private-encore.abc');
         expect(wrapper.text()).not.toContain('App secret');
 

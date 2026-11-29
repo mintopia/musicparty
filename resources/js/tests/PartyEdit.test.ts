@@ -124,8 +124,8 @@ beforeEach(() => {
 
 describe('Parties/Edit tabs', () => {
     it('starts on the tab named by the prop and switches without leaving the page', async () => {
-        const w = render({tab: 'playback'});
-        expect(w.find('[data-test="tab-playback"]').attributes('aria-selected')).toBe('true');
+        const w = render({tab: 'playlists'});
+        expect(w.find('[data-test="tab-playlists"]').attributes('aria-selected')).toBe('true');
         expect(w.find('#backup_playlist_id').exists()).toBe(true);
 
         await w.find('[data-test="tab-requests"]').trigger('click');
@@ -139,8 +139,8 @@ describe('Parties/Edit tabs', () => {
         expect(w.findAll('[role="tab"]').map((t) => t.text())).toEqual([
             'General',
             'Requests',
+            'Playlists',
             'Playback',
-            'Screens',
             'Mods',
         ]);
         expect(w.find('#name').exists()).toBe(true);
@@ -154,8 +154,37 @@ describe('Parties/Edit tabs', () => {
         expect(w.find('#flag_requests').exists()).toBe(true);
     });
 
-    it('offers a copy button for each Encore relay value on Screens', () => {
-        const buttons = render({tab: 'screens'}).findAllComponents(CopyButton);
+    it('lands old screens links on Playback and unknown tabs on General', () => {
+        expect(render({tab: 'screens'}).find('[data-test="tab-playback"]').attributes('aria-selected')).toBe('true');
+        expect(render({tab: 'bogus'}).find('[data-test="tab-general"]').attributes('aria-selected')).toBe('true');
+    });
+
+    it('puts the QR code on General and the device, polling and Encore link on Playback', () => {
+        expect(render().find('#show_qrcode').exists()).toBe(true);
+
+        const w = render({tab: 'playback'});
+        expect(w.find('#show_qrcode').exists()).toBe(false);
+        expect(w.find('#device_id').exists()).toBe(true);
+        expect(w.find('#poll').exists()).toBe(true);
+        const link = w.find('a[href="https://pimusic.stream"]');
+        expect(link.attributes('target')).toBe('_blank');
+        expect(link.attributes('rel')).toBe('noopener');
+        expect(w.find('#backup_playlist_id').exists()).toBe(false);
+    });
+
+    it('offers to create a history playlist and sends the sentinel on save', async () => {
+        const w = render({tab: 'playlists'});
+        await w.find('#history_playlist_id').setValue('new');
+        expect(w.find('[data-test="save-summary"]').text()).toBe('1 change: Playlists');
+
+        await w.find('[data-test="settings-form"]').trigger('submit');
+        await flushPromises();
+
+        expect(inertia.patch).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers a copy button for each Encore relay value on Playback', () => {
+        const buttons = render({tab: 'playback'}).findAllComponents(CopyButton);
 
         expect(buttons.map((b) => [b.props('label'), b.props('value')])).toEqual([
             ['Copy relay URL', 'wss://mp.test/app/k1'],
@@ -166,7 +195,7 @@ describe('Parties/Edit tabs', () => {
     });
 
     it('has no secret button when the secret is not provided', () => {
-        const labels = render({tab: 'screens', encore: {host: 'mp.test', key: 'k1', channel: 'c', secret: null}})
+        const labels = render({tab: 'playback', encore: {host: 'mp.test', key: 'k1', channel: 'c', secret: null}})
             .findAllComponents(CopyButton)
             .map((b) => b.props('label'));
 
@@ -190,7 +219,7 @@ describe('Parties/Edit save bar', () => {
 
     it('counts a picked fallback playlist and a country as changes, then discards both', async () => {
         const w = render({
-            tab: 'playback',
+            tab: 'playlists',
             playlists: [
                 {id: 'pl1', name: 'Chill', trackCount: 3},
                 {id: 'pl2', name: 'Party', trackCount: 9},
@@ -198,7 +227,7 @@ describe('Parties/Edit save bar', () => {
         });
         await w.find('#backup_playlist_id').trigger('click');
         await w.findAll('[data-test="playlist-option"]')[1]!.trigger('click');
-        expect(w.find('[data-test="save-summary"]').text()).toBe('1 change: Playback');
+        expect(w.find('[data-test="save-summary"]').text()).toBe('1 change: Playlists');
 
         await w.find('[data-test="discard"]').trigger('click');
         expect(w.find('[data-test="save-bar"]').exists()).toBe(false);
@@ -215,7 +244,7 @@ describe('Parties/Edit save bar', () => {
 
     it('saves the picked fallback playlist', async () => {
         const w = render({
-            tab: 'playback',
+            tab: 'playlists',
             playlists: [
                 {id: 'pl1', name: 'Chill'},
                 {id: 'pl2', name: 'Party'},

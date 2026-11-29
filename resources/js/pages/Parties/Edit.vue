@@ -18,8 +18,8 @@ import type {LegacyPartyState, PartyMod} from '@/types';
 const TABS = [
     {id: 'general', label: 'General'},
     {id: 'requests', label: 'Requests'},
+    {id: 'playlists', label: 'Playlists'},
     {id: 'playback', label: 'Playback'},
-    {id: 'screens', label: 'Screens'},
     {id: 'mods', label: 'Mods'},
 ] as const;
 
@@ -40,19 +40,19 @@ const FIELD_TAB: Record<string, TabId> = {
     min_song_length: 'requests',
     max_song_length: 'requests',
     no_repeat_interval: 'requests',
-    backup_playlist_id: 'playback',
-    custom_backup_playlist_id: 'playback',
-    history_playlist_id: 'playback',
+    backup_playlist_id: 'playlists',
+    custom_backup_playlist_id: 'playlists',
+    history_playlist_id: 'playlists',
     device_id: 'playback',
     force: 'playback',
     poll: 'playback',
-    context_playlist_id: 'playback',
-    show_qrcode: 'screens',
+    context_playlist_id: 'playlists',
+    show_qrcode: 'general',
 };
 
 const ANCHOR_TAB: Record<string, TabId> = {
     flag_requests: 'requests',
-    'encore-relay': 'screens',
+    'encore-relay': 'playback',
 };
 
 const props = defineProps<{
@@ -90,7 +90,7 @@ for (const mod of modList.value) {
 }
 const modErrors = reactive<Record<string, Record<string, string>>>({});
 
-const activeTab = ref<TabId>(isTab(props.tab) ? props.tab : 'general');
+const activeTab = ref<TabId>(props.tab === 'screens' ? 'playback' : isTab(props.tab) ? props.tab : 'general');
 const saving = ref(false);
 
 function selectTab(id: TabId): void {

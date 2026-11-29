@@ -8,7 +8,7 @@ import SettingRow from '@/components/SettingRow.vue';
 import type {NamedOption, PartyFormState, PlaylistOption} from '@/lib/partyForm';
 
 const props = defineProps<{
-    tab: 'general' | 'requests' | 'playback' | 'screens';
+    tab: 'general' | 'requests' | 'playlists' | 'playback';
     form: PartyFormState;
     canEditCode?: boolean;
     playlists: PlaylistOption[];
@@ -96,6 +96,20 @@ function err(field: string): string | undefined {
                 :timezones="timezones"
                 :errors="form.errors"
             />
+            <h2 class="settings-heading settings-heading-spaced">TV screen</h2>
+            <SettingRow label="Show join QR code" for="show_qrcode" hint="Shown on the TV screen so guests can join">
+                <span class="form-check form-switch mb-0 ps-0 min-height-0">
+                    <input
+                        id="show_qrcode"
+                        v-model="form.show_qrcode"
+                        type="checkbox"
+                        role="switch"
+                        class="form-check-input m-0"
+                        name="show_qrcode"
+                        value="1"
+                    />
+                </span>
+            </SettingRow>
         </section>
 
         <section v-if="tab === 'requests'">
@@ -255,8 +269,8 @@ function err(field: string): string | undefined {
             </SettingRow>
         </section>
 
-        <section v-if="tab === 'playback'">
-            <h2 class="settings-heading">Playback</h2>
+        <section v-if="tab === 'playlists'">
+            <h2 class="settings-heading">Playlists</h2>
             <SettingRow
                 label="Fallback playlist"
                 for="backup_playlist_id"
@@ -289,11 +303,45 @@ function err(field: string): string | undefined {
                     :class="{'is-invalid': err('history_playlist_id')}"
                 >
                     <option value="none">None</option>
+                    <option value="new">Create new playlist</option>
                     <option v-for="playlist in playlists" :key="playlist.id" :value="playlist.id">
                         {{ playlist.name }}
                     </option>
                 </select>
             </SettingRow>
+            <div class="setting-advanced">
+                <button
+                    type="button"
+                    class="btn btn-link px-0"
+                    :aria-expanded="advancedOpen"
+                    aria-controls="advanced-playback"
+                    @click="advancedOpen = !advancedOpen"
+                >
+                    {{ advancedOpen ? 'Hide' : 'Show' }} advanced
+                </button>
+                <div v-show="advancedOpen" id="advanced-playback">
+                    <SettingRow
+                        label="Context playlist"
+                        for="context_playlist_id"
+                        :hint="`${contextPlaylistName ? `In use: ${contextPlaylistName}. ` : ''}Playlist ID on ${providerName}'s account. Leave blank to let Music Party manage it. The playlist is kept empty.`"
+                        :error="err('context_playlist_id')"
+                    >
+                        <input
+                            id="context_playlist_id"
+                            v-model="form.context_playlist_id"
+                            type="text"
+                            name="context_playlist_id"
+                            class="form-control"
+                            :class="{'is-invalid': err('context_playlist_id')}"
+                            placeholder="Automatic"
+                        />
+                    </SettingRow>
+                </div>
+            </div>
+        </section>
+
+        <section v-if="tab === 'playback'">
+            <h2 class="settings-heading">Playback</h2>
             <SettingRow
                 label="Always play on"
                 for="device_id"
@@ -341,53 +389,11 @@ function err(field: string): string | undefined {
                     />
                 </span>
             </SettingRow>
-            <div class="setting-advanced">
-                <button
-                    type="button"
-                    class="btn btn-link px-0"
-                    :aria-expanded="advancedOpen"
-                    aria-controls="advanced-playback"
-                    @click="advancedOpen = !advancedOpen"
-                >
-                    {{ advancedOpen ? 'Hide' : 'Show' }} advanced
-                </button>
-                <div v-show="advancedOpen" id="advanced-playback">
-                    <SettingRow
-                        label="Context playlist"
-                        for="context_playlist_id"
-                        :hint="`${contextPlaylistName ? `In use: ${contextPlaylistName}. ` : ''}Playlist ID on ${providerName}'s account. Leave blank to let Music Party manage it. The playlist is kept empty.`"
-                        :error="err('context_playlist_id')"
-                    >
-                        <input
-                            id="context_playlist_id"
-                            v-model="form.context_playlist_id"
-                            type="text"
-                            name="context_playlist_id"
-                            class="form-control"
-                            :class="{'is-invalid': err('context_playlist_id')}"
-                            placeholder="Automatic"
-                        />
-                    </SettingRow>
-                </div>
-            </div>
-        </section>
-
-        <section v-if="tab === 'screens'">
-            <h2 class="settings-heading">TV screen</h2>
-            <SettingRow label="Show join QR code" for="show_qrcode" hint="Shown on the TV screen so guests can join">
-                <span class="form-check form-switch mb-0 ps-0 min-height-0">
-                    <input
-                        id="show_qrcode"
-                        v-model="form.show_qrcode"
-                        type="checkbox"
-                        role="switch"
-                        class="form-check-input m-0"
-                        name="show_qrcode"
-                        value="1"
-                    />
-                </span>
-            </SettingRow>
             <h2 id="encore-relay" class="settings-heading settings-heading-spaced">Encore relay</h2>
+            <p class="settings-note">
+                Encore shows what's playing on a screen at the party.
+                <a href="https://pimusic.stream" target="_blank" rel="noopener">Learn more about Encore</a>
+            </p>
             <SettingRow v-for="row in relayRows" :key="row.label" :label="row.label" wide>
                 <code class="text-break">{{ row.value }}</code>
                 <CopyButton :value="row.value" :label="row.copy" />
@@ -410,6 +416,12 @@ function err(field: string): string | undefined {
 
 .settings-heading-spaced {
     margin-top: 2rem;
+}
+
+.settings-note {
+    margin: 0.75rem 0 0;
+    color: var(--tblr-secondary-color);
+    font-size: 0.875rem;
 }
 
 .setting-advanced {
