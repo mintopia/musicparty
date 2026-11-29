@@ -25,7 +25,7 @@ function enabledProvider(string $class, string $code, array $state): SocialProvi
     return $provider;
 }
 
-function userWithRole(?string $role): User
+function spotifyLinkUser(?string $role): User
 {
     $user = User::factory()->create(['first_login' => false]);
     if ($role !== null) {
@@ -38,7 +38,7 @@ function userWithRole(?string $role): User
 it('refuses to start a Spotify link without the create-party or admin role', function (string $code, string $class) {
     enabledProvider($class, $code, ['enabled' => true]);
 
-    $this->actingAs(userWithRole(null))
+    $this->actingAs(spotifyLinkUser(null))
         ->get(route('linkedaccounts.create', $code))
         ->assertRedirect(route('user.profile'))
         ->assertSessionHas('errorMessage', SPOTIFY_DENIED);
@@ -50,7 +50,7 @@ it('refuses to start a Spotify link without the create-party or admin role', fun
 it('refuses to complete a Spotify link without the role', function (string $code, string $class) {
     enabledProvider($class, $code, ['enabled' => true]);
     fakeRemoteUser('s1', 's@example.com');
-    $user = userWithRole(null);
+    $user = spotifyLinkUser(null);
 
     $this->actingAs($user)
         ->get(route('linkedaccounts.store', $code))
@@ -66,7 +66,7 @@ it('refuses to complete a Spotify link without the role', function (string $code
 it('lets create-party and admin users link Spotify', function (string $role) {
     enabledProvider(SpotifyProvider::class, 'spotify', ['enabled' => true]);
     fakeRemoteUser('s1', 's@example.com');
-    $user = userWithRole($role);
+    $user = spotifyLinkUser($role);
 
     $this->actingAs($user)
         ->get(route('linkedaccounts.store', 'spotify'))
@@ -79,7 +79,7 @@ it('lets create-party and admin users link Spotify', function (string $role) {
 it('still lets a user without the role link other providers', function () {
     enabledProvider(DiscordProvider::class, 'discord', ['enabled' => true]);
     fakeRemoteUser('d1', 'd@example.com');
-    $user = userWithRole(null);
+    $user = spotifyLinkUser(null);
 
     $this->actingAs($user)->get(route('linkedaccounts.store', 'discord'))->assertSessionHas('successMessage');
 
@@ -100,7 +100,7 @@ it('does not create a user or link when a new signup uses Spotify without a role
 
 it('logs in through Spotify only when the existing user still has the role', function (?string $role, bool $allowed) {
     $provider = enabledProvider(SpotifyProvider::class, 'spotify', ['enabled' => true, 'auth_enabled' => true]);
-    $user = userWithRole($role);
+    $user = spotifyLinkUser($role);
     LinkedAccount::factory()->create(['user_id' => $user->id, 'social_provider_id' => $provider->id, 'external_id' => 's1']);
     fakeRemoteUser('s1', 's@example.com');
 
@@ -120,7 +120,7 @@ it('logs in through Spotify only when the existing user still has the role', fun
 
 it('lets a user without the role unlink an existing Spotify account', function () {
     $provider = providerFor(SpotifyProvider::class, 'spotify');
-    $user = userWithRole(null);
+    $user = spotifyLinkUser(null);
     $spotify = LinkedAccount::factory()->create(['user_id' => $user->id, 'social_provider_id' => $provider->id]);
     LinkedAccount::factory()->create(['user_id' => $user->id]);
 
@@ -132,7 +132,7 @@ it('lets a user without the role unlink an existing Spotify account', function (
 });
 
 it('redirects the Spotify page away for users without the role', function () {
-    $this->actingAs(userWithRole(null))
+    $this->actingAs(spotifyLinkUser(null))
         ->get(route('user.spotify'))
         ->assertRedirect(route('user.profile'))
         ->assertSessionHas('errorMessage', SPOTIFY_DENIED);
@@ -144,7 +144,7 @@ it('shares the ability and hides Spotify from the profile link list', function (
     enabledProvider(SpotifySearchProvider::class, 'spotifysearch', ['enabled' => true]);
     enabledProvider(DiscordProvider::class, 'discord', ['enabled' => true]);
 
-    $this->actingAs(userWithRole($role))
+    $this->actingAs(spotifyLinkUser($role))
         ->get(route('user.profile'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('auth.can.linkSpotify', $can)

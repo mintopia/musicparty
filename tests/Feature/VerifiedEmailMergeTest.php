@@ -2,11 +2,11 @@
 
 use App\Exceptions\SocialProviderException;
 use App\Models\LinkedAccount;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\SocialProviders\DiscordProvider;
 use App\Services\SocialProviders\LaravelPassportProvider;
 use App\Services\SocialProviders\SpotifyProvider;
-use App\Services\SocialProviders\SpotifySearchProvider;
 use App\Services\SocialProviders\SteamProvider;
 use App\Services\SocialProviders\TwitchProvider;
 use Illuminate\Support\Facades\DB;
@@ -57,8 +57,6 @@ it('never auto-merges for providers that cannot assert verification', function (
     expect($provider->user()->id)->not->toBe($existing->user_id)
         ->and($provider->accounts()->first()->email_verified_at)->toBeNull();
 })->with([
-    'spotify' => [SpotifyProvider::class, 'spotify'],
-    'spotify search' => [SpotifySearchProvider::class, 'spotifysearch'],
     'passport' => [LaravelPassportProvider::class, 'laravelpassport'],
     'steam' => [SteamProvider::class, 'steam'],
 ]);
@@ -88,6 +86,7 @@ it('refuses to link an account whose email belongs to another user', function (b
 
 it('links an unverified-provider account for a logged in user with a fresh email', function () {
     $me = User::factory()->create();
+    $me->roles()->attach(Role::query()->forceCreate(['code' => 'create-party', 'name' => 'Create party']));
     $spotify = providerFor(SpotifyProvider::class, 'spotify');
     fakeRemoteUser('s1', 'new@example.com');
 

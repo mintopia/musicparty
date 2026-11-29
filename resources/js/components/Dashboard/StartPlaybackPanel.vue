@@ -261,7 +261,7 @@ onBeforeUnmount(stopCountdown);
 
         <template v-if="showRelink">
             <div class="mt-3">
-                <a :href="relinkUrl" class="btn btn-primary btn-start w-100" data-test="relink-button">
+                <a :href="relinkUrl ?? undefined" class="btn btn-primary btn-start w-100" data-test="relink-button">
                     <i class="ti ti-link me-2"></i>Re-link Spotify
                 </a>
             </div>
