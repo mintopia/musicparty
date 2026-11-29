@@ -245,5 +245,6 @@ class PlaybackControl
         }
 
         $provider->play($deviceId, $track, $positionMs);
+        $this->context->markResumedWithoutContext($party);
     }
 }
