@@ -8,7 +8,6 @@ use App\Models\LinkedAccount;
 use App\Models\ProviderSetting;
 use App\Models\SocialProvider;
 use App\Models\User;
-use App\Services\Contracts\SocialProviderContract;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -17,7 +16,7 @@ use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\AbstractProvider;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-abstract class AbstractSocialProvider implements SocialProviderContract
+abstract class AbstractSocialProvider
 {
     protected string $name;
 
@@ -139,7 +138,7 @@ abstract class AbstractSocialProvider implements SocialProviderContract
         return $driver;
     }
 
-    public function user(?User $localUser = null)
+    public function user(?User $localUser = null): mixed
     {
         $localUser ??= Auth::user();
         $remoteUser = $this->getSocialiteProvider()->user();

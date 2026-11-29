@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Enums\SettingType;
 use App\Models\Traits\ToString;
-use App\Services\Contracts\SocialProviderContract;
+use App\Services\SocialProviders\AbstractSocialProvider;
 use Database\Factories\SocialProviderFactory;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -80,9 +80,9 @@ class SocialProvider extends Model
         return $this->getProvider($redirectUrl)->redirect();
     }
 
-    public function getProvider(?string $redirectUrl = null): SocialProviderContract
+    public function getProvider(?string $redirectUrl = null): AbstractSocialProvider
     {
-        /** @var class-string<SocialProviderContract> $providerClass */
+        /** @var class-string<AbstractSocialProvider> $providerClass */
         $providerClass = $this->provider_class;
 
         return new $providerClass($this, $redirectUrl);

@@ -81,7 +81,7 @@ class SteamProvider extends AbstractSocialProvider
         return parent::redirect();
     }
 
-    public function user(?User $localUser = null)
+    public function user(?User $localUser = null): mixed
     {
         $expected = session()->pull(self::NONCE_SESSION_KEY);
         $given = request()->query('nonce');
