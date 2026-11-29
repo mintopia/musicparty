@@ -69,6 +69,9 @@ class ModExtensions
             return null;
         }
 
-        return new TrackDecoration($merged['displayName'] ?? null, $merged['label'] ?? null, $merged['class'] ?? null, $merged['accent'] ?? null, $merged['quietFrom'] ?? null, $merged['quietUntil'] ?? null);
+        $text = fn (string $field): ?string => is_string($merged[$field] ?? null) ? $merged[$field] : null;
+        $hour = fn (string $field): ?int => is_int($merged[$field] ?? null) ? $merged[$field] : null;
+
+        return new TrackDecoration($text('displayName'), $text('label'), $text('class'), $text('accent'), $hour('quietFrom'), $hour('quietUntil'));
     }
 }

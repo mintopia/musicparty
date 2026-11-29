@@ -57,7 +57,7 @@ class TrackEligibility
 
     /**
      * @param  list<Track>  $tracks
-     * @return array<string, array{id: int, score: int, vote: int|null, user: string|null, awaiting: bool, decoration: array<string, string>|null, mine: bool, ago: string|null}>
+     * @return array<string, array{id: int, score: int, vote: int|null, user: string|null, awaiting: bool, decoration: array<string, string|int>|null, mine: bool, ago: string|null}>
      */
     protected function waitingByProviderId(Party $party, PartyMember $member, array $tracks): array
     {

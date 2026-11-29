@@ -3,6 +3,8 @@
 use App\Models\Party;
 use App\Models\UpcomingSong;
 use App\Mods\Whamageddon\Whamageddon;
+use App\Mods\Whamageddon\WhamageddonMod;
+use App\Services\ModDataStore;
 use App\Services\ModSettingsStore;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
@@ -310,9 +312,9 @@ it('does not hold playback overnight when quiet hours are disabled', function ()
 
 it('sends the quiet hours with the decoration only while they apply', function () {
     $party = WhamageddonFixtures::party(['enabled' => true, 'quiet_from_hour' => 22, 'quiet_until_hour' => 6]);
-    $mod = new App\Mods\Whamageddon\WhamageddonMod;
+    $mod = new WhamageddonMod;
     $request = WhamageddonFixtures::upcoming($party);
-    app(App\Services\ModDataStore::class)->set($request, 'whamageddon', 'css_classes', 'whamageddon');
+    app(ModDataStore::class)->set($request, 'whamageddon', 'css_classes', 'whamageddon');
 
     expect($mod->decorate($party, $request->song, $request)->toArray())->toMatchArray(['quietFrom' => 22, 'quietUntil' => 6]);
 

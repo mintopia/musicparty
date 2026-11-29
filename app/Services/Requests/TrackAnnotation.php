@@ -20,7 +20,7 @@ final readonly class TrackAnnotation
         public string $providerName = '',
         public bool $flagged = false,
         public bool $awaitingApproval = false,
-        /** @var array<string, string>|null */
+        /** @var array<string, string|int>|null */
         public ?array $decoration = null,
         public bool $requestedByViewer = false,
         public ?string $requestedAgo = null,
