@@ -97,8 +97,8 @@ describe('update payload state', function () {
         $leader = UpcomingSong::factory()->waiting()->for($this->party)->create(['score' => 9, 'score_adjustment' => 9]);
         $held = UpcomingSong::factory()->waiting()->for($this->party)->create(['not_before' => now()->addHour()]);
 
-        $leaderPayload = (new UpdatedEvent($leader))->broadcastWith();
-        $heldPayload = (new UpdatedEvent($held))->broadcastWith();
+        $leaderPayload = new UpdatedEvent($leader)->broadcastWith();
+        $heldPayload = new UpdatedEvent($held)->broadcastWith();
 
         expect($leaderPayload['position'])->toBe(1)
             ->and($leaderPayload['held'])->toBeFalse()
@@ -112,7 +112,7 @@ describe('update payload state', function () {
     it('flags random order for weighted Parties', function () {
         $this->party->forceFill(['weighted' => true])->save();
 
-        expect((new UpdatedEvent($this->request))->broadcastWith()['random_order'])->toBeTrue();
+        expect(new UpdatedEvent($this->request)->broadcastWith()['random_order'])->toBeTrue();
     });
 
     it('reflects a vote in the broadcast position', function () {
@@ -139,8 +139,8 @@ describe('removal broadcasts', function () {
     });
 
     it('stamps removals with a version that never goes backwards', function () {
-        $first = (new RemovedEvent($this->party, 1))->broadcastWith()['version'];
-        $second = (new RemovedEvent($this->party, 1))->broadcastWith()['version'];
+        $first = new RemovedEvent($this->party, 1)->broadcastWith()['version'];
+        $second = new RemovedEvent($this->party, 1)->broadcastWith()['version'];
 
         expect($second)->toBeGreaterThanOrEqual($first);
     });

@@ -75,17 +75,17 @@ it('does nothing when the request is gone, sent to the player, rescheduled later
     $moved->forceFill(['not_before' => now()->addMinutes(30)])->save();
     Event::fake([UpdatedEvent::class]);
 
-    (new BroadcastRequestReady($early->id, $stamp))->handle();
+    new BroadcastRequestReady($early->id, $stamp)->handle();
     $this->travelTo(now()->addMinutes(10));
     foreach ([$gone, $sent, $moved] as $request) {
-        (new BroadcastRequestReady($request->id, $stamp))->handle();
+        new BroadcastRequestReady($request->id, $stamp)->handle();
     }
 
     Event::assertNotDispatched(UpdatedEvent::class);
 });
 
 it('is unique per request and not_before', function () {
-    expect((new BroadcastRequestReady(5, 100))->uniqueId())->toBe('5:100');
+    expect(new BroadcastRequestReady(5, 100)->uniqueId())->toBe('5:100');
 });
 
 it('broadcasts a removal exactly once when a request is deleted', function () {

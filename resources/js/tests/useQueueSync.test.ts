@@ -87,8 +87,22 @@ describe('useQueueSync', () => {
     });
 
     it('labels a freshly created request as just now and an older one blank', () => {
-        echo.map[UPDATED]({id: 5, provider_track_id: 't1', score: 1, user: 'sam', user_id: 2, created_at: new Date().toISOString()});
-        echo.map[UPDATED]({id: 6, provider_track_id: 't2', score: 1, user: 'sam', user_id: 2, created_at: new Date(Date.now() - 120_000).toISOString()});
+        echo.map[UPDATED]({
+            id: 5,
+            provider_track_id: 't1',
+            score: 1,
+            user: 'sam',
+            user_id: 2,
+            created_at: new Date().toISOString(),
+        });
+        echo.map[UPDATED]({
+            id: 6,
+            provider_track_id: 't2',
+            score: 1,
+            user: 'sam',
+            user_id: 2,
+            created_at: new Date(Date.now() - 120_000).toISOString(),
+        });
 
         expect(track.queue.requested_ago).toBe('just now');
         expect(other.queue.requested_ago).toBeNull();
@@ -117,7 +131,13 @@ describe('useQueueSync', () => {
         track.queue = {...track.queue, in_queue: true, upcoming_id: 5, score: 2, vote: 1, requested_by: 'sam'};
         echo.map[REMOVED]({id: 5, played: false, version: 1});
 
-        expect(track.queue).toMatchObject({in_queue: false, upcoming_id: null, score: 0, vote: null, requested_by: null});
+        expect(track.queue).toMatchObject({
+            in_queue: false,
+            upcoming_id: null,
+            score: 0,
+            vote: null,
+            requested_by: null,
+        });
         expect(inertia.reload).not.toHaveBeenCalled();
     });
 
