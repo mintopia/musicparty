@@ -15,7 +15,8 @@ RUN REVERB_APP_ID=build REVERB_APP_KEY=build REVERB_APP_SECRET=build composer in
 
 # Optional tracing packages, pinned to the versions the project last shipped with.
 RUN REVERB_APP_ID=build REVERB_APP_KEY=build REVERB_APP_SECRET=build composer require \
-        --no-dev \
+        --update-no-dev \
+        --no-scripts \
         --no-progress \
         --optimize-autoloader \
         --prefer-dist \
