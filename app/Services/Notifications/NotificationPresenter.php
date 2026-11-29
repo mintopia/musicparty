@@ -30,7 +30,7 @@ class NotificationPresenter
                 'label' => $event->label(),
                 'description' => $event->description(),
                 'url' => $notification?->url,
-                'enabled' => $notification?->enabled ?? false,
+                'enabled' => (bool) $notification?->enabled,
                 'destination' => $notification?->destination()?->value,
                 'last_sent_at' => $notification?->last_sent_at?->toIso8601String(),
                 'last_error' => $notification?->last_error,

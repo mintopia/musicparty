@@ -72,7 +72,7 @@ class TrackPlayingMessage implements NotificationMessage
      */
     private function artistNames(): array
     {
-        return $this->played()->song->artists->map(fn (Artist $artist): string => $artist->name)->values()->all();
+        return array_values($this->played()->song->artists->map(fn (Artist $artist): string => $artist->name)->all());
     }
 
     private function requesterName(): ?string
