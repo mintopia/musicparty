@@ -10,10 +10,12 @@ use App\Exceptions\NoActiveDeviceException;
 use App\Exceptions\PartyRelinkRequiredException;
 use App\Exceptions\PlaybackBusyException;
 use App\Models\Party;
+use App\Models\Song;
 use App\Services\Contracts\MusicProvider;
 use App\Services\Contracts\ProviderPlayback;
 use App\Services\Music\Data\Device;
 use App\Services\Music\Data\PlaybackSource;
+use App\Services\Music\Data\PlaybackState;
 use App\Services\Music\Data\Track;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\Playback\ContextPlaylist;
@@ -24,6 +26,8 @@ use InvalidArgumentException;
 
 class PlaybackControl
 {
+    public const int PREVIOUS_RESTART_THRESHOLD_MS = 3000;
+
     public function __construct(
         protected MusicProviderFactory $providers,
         protected PlaybackSync $sync,
@@ -43,6 +47,12 @@ class PlaybackControl
 
     protected function dispatchAction(Party $party, string $action, ?string $deviceId, ?int $positionMs): void
     {
+        if ($action === 'previous') {
+            $this->previous($party);
+
+            return;
+        }
+
         if ($action === 'play' && $party->hasFreshPushedPlayback()) {
             // Encore and the Web Player are Connect devices, so the Web API can start them; the pushed command is the fallback.
             try {
@@ -72,7 +82,6 @@ class PlaybackControl
             'play' => $this->play($party, $provider, $deviceId),
             'pause' => $provider->pause(),
             'next' => $provider->next(),
-            'previous' => $provider->seek(0),
             'seek' => $provider->seek($positionMs ?? throw new InvalidArgumentException('Seek requires a position.')),
             default => throw new InvalidArgumentException('Unsupported party control action.'),
         };
@@ -94,7 +103,6 @@ class PlaybackControl
             'play' => ['type' => 'play'],
             'pause' => ['type' => 'pause'],
             'next' => ['type' => 'next'],
-            'previous' => ['type' => 'skip_prev'],
             'seek' => $positionMs === null ? null : ['type' => 'seek', 'position_ms' => $positionMs],
             default => null,
         };
@@ -197,7 +205,12 @@ class PlaybackControl
         $deviceId ??= $party->recent_device_id;
         $state = $provider->currentPlayback();
         if ($state?->trackId !== null) {
-            $this->resume($party, $provider, $deviceId, $state->trackId, $state->isPlaying ? 0 : $state->progressMs);
+            if ($state->isPlaying) {
+                $provider->play($deviceId);
+
+                return;
+            }
+            $this->resume($party, $provider, $deviceId, $state->trackId, $state->progressMs);
 
             return;
         }
@@ -218,10 +231,8 @@ class PlaybackControl
         }
 
         $paused = $this->status->recall($party);
-        $positionMs = $paused !== null && $paused->trackId === $track->id && ! $paused->isPlaying ? $paused->progressMs : 0;
-
-        if ($positionMs > 0) {
-            $this->resume($party, $provider, $deviceId, $track->id, $positionMs, $track);
+        if ($paused !== null && $paused->trackId === $track->id && ! $paused->isPlaying) {
+            $this->resume($party, $provider, $deviceId, $track->id, $paused->progressMs, $track);
 
             return;
         }
@@ -237,14 +248,44 @@ class PlaybackControl
      */
     protected function resume(Party $party, MusicProvider&ProviderPlayback $provider, ?string $deviceId, string $trackId, int $positionMs, ?Track $track = null): void
     {
-        $track ??= $positionMs > 0 ? $this->sync->trackFor($party, $provider, $trackId) : null;
+        $track ??= $this->sync->trackFor($party, $provider, $trackId);
+        $provider->play($deviceId, $track, $positionMs);
+    }
+
+    /**
+     * Within the first seconds of a track Previous goes back to the party's previous track, otherwise it restarts the current one, whichever player is in use.
+     */
+    protected function previous(Party $party): void
+    {
+        $provider = $this->providers->forParty($party, Purpose::Control);
+        $state = $party->hasFreshPushedPlayback() ? $this->status->recall($party) : $provider->currentPlayback();
+        $previous = $this->previousPlayedSong($party);
+        $track = $state === null || $previous === null || $this->positionOf($state) > self::PREVIOUS_RESTART_THRESHOLD_MS
+            ? null
+            : $this->sync->trackFor($party, $provider, $previous->provider_track_id);
+
         if ($track === null) {
-            $provider->play($deviceId);
+            $this->dispatchAction($party, 'seek', null, 0);
 
             return;
         }
 
-        $provider->play($deviceId, $track, $positionMs);
-        $this->context->markResumedWithoutContext($party);
+        Log::debug("{$party}: Playback control -> previous() to {$track->id}");
+        $this->resume($party, $provider, $party->recent_device_id, $track->id, 0, $track);
+    }
+
+    protected function previousPlayedSong(Party $party): ?Song
+    {
+        return $party->history()
+            ->when($party->song_id !== null, fn ($query) => $query->where('song_id', '!=', $party->song_id))
+            ->orderBy('played_at', 'desc')
+            ->first()?->song;
+    }
+
+    protected function positionOf(PlaybackState $state): int
+    {
+        $elapsed = $state->isPlaying ? max(0, (int) $state->sampledAt->diffInMilliseconds(now())) : 0;
+
+        return $state->progressMs + $elapsed;
     }
 }

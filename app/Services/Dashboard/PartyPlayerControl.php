@@ -49,7 +49,7 @@ class PartyPlayerControl
         $state = $needsRelink ? null : $this->playback($party);
         $recalled = $state ?? $this->status->recall($party);
         $playingFrom = $this->playingFrom($party, $recalled);
-        $playing = $state?->isPlaying === true;
+        $playing = ($state ?? ($recalled?->source->isPushed() === true ? $recalled : null))?->isPlaying === true;
 
         return [
             'playingFrom' => $playingFrom,
@@ -92,13 +92,8 @@ class PartyPlayerControl
 
         $provider = $this->providers->forParty($party, Purpose::Control);
         if ($state->contextUri === null) {
-            if ($state->isPlaying && $this->context->isResumedWithoutContext($party)) {
-                return ['kind' => 'party', 'label' => null];
-            }
-
-            return ['kind' => $state->isPlaying ? 'unknown' : 'nothing', 'label' => null];
+            return ['kind' => $state->isPlaying ? 'party' : 'nothing', 'label' => null];
         }
-        $this->context->forgetResumedWithoutContext($party);
         if ($this->context->isPartyContext($party, $provider, $state->contextUri)) {
             return ['kind' => 'party', 'label' => null];
         }

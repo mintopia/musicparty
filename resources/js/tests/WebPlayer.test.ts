@@ -111,6 +111,7 @@ async function mountPlayer() {
             party: {code: 'ABC', name: 'Friday'},
             tokenUrl: '/token',
             activateUrl: '/activate',
+            previousUrl: '/previous',
             deviceName: 'Music Party',
             leaveUrl: '/parties/ABC/dashboard',
         },
@@ -269,6 +270,7 @@ describe('WebPlayer', () => {
             expect(wrapper.get('[data-test="resume"]').text()).toBe('Click to resume');
 
             await wrapper.get('[data-test="resume"]').trigger('click');
+            await flushPromises();
             expect(spotify.resume).toHaveBeenCalled();
             expect(wrapper.find('[data-test="resume"]').exists()).toBe(false);
         });
@@ -280,14 +282,12 @@ describe('WebPlayer', () => {
         echo.handlers['.play']({} as never);
         echo.handlers['.pause']({} as never);
         echo.handlers['.next']({} as never);
-        echo.handlers['.skip_prev']({} as never);
         echo.handlers['.seek']({position_ms: 5000} as never);
         await flushPromises();
 
         expect(spotify.resume).toHaveBeenCalled();
         expect(spotify.pause).toHaveBeenCalled();
         expect(spotify.nextTrack).toHaveBeenCalled();
-        expect(spotify.previousTrack).toHaveBeenCalled();
         expect(spotify.seek).toHaveBeenCalledWith(5000);
     });
 
@@ -301,7 +301,8 @@ describe('WebPlayer', () => {
         await seek.trigger('change');
 
         expect(spotify.nextTrack).toHaveBeenCalled();
-        expect(spotify.previousTrack).toHaveBeenCalled();
+        expect(axios.post).toHaveBeenCalledWith('/previous');
+        expect(spotify.previousTrack).not.toHaveBeenCalled();
         expect(spotify.seek).toHaveBeenCalledWith(0);
     });
 
@@ -540,6 +541,7 @@ describe('WebPlayer', () => {
                     party: {code: 'ABC', name: 'Friday'},
                     tokenUrl: '/token',
                     activateUrl: '/activate',
+            previousUrl: '/previous',
                     deviceName: 'Music Party',
                     leaveUrl: '/d',
                 },
@@ -562,6 +564,7 @@ describe('WebPlayer', () => {
                     party: {code: 'ABC', name: 'Friday'},
                     tokenUrl: '/token',
                     activateUrl: '/activate',
+            previousUrl: '/previous',
                     deviceName: 'Music Party',
                     leaveUrl: '/d',
                 },
@@ -768,7 +771,8 @@ describe('WebPlayer', () => {
         await flushPromises();
 
         expect(spotify.nextTrack).toHaveBeenCalledTimes(1);
-        expect(spotify.previousTrack).toHaveBeenCalledTimes(1);
+        expect(axios.post).toHaveBeenCalledWith('/previous');
+        expect(spotify.previousTrack).not.toHaveBeenCalled();
         expect(spotify.togglePlay).toHaveBeenCalledTimes(1);
     });
 
@@ -818,6 +822,7 @@ describe('WebPlayer', () => {
                     party: {code: 'ABC', name: 'Friday'},
                     tokenUrl: '/token',
                     activateUrl: '/activate',
+            previousUrl: '/previous',
                     deviceName: 'Music Party',
                     leaveUrl: '/d',
                 },

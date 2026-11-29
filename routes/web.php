@@ -53,6 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('parties/{party}/player', [WebPlayerController::class, 'show'])->name('parties.player');
             Route::get('parties/{party}/player/token', [WebPlayerController::class, 'token'])->name('parties.player.token');
             Route::post('parties/{party}/player/activate', [WebPlayerController::class, 'activate'])->name('parties.player.activate');
+            Route::post('parties/{party}/player/previous', [WebPlayerController::class, 'previous'])->name('parties.player.previous');
         });
         Route::middleware('can:moderate,party')->group(function () {
             Route::get('parties/{party}/dashboard', [PartyDashboardController::class, 'show'])->name('parties.dashboard');

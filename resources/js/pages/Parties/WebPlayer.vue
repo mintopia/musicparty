@@ -12,6 +12,7 @@ const props = defineProps<{
     party: {code: string; name: string};
     tokenUrl: string;
     activateUrl: string;
+    previousUrl: string;
     deviceName: string;
     leaveUrl: string;
 }>();
@@ -20,6 +21,7 @@ const player = useWebPlayer({
     partyCode: props.party.code,
     tokenUrl: props.tokenUrl,
     activateUrl: props.activateUrl,
+    previousUrl: props.previousUrl,
     deviceName: props.deviceName,
     leaveUrl: props.leaveUrl,
 });
@@ -47,6 +49,7 @@ const {
     useThisTab,
     startPlayback,
     resumePlayback,
+    previousTrack,
     seekTo,
 } = player;
 const {errorTitle, errorCopy, errorIcon, spotifyCheck, checks, pillLabel, pillWarn} = useWebPlayerChecks(
@@ -146,7 +149,7 @@ const {errorTitle, errorCopy, errorIcon, spotifyCheck, checks, pillLabel, pillWa
                             :seek-percent="seekPercent"
                             @resume="resumePlayback"
                             @seek="seekTo"
-                            @previous="command((sdk) => sdk.previousTrack())"
+                            @previous="previousTrack"
                             @toggle="startPlayback"
                             @next="command((sdk) => sdk.nextTrack())"
                         />

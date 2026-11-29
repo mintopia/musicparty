@@ -79,3 +79,27 @@ it('offers to resume the paused track rather than the next request after the ses
         ->and($target->track->id)->toBe('A')
         ->and($target->positionMs)->toBe(72000);
 });
+
+it('resumes by URI at position zero when the paused track is at 0:00', function () {
+    [$party, $fake] = pausedOnA();
+    $fake->withPlayback(new PlaybackState(false, 'A', null, 200000, 0, CarbonImmutable::now(), false, 'off', 'dev-1', 'Device', PlaybackSource::Polling));
+    Sanctum::actingAs($party->user);
+
+    $this->postJson(route('api.v1.parties.control', $party), ['action' => 'play'])->assertOk();
+
+    $calls = $fake->callsTo('play');
+    expect($calls)->toHaveCount(1)
+        ->and($calls[0][1]->id)->toBe('A')
+        ->and($calls[0][2])->toBe(0);
+});
+
+it('does not restart a deliberately paused party when forcing playback after the session drops', function () {
+    [$party, $fake] = pausedOnA();
+    $party->forceFill(['force' => true, 'device_id' => 'dev-1'])->saveQuietly();
+    $fake->withPlayback(null);
+
+    app(PlaybackSync::class)->sync($party->fresh());
+
+    expect($fake->callsTo('playInContext'))->toBeEmpty()
+        ->and($fake->callsTo('play'))->toBeEmpty();
+});
