@@ -107,7 +107,7 @@ it('drops a state whose sampledAt is older than the last applied', function () {
         ->and($fresh->playback_sampled_at->diffInMilliseconds(now(), true))->toBeLessThan(2);
 });
 
-it('lets the latest sampledAt win when two sources send', function () {
+it('lets a playing frame from another source take over regardless of its sampledAt', function () {
     [$party] = pushedParty();
     $sync = app(PlaybackSync::class);
 
@@ -116,8 +116,8 @@ it('lets the latest sampledAt win when two sources send', function () {
     $sync->apply($party->fresh(), pushedState('A', PlaybackSource::WebPlayer, CarbonImmutable::now()->subSeconds(2)));
 
     $fresh = $party->fresh();
-    expect(Song::find($fresh->song_id)->provider_track_id)->toBe('B')
-        ->and($fresh->playback_source)->toBe(PlaybackSource::Encore);
+    expect(Song::find($fresh->song_id)->provider_track_id)->toBe('A')
+        ->and($fresh->playback_source)->toBe(PlaybackSource::WebPlayer);
 });
 
 it('lets polling take over when Encore reports logged out or an error', function (PlaybackConnectionStatus $status) {

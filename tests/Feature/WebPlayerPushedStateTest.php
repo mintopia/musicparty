@@ -3,6 +3,7 @@
 use App\Events\Party\UpdatedEvent as PartyUpdatedEvent;
 use App\Events\User\SpotifyAccessTokenUpdatedEvent;
 use App\Events\WebPlayerTokenRefreshed;
+use App\Http\Controllers\WebPlayerController;
 use App\Jobs\ApplyPushedPlaybackState;
 use App\Models\Party;
 use App\Models\PlayedSong;
@@ -19,6 +20,7 @@ use App\Services\Playback\WebPlayerStateMapper;
 use App\Services\PlaybackStatus;
 use App\Services\PlaybackSync;
 use Illuminate\Broadcasting\PrivateChannel;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Tests\Support\FakeSpotify;
@@ -218,6 +220,36 @@ it('lets a playing Encore playback state take over from the Web Player', functio
     $fresh = $party->fresh();
     expect($fresh->playback_source)->toBe(PlaybackSource::Encore)
         ->and($fresh->song?->provider_track_id)->toBe('B');
+});
+
+function playEncoreTrackA(Party $party): void
+{
+    applyEncoreFrame($party, 'playback_state', [
+        'status' => 'playing',
+        'position' => ['position_ms' => 1000, 'timestamp_ms' => now()->getTimestampMs()],
+        'item' => ['uri' => 'fake:track:A', 'decorations' => ['playback' => ['duration_ms' => 200000]]],
+    ]);
+}
+
+it('lets a playing Web Player frame take over from a playing Encore whose state is remembered with a newer clock', function () {
+    [$party] = webPlayerParty();
+    playEncoreTrackA($party);
+    expect($party->fresh()->playback_source)->toBe(PlaybackSource::Encore);
+
+    new ApplyPushedPlaybackState("private-webplayer.{$party->code}", 'client-state', json_encode(webPlayerFrame(['timestamp' => now()->subSeconds(5)->getTimestampMs()])))
+        ->handle(app(PushedStateRouter::class), app(PlaybackSync::class));
+
+    expect($party->fresh()->playback_source)->toBe(PlaybackSource::WebPlayer);
+});
+
+it('does not let a leftover Encore position sync retake the source after the Web Player is activated', function () {
+    [$party] = webPlayerParty();
+    playEncoreTrackA($party);
+
+    app(WebPlayerController::class)->activate($party, Request::create('/', 'POST', ['device_id' => 'dev-1']));
+    applyEncoreFrame($party, 'position_sync', ['position' => ['position_ms' => 9000, 'timestamp_ms' => now()->getTimestampMs()]]);
+
+    expect($party->fresh()->playback_source)->toBe(PlaybackSource::WebPlayer);
 });
 
 it('merges an Encore position sync onto the previous Encore frame', function () {

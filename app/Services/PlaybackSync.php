@@ -169,7 +169,7 @@ class PlaybackSync
     }
 
     /**
-     * While another pushed source is live, only a playing frame may take over. It takes over a source that is not playing outright, and is ordered by clock against one that is, since only one device should be playing.
+     * While another pushed source is live, only a playing frame may take over. A playing frame takes over outright, since the last device to start playing is the one in use and clocks from different sources are not comparable.
      */
     protected function isStaleOrdered(Party $party, PlaybackState $state): bool
     {
@@ -178,9 +178,8 @@ class PlaybackSync
             if (! $state->isPlaying) {
                 return true;
             }
-            if ($state->source === PlaybackSource::Encore || $this->status->recall($party)?->isPlaying !== true) {
-                return false;
-            }
+
+            return false;
         } elseif ($state->source === PlaybackSource::Encore || $current !== $state->source) {
             return false;
         }

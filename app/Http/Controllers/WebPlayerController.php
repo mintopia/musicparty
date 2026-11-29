@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Party;
 use App\Services\Music\Data\PlaybackSource;
 use App\Services\PlaybackControl;
+use App\Services\PlaybackStatus;
 use App\Services\Spotify\SpotifyGateway;
 use App\Services\Spotify\SpotifyRelinkRequiredException;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +17,7 @@ use Throwable;
 
 class WebPlayerController extends Controller
 {
-    public function __construct(protected PlaybackControl $playback) {}
+    public function __construct(protected PlaybackControl $playback, protected PlaybackStatus $status) {}
 
     public function show(Party $party): Response
     {
@@ -48,6 +49,10 @@ class WebPlayerController extends Controller
         $party->playback_source = PlaybackSource::WebPlayer;
         $party->playback_received_at = now();
         $party->save();
+        $remembered = $this->status->recall($party);
+        if ($remembered !== null && $remembered->source !== PlaybackSource::WebPlayer) {
+            $this->status->remember($party, $remembered->withSource(PlaybackSource::WebPlayer));
+        }
 
         return response()->json(['status' => 'ok'])->header('Cache-Control', 'no-store, private');
     }
