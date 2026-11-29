@@ -9,6 +9,7 @@ import PartyPlayer from '@/components/PartyPlayer.vue';
 import SearchResultsSection from '@/components/SearchResultsSection.vue';
 import SearchSuggestions from '@/components/Search/SearchSuggestions.vue';
 import {useEcho} from '@/composables/useEcho';
+import {onRequestRejected} from '@/composables/useRejectionNotice';
 import {useRequestTrack} from '@/composables/useRequestTrack';
 import AppLayout from '@/layouts/AppLayout.vue';
 import {flaggedWithdrawUrl} from '@/lib/flagged';
@@ -147,17 +148,7 @@ partyChannel.listen<{id: number; played?: boolean}>('UpcomingSong\\RemovedEvent'
 });
 
 const authUser = usePage<SharedProps>().props.auth.user;
-if (authUser) {
-    const userChannel = useEcho().privateChannel(`user.${authUser.id}`) as {
-        listen<T>(event: string, cb: (payload: T) => void): unknown;
-    };
-    userChannel.listen<{message: string; track?: {name?: string}}>('FlaggedRequestRejected', (payload) => {
-        showMessage(
-            `Your request${payload.track?.name ? ` for ${payload.track.name}` : ''} was rejected: ${payload.message}`,
-        );
-        router.reload({only: ['results']});
-    });
-}
+onRequestRejected(() => router.reload({only: ['results']}));
 
 function showMessage(text: string): void {
     message.value = text;

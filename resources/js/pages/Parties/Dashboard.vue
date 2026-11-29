@@ -22,6 +22,9 @@ const props = defineProps<DashboardProps>();
 const PLAYBACK_ISSUES = ['relink_required', 'player_stale', 'no_device', 'outside'];
 
 const state = ref<LegacyPartyState>(props.playerState);
+const upNext = ref<DashboardRequest[]>(props.upNext);
+const upcoming = ref(props.upcoming);
+const attention = ref(props.attention);
 const now = useTicker(
     () => props.control.health.receivedAt !== null,
     () => props.control.health.receivedAt,
@@ -37,7 +40,7 @@ const status = computed(() =>
 );
 const issues = computed(() => {
     const own = attentionIssue(status.value);
-    const rest = props.attention.issues.filter((issue) => !PLAYBACK_ISSUES.includes(issue.code));
+    const rest = attention.value.issues.filter((issue) => !PLAYBACK_ISSUES.includes(issue.code));
     return own ? [own, ...rest] : rest;
 });
 const deleting = ref<DashboardRequest | null>(null);
@@ -48,6 +51,24 @@ watch(
     () => props.playerState,
     (next) => {
         state.value = next;
+    },
+);
+watch(
+    () => props.upNext,
+    (next) => {
+        upNext.value = next;
+    },
+);
+watch(
+    () => props.upcoming,
+    (next) => {
+        upcoming.value = next;
+    },
+);
+watch(
+    () => props.attention,
+    (next) => {
+        attention.value = next;
     },
 );
 
@@ -63,9 +84,7 @@ function notify(message: string): void {
 }
 
 provide(notifyKey, notify);
-const {connected} = useDashboardSync(props.party.code, (next) => {
-    state.value = next;
-});
+const {connected} = useDashboardSync(props.party.code, {state, upNext, upcoming, attention});
 
 onBeforeUnmount(() => {
     if (noticeTimer !== null) {

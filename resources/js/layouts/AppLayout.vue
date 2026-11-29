@@ -5,7 +5,9 @@ import AppliedEntropyCredit from '@/components/AppliedEntropyCredit.vue';
 import AppliedEntropyFooter from '@/components/AppliedEntropyFooter.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import SiteLegalLinks from '@/components/SiteLegalLinks.vue';
+import Toast from '@/components/Toast.vue';
 import {useColorMode} from '@/composables/useColorMode';
+import {useRejectionNotice} from '@/composables/useRejectionNotice';
 import {useSuspensionSync} from '@/composables/useSuspensionSync';
 import {flaggedCountFor, useFlaggedCountSync} from '@/composables/useFlaggedCounts';
 import {buildNavigation, isActive, isLinkActive} from '@/lib/navigation';
@@ -50,6 +52,7 @@ function toggleDropdown(key: string, active: boolean): void {
 useColorMode();
 useFlaggedCountSync();
 useSuspensionSync();
+const {notice: rejectionNotice} = useRejectionNotice();
 </script>
 
 <template>
@@ -185,6 +188,13 @@ useSuspensionSync();
             <main id="main" class="page-body">
                 <div class="container-xl">
                     <FlashMessages />
+                    <Toast
+                        v-if="rejectionNotice"
+                        :message="rejectionNotice"
+                        variant="danger"
+                        data-test="rejection-notice"
+                        @dismiss="rejectionNotice = null"
+                    />
                     <slot />
                 </div>
             </main>

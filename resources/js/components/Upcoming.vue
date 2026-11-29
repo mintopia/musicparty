@@ -9,6 +9,14 @@ import QueueEmpty from '@/components/Upcoming/QueueEmpty.vue';
 import QueueLoader from '@/components/Upcoming/QueueLoader.vue';
 import QueueRow from '@/components/Upcoming/QueueRow.vue';
 import Toast from '@/components/Toast.vue';
+import {
+    applyQueueUpdate,
+    createVersionGuard,
+    placeItem,
+    sortQueue,
+    upsertItem,
+    withoutItem,
+} from '@/lib/queueEvents';
 import {destroy, index} from '@/routes/api/v1/parties/upcomingsongs';
 import {store as storeVote} from '@/routes/api/v1/parties/upcomingsongs/vote';
 import type {LegacyUpcomingSong, SharedProps} from '@/types';
@@ -70,72 +78,15 @@ function openSchedule(song: LegacyUpcomingSong, event?: MouseEvent): void {
     scheduling.value = song;
 }
 
-function sortUpcoming(): void {
-    upcoming.value.sort((alpha, bravo) => {
-        if (Boolean(alpha.held) !== Boolean(bravo.held)) {
-            return alpha.held ? 1 : -1;
-        }
-        if (Boolean(alpha.scheduled_for) !== Boolean(bravo.scheduled_for)) {
-            return alpha.scheduled_for ? -1 : 1;
-        }
-        if (alpha.scheduled_for && bravo.scheduled_for) {
-            const byTime = Date.parse(alpha.scheduled_for) - Date.parse(bravo.scheduled_for);
-            if (byTime !== 0) {
-                return Math.sign(byTime);
-            }
-        }
-        if (alpha.score !== bravo.score) {
-            return Math.sign(bravo.score - alpha.score);
-        }
-        const diff = Math.sign(Date.parse(alpha.created_at) - Date.parse(bravo.created_at));
-
-        return diff === 0 ? Math.sign(alpha.id - bravo.id) : diff;
-    });
-}
-
-function placeAtPosition(item: LegacyUpcomingSong): void {
-    if (item.position === undefined) {
-        sortUpcoming();
-        return;
-    }
-    removeItem(item.id);
-    upcoming.value.splice(Math.min(item.position - 1, upcoming.value.length), 0, item);
-}
-
-const appliedVersions = new Map<number, number>();
+const isStale = createVersionGuard();
 let resyncSequence = 0;
 let resyncTimer: ReturnType<typeof setTimeout> | null = null;
-
-function isStale(id: number, version: number | undefined): boolean {
-    if (version === undefined) {
-        return false;
-    }
-    if (version < (appliedVersions.get(id) ?? 0)) {
-        return true;
-    }
-    appliedVersions.set(id, version);
-
-    return false;
-}
 
 function applyUpdate(payload: LegacyUpcomingSong): void {
     if (isStale(payload.id, payload.version)) {
         return;
     }
-    const existing = upcoming.value.find((song) => song.id === payload.id);
-    if (
-        existing === undefined &&
-        payload.position !== undefined &&
-        !listComplete.value &&
-        payload.position > upcoming.value.length + 1
-    ) {
-        return;
-    }
-    addOrUpdateItem(payload, true);
-    if (payload.random_order && existing !== undefined) {
-        return;
-    }
-    placeAtPosition(upcoming.value.find((song) => song.id === payload.id) ?? payload);
+    upcoming.value = applyQueueUpdate(upcoming.value, payload, listComplete.value);
 }
 
 function applyRemoval(payload: {id: number; version?: number}): void {
@@ -154,21 +105,20 @@ function scheduleResync(): void {
     }, 150);
 }
 
-function addOrUpdateItem(newItem: LegacyUpcomingSong, fromPubSub = false): void {
-    const position = upcoming.value.findIndex((existing) => existing.id === newItem.id);
-    if (position === -1) {
-        upcoming.value.push(newItem);
-        return;
-    }
-    if (fromPubSub) {
-        newItem.vote = upcoming.value[position].vote;
-        newItem.held ??= upcoming.value[position].held;
-    }
-    upcoming.value.splice(position, 1, newItem);
+function addOrUpdateItem(newItem: LegacyUpcomingSong): void {
+    upcoming.value = upsertItem(upcoming.value, newItem);
+}
+
+function placeAtPosition(item: LegacyUpcomingSong): void {
+    upcoming.value = placeItem(upcoming.value, item);
+}
+
+function sortUpcoming(): void {
+    sortQueue(upcoming.value);
 }
 
 function removeItem(id: number): void {
-    upcoming.value = upcoming.value.filter((song) => song.id !== id);
+    upcoming.value = withoutItem(upcoming.value, id);
 }
 
 async function vote(songId: number, value: number): Promise<void> {

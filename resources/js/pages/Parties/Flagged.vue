@@ -3,7 +3,7 @@ import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import {partyCrumbs} from '@/lib/breadcrumbs';
 import {Head, router} from '@inertiajs/vue3';
 import axios from 'axios';
-import {computed, ref} from 'vue';
+import {computed, ref, watch} from 'vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import ModerationTabs from '@/components/ModerationTabs.vue';
@@ -32,7 +32,17 @@ const rejectOpen = ref(false);
 const rejectMessage = ref('');
 const error = ref<string | null>(null);
 
-const channel = useEcho().privateChannel(`party.${props.party.code}.managers`) as {
+watch(
+    () => props.flagged,
+    (next) => {
+        items.value = [...next];
+        selected.value = selected.value.filter((id) => next.some((item) => item.id === id));
+    },
+);
+
+const echo = useEcho();
+echo.onReconnect(() => router.reload({only: ['flagged']}));
+const channel = echo.privateChannel(`party.${props.party.code}.managers`) as {
     listen<T>(event: string, cb: (payload: T) => void): unknown;
 };
 

@@ -1,6 +1,7 @@
 import {router, usePage} from '@inertiajs/vue3';
 import {onBeforeUnmount} from 'vue';
 import {useEcho} from '@/composables/useEcho';
+import {createVersionGuard} from '@/lib/queueEvents';
 import type {SharedProps, TrackAnnotation} from '@/types';
 
 type Subscription = {
@@ -32,20 +33,8 @@ function freshAgo(createdAt: string | null | undefined): string | null {
 }
 
 export function useQueueSync(party: string, only: string[], tracks: () => TrackAnnotation[]): void {
-    const appliedVersions = new Map<number, number>();
     const viewerId = usePage<SharedProps>().props.auth.user?.id ?? null;
-
-    const isStale = (id: number, version: number | undefined): boolean => {
-        if (version === undefined) {
-            return false;
-        }
-        if (version < (appliedVersions.get(id) ?? 0)) {
-            return true;
-        }
-        appliedVersions.set(id, version);
-
-        return false;
-    };
+    const isStale = createVersionGuard();
 
     const applyUpdate = (payload: UpdatedPayload): void => {
         if (isStale(payload.id, payload.version)) {

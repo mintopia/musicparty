@@ -817,17 +817,30 @@ describe('quick links', () => {
 });
 
 describe('live updates', () => {
-    it('reloads control and the queue after a party update', () => {
+    it('applies a party update in place without reloading when playback has not moved on', () => {
         vi.useFakeTimers();
         mountPage();
 
         echo.handlers['Party\\UpdatedEvent'](makeProps().playerState as never);
-        expect(inertia.reload).not.toHaveBeenCalled();
-        vi.advanceTimersByTime(250);
+        vi.advanceTimersByTime(10000);
 
-        expect(inertia.reload).toHaveBeenCalledTimes(1);
-        const only = (inertia.reload.mock.calls[0][0] as {only: string[]}).only;
-        expect([...only].sort()).toEqual(['attention', 'control', 'party', 'upNext', 'upcoming']);
+        expect(inertia.reload).not.toHaveBeenCalled();
+    });
+
+    it('applies queue events in place without reloading', async () => {
+        vi.useFakeTimers();
+        const wrapper = mountPage({state: 'hidden'});
+
+        echo.handlers['UpcomingSong\\UpdatedEvent']({
+            ...request(4, 'Kernkraft 400 (remix)'),
+            position: 1,
+            version: 5,
+        } as never);
+        await wrapper.vm.$nextTick();
+        vi.advanceTimersByTime(10000);
+
+        expect(wrapper.text()).toContain('Kernkraft 400 (remix)');
+        expect(inertia.reload).not.toHaveBeenCalled();
     });
 
     it('reloads only the volatile props after a reconnect, spread over a wide jitter window', () => {
@@ -842,7 +855,9 @@ describe('live updates', () => {
         vi.advanceTimersByTime(5000);
 
         expect(inertia.reload).toHaveBeenCalledTimes(1);
-        expect(inertia.reload).toHaveBeenCalledWith({only: ['playerState', 'upNext', 'upcoming']});
+        expect(inertia.reload).toHaveBeenCalledWith({
+            only: ['playerState', 'upNext', 'upcoming', 'control', 'attention'],
+        });
         vi.restoreAllMocks();
     });
 
@@ -850,20 +865,21 @@ describe('live updates', () => {
         vi.useFakeTimers();
         mountPage();
 
-        vi.advanceTimersByTime(15000);
+        vi.advanceTimersByTime(18000);
 
         expect(inertia.reload).toHaveBeenCalledWith({only: ['control', 'attention']});
     });
 
-    it('reloads attention when a flagged request changes', () => {
+    it('applies a flagged request to the attention list in place', async () => {
         vi.useFakeTimers();
-        mountPage();
+        const wrapper = mountPage();
 
-        echo.handlers['FlaggedRequestAdded']();
-        vi.advanceTimersByTime(250);
+        echo.handlers['FlaggedRequestAdded']({...flagged(42, 'Brand new flag'), flaggedCount: 1} as never);
+        await wrapper.vm.$nextTick();
+        vi.advanceTimersByTime(10000);
 
-        const only = (inertia.reload.mock.calls[0][0] as {only: string[]}).only;
-        expect(only).toContain('attention');
+        expect(wrapper.text()).toContain('Brand new flag');
+        expect(inertia.reload).not.toHaveBeenCalled();
     });
 });
 
