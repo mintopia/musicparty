@@ -22,7 +22,7 @@ function deliver(PartyNotification $notification, int $subjectId, ?Job $queueJob
     if ($queueJob !== null) {
         $job->setJob($queueJob);
     }
-    app()->call([$job, 'handle']);
+    app()->call($job->handle(...));
 
     return $job;
 }
@@ -199,7 +199,7 @@ it('retries with backoff on other failures and shows the error', function () {
     expect(fn () => deliver($notification, $played->id))->toThrow(RuntimeException::class);
 
     expect($notification->refresh()->last_error)->toContain('500')
-        ->and((new DeliverNotification($notification, $played->id))->backoff())->not->toBeEmpty();
+        ->and(new DeliverNotification($notification, $played->id)->backoff())->not->toBeEmpty();
 });
 
 it('records a connection failure as the last error and retries', function () {

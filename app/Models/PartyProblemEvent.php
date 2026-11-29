@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProblemState;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -19,11 +20,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property-read Party $party
  */
+#[Fillable(['party_id', 'code', 'kind', 'fact', 'detail'])]
 class PartyProblemEvent extends Model
 {
     public const UPDATED_AT = null;
-
-    protected $fillable = ['party_id', 'code', 'kind', 'fact', 'detail'];
 
     /**
      * @return array<string, string>

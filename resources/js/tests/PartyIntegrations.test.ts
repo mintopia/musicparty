@@ -1,6 +1,5 @@
 import {flushPromises, mount} from '@vue/test-utils';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
-import axios from 'axios';
 import Edit from '@/pages/Parties/Edit.vue';
 import type {NotificationRow} from '@/lib/notifications';
 

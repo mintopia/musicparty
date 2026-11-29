@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\NotificationDestination;
 use App\Enums\NotificationEvent;
 use Database\Factories\PartyNotificationFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,14 +28,13 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Party $party
  */
+#[Fillable(['party_id', 'integration', 'event', 'url', 'enabled', 'disabled_reason', 'last_sent_at', 'last_error', 'last_error_at'])]
 class PartyNotification extends Model
 {
     /** @use HasFactory<PartyNotificationFactory> */
     use HasFactory;
 
     public const string INTEGRATION_WEBHOOK = 'webhook';
-
-    protected $fillable = ['party_id', 'integration', 'event', 'url', 'enabled', 'disabled_reason', 'last_sent_at', 'last_error', 'last_error_at'];
 
     protected $hidden = ['url'];
 
