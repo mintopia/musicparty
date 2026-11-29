@@ -118,7 +118,7 @@ describe('admin users', () => {
             'Discord',
         ]);
         await chips[0]!.trigger('click');
-        await chips[4]!.trigger('click');
+        await chips[5]!.trigger('click');
         expect(inertia.get).toHaveBeenLastCalledWith(
             '/admin/users',
             {order: 'nickname', order_direction: 'desc', q: 'ali', role: 'admin', provider: 'discord'},
