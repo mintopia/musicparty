@@ -89,22 +89,50 @@
 
 .mp-savebar {
     position: sticky;
-    inset-block-end: 0;
+    inset-block-end: max(var(--mp-space-3), env(safe-area-inset-bottom));
     z-index: 5;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--mp-space-3);
+    justify-content: space-between;
+    gap: var(--mp-space-2) var(--mp-space-4);
     margin-block-start: var(--mp-space-5);
     padding: var(--mp-space-3) var(--mp-space-4);
     border: 1px solid var(--tblr-border-color);
-    border-radius: var(--tblr-border-radius);
+    border-radius: var(--tblr-border-radius-lg, var(--tblr-border-radius));
     background: var(--tblr-bg-surface);
-    box-shadow: 0 -6px 18px rgb(0 0 0 / 8%);
 
-    .mp-grow {
-        flex: 1 1 auto;
+    .mp-savebar-summary {
+        min-inline-size: 0;
         color: var(--tblr-secondary-color);
+        font-size: 0.875rem;
+    }
+
+    .mp-savebar-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--mp-space-2);
+        margin-inline-start: auto;
+    }
+
+    .btn {
+        min-block-size: 44px;
+    }
+
+    @media (max-width: 575.98px) {
+        padding: var(--mp-space-3);
+
+        .mp-savebar-summary {
+            flex: 1 0 100%;
+        }
+
+        .mp-savebar-actions {
+            flex: 1 0 100%;
+        }
+
+        .btn-primary {
+            flex: 1;
+        }
     }
 }
 

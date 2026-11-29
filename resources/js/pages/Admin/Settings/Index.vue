@@ -7,6 +7,7 @@ import GeneralSettingsPanel from '@/components/AdminSettings/GeneralSettingsPane
 import SocialProvidersPanel from '@/components/AdminSettings/SocialProvidersPanel.vue';
 import SettingsTabs from '@/components/AdminSettings/SettingsTabs.vue';
 import PageHead from '@/components/PageHead.vue';
+import SaveBar from '@/components/SaveBar.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import {adminCrumbs} from '@/lib/breadcrumbs';
 import {SETTINGS_TABS, type SettingField, type SettingsTabId, type SocialProviderRow} from '@/lib/adminSettings';
@@ -58,21 +59,12 @@ function submit(): void {
                     <BrandingSettingsPanel v-show="tab === 'branding'" :form="form" :settings="settings" />
                 </div>
 
-                <div
+                <SaveBar
                     v-if="changedCount > 0"
-                    class="mp-savebar"
-                    role="region"
-                    aria-label="Unsaved changes"
-                    data-test="save-bar"
-                >
-                    <span class="mp-grow" aria-live="polite">
-                        {{ changedCount }} unsaved {{ changedCount === 1 ? 'change' : 'changes' }}
-                    </span>
-                    <button type="button" class="btn btn-link" :disabled="form.processing" @click="discard">
-                        Discard
-                    </button>
-                    <button type="submit" class="btn btn-primary" :disabled="form.processing">Save changes</button>
-                </div>
+                    :summary="`${changedCount} unsaved ${changedCount === 1 ? 'change' : 'changes'}`"
+                    :saving="form.processing"
+                    @discard="discard"
+                />
             </form>
 
             <SocialProvidersPanel v-show="tab === 'providers'" :social-providers="socialProviders" />

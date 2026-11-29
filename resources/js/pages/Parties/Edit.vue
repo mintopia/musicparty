@@ -2,6 +2,7 @@
 import {Head, router, useForm} from '@inertiajs/vue3';
 import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
+import SaveBar from '@/components/SaveBar.vue';
 import PartyModsTab from '@/components/PartyModsTab.vue';
 import PartyPlayer from '@/components/PartyPlayer.vue';
 import PartySettingsFields from '@/components/PartySettingsFields.vue';
@@ -315,15 +316,7 @@ function holdFlagged(): void {
                     />
                 </div>
 
-                <div v-if="dirty" class="save-bar" role="region" aria-label="Unsaved changes" data-test="save-bar">
-                    <span class="save-summary" aria-live="polite" data-test="save-summary">{{ changeSummary }}</span>
-                    <button type="button" class="btn btn-link" :disabled="saving" data-test="discard" @click="discard">
-                        Discard
-                    </button>
-                    <button type="submit" class="btn btn-primary" :disabled="saving" data-test="save">
-                        Save changes
-                    </button>
-                </div>
+                <SaveBar v-if="dirty" :summary="changeSummary" :saving="saving" @discard="discard" />
             </form>
         </div>
     </AppLayout>
@@ -334,48 +327,10 @@ function holdFlagged(): void {
     padding: 1.5rem 0 2rem;
 }
 
-.save-bar {
-    position: sticky;
-    bottom: 0;
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.75rem;
-    padding: 0.75rem 0;
-    border-top: 1px solid var(--tblr-border-color);
-    background: var(--tblr-bg-surface, var(--tblr-body-bg));
-}
-
 .settings-lede {
     margin: 0.5rem 0 0;
     max-inline-size: 64ch;
     color: var(--tblr-secondary-color);
     font-size: 1rem;
-}
-
-.save-bar .btn {
-    min-block-size: 44px;
-}
-
-@media (max-width: 575.98px) {
-    .save-bar {
-        flex-wrap: wrap;
-        gap: 0.5rem 0.75rem;
-    }
-
-    .save-summary {
-        flex: 1 0 100%;
-    }
-
-    .save-bar .btn-primary {
-        flex: 1;
-    }
-}
-
-.save-summary {
-    margin-right: auto;
-    color: var(--tblr-secondary);
-    font-size: 0.875rem;
 }
 </style>
