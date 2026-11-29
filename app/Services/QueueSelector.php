@@ -9,11 +9,13 @@ use App\Models\UpcomingSong;
 use App\Models\User;
 use App\Mods\Contracts\ModifiesScore;
 use App\Mods\ModExtensions;
+use App\Services\Music\Data\PlaybackState;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\Requests\RequestLocks;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Random\Randomizer;
 use Throwable;
@@ -58,7 +60,9 @@ class QueueSelector
         Log::debug("{$party}: Checking if we need to add tracks to queue");
         $current = $party->fresh() ?? $party;
         $provider = $this->providers->forParty($party, Purpose::Control);
-        $depth = $provider->queueDepth();
+        $state = app(PlaybackStatus::class)->recall($party);
+        $depth = $this->knownDepth($party, $state) ?? $provider->queueDepth();
+        $this->rememberDepth($party, $state, $depth);
         Log::debug("{$party}: Queue contains {$depth} tracks after the current one");
         $toAdd = self::QUEUE_LENGTH - $depth;
         if ($toAdd < 1) {
@@ -98,6 +102,36 @@ class QueueSelector
                 $provider->appendToPlaylist($current->history_playlist_id, [$track]);
             }
         }
+    }
+
+    /**
+     * The queue depth known without asking the provider: a pushed Player reports its own upcoming tracks, and otherwise
+     * the last depth read for the same current track stands while it still holds a track.
+     */
+    protected function knownDepth(Party $party, ?PlaybackState $state): ?int
+    {
+        if ($state === null) {
+            return null;
+        }
+        if ($state->source->isPushed() && $state->upcomingTrackIds !== []) {
+            return count($state->upcomingTrackIds);
+        }
+        $last = Cache::get($this->depthKey($party));
+        if (is_array($last) && $last['trackId'] === $state->trackId && $last['depth'] >= self::QUEUE_LENGTH) {
+            return $last['depth'];
+        }
+
+        return null;
+    }
+
+    protected function rememberDepth(Party $party, ?PlaybackState $state, int $depth): void
+    {
+        Cache::put($this->depthKey($party), ['trackId' => $state?->trackId, 'depth' => $depth], 3600);
+    }
+
+    protected function depthKey(Party $party): string
+    {
+        return "party.{$party->id}.queue-depth";
     }
 
     /**
@@ -266,7 +300,9 @@ class QueueSelector
             $request->song()->associate($song);
             $request->user()->associate($user);
         }
-        $request->forceFill($attributes)->save();
+        $request->forceFill($attributes);
+        $request->score = (int) $request->score_adjustment + ($request->exists ? (int) $request->votes()->sum('value') : 0);
+        $request->save();
         $request->updateScore();
 
         return $request;
