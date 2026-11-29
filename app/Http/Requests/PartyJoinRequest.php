@@ -9,11 +9,6 @@ use Illuminate\Validation\Rule;
 
 class PartyJoinRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     protected function prepareForValidation(): void
     {
         $code = $this->input('code');

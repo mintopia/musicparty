@@ -11,11 +11,6 @@ class ProfileUpdateRequest extends FormRequest
 {
     use ResolvesAuthenticatedUser;
 
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */

@@ -20,11 +20,6 @@ class PartyRequest extends FormRequest
 {
     use ResolvesAuthenticatedUser;
 
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     protected function prepareForValidation(): void
     {
         if ($this->has('code') && is_string($this->input('code'))) {

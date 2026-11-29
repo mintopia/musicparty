@@ -12,11 +12,6 @@ use Illuminate\Validation\Validator;
 
 class PartyModerationRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * Reject regex rules that do not compile or exceed the length cap.
      */

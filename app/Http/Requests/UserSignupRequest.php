@@ -12,11 +12,6 @@ class UserSignupRequest extends FormRequest
 {
     use ResolvesAuthenticatedUser;
 
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * @return array<string, string>
      */
