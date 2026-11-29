@@ -281,6 +281,12 @@ class PlaybackSync
     {
         $this->refreshLock();
         $previous = $this->status->recall($party);
+        if ($this->isDroppedPausedSession($previous, $state)) {
+            Log::debug("{$party}: Provider reports nothing while paused, keeping the paused track");
+            $this->status->markSynced($party);
+
+            return true;
+        }
         $seeked = $previous !== null && $previous->differsOnlyInProgress($state) && $this->deviatesFromExtrapolation($previous, $state);
         $this->seekDetected = $seeked;
         $progressOnly = $previous !== null
@@ -321,6 +327,17 @@ class PlaybackSync
         Log::info("{$party}: Finished updating state");
 
         return false;
+    }
+
+    /**
+     * Spotify forgets a paused session after a while and then reports nothing, which must not erase the track and position a resume needs.
+     */
+    protected function isDroppedPausedSession(?PlaybackState $previous, PlaybackState $state): bool
+    {
+        return $state->trackId === null
+            && ! $state->source->isPushed()
+            && $previous?->trackId !== null
+            && ! $previous->isPlaying;
     }
 
     /**

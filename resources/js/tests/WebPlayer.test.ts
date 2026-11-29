@@ -279,6 +279,7 @@ describe('WebPlayer', () => {
         echo.handlers['.next']({} as never);
         echo.handlers['.skip_prev']({} as never);
         echo.handlers['.seek']({position_ms: 5000} as never);
+        await flushPromises();
 
         expect(spotify.resume).toHaveBeenCalled();
         expect(spotify.pause).toHaveBeenCalled();
@@ -318,6 +319,51 @@ describe('WebPlayer', () => {
         await wrapper.get('[data-test="start"]').trigger('click');
         expect(spotify.togglePlay).toHaveBeenCalled();
         expect(axios.post).not.toHaveBeenCalled();
+    });
+
+    describe('resuming a paused Player', () => {
+        async function pausedPlayer() {
+            const wrapper = await mountPlayer();
+            spotify.listeners.ready({device_id: 'dev1'});
+            spotify.listeners.player_state_changed(state({paused: true}));
+            await flushPromises();
+            vi.mocked(axios.post).mockClear();
+
+            return wrapper;
+        }
+
+        it('resumes through the SDK while Spotify still holds the session', async () => {
+            const wrapper = await pausedPlayer();
+
+            await wrapper.get('[data-test="start"]').trigger('click');
+            await flushPromises();
+
+            expect(spotify.resume).toHaveBeenCalled();
+            expect(spotify.togglePlay).not.toHaveBeenCalled();
+            expect(axios.post).not.toHaveBeenCalled();
+        });
+
+        it('asks the server to resume the track when Spotify has dropped the session', async () => {
+            const wrapper = await pausedPlayer();
+            spotify.getCurrentState.mockResolvedValue(null);
+
+            await wrapper.get('[data-test="start"]').trigger('click');
+            await flushPromises();
+
+            expect(axios.post).toHaveBeenCalledWith('/activate', {device_id: 'dev1'});
+            expect(spotify.resume).not.toHaveBeenCalled();
+        });
+
+        it('applies the same rule to a play command from the Dashboard', async () => {
+            await pausedPlayer();
+            spotify.getCurrentState.mockResolvedValue(null);
+
+            echo.handlers['.play'](undefined as never);
+            await flushPromises();
+
+            expect(axios.post).toHaveBeenCalledWith('/activate', {device_id: 'dev1'});
+            expect(spotify.resume).not.toHaveBeenCalled();
+        });
     });
 
     it('warns before unload only while it is the active Player', async () => {

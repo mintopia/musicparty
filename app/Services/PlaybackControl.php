@@ -24,6 +24,7 @@ class PlaybackControl
         protected PlaybackSync $sync,
         protected QueueSelector $selector,
         protected ContextPlaylist $context,
+        protected PlaybackStatus $status,
     ) {}
 
     public function perform(Party $party, string $action, ?string $deviceId = null, ?int $positionMs = null): void
@@ -155,7 +156,10 @@ class PlaybackControl
             return;
         }
 
-        $ran = $this->sync->withLock($party, fn () => $provider->playInContext($this->context->ensure($party, $provider), $track, $deviceId));
+        $paused = $this->status->recall($party);
+        $positionMs = $paused !== null && $paused->trackId === $track->id && ! $paused->isPlaying ? $paused->progressMs : 0;
+
+        $ran = $this->sync->withLock($party, fn () => $provider->playInContext($this->context->ensure($party, $provider), $track, $deviceId, $positionMs));
         if (! $ran) {
             throw new PlaybackBusyException;
         }

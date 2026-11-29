@@ -106,7 +106,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
         }
     }
 
-    channel.listen('.play', () => command((sdk) => sdk.resume()));
+    channel.listen('.play', () => command(resumeCurrent));
     channel.listen('.pause', () => command((sdk) => sdk.pause()));
     channel.listen('.next', () => command((sdk) => sdk.nextTrack()));
     channel.listen('.skip_prev', () => command((sdk) => sdk.previousTrack()));
@@ -284,13 +284,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
         document.body.appendChild(script);
     }
 
-    async function startPlayback(): Promise<void> {
-        await player?.activateElement();
-        if (track.value !== null) {
-            await player?.togglePlay();
-
-            return;
-        }
+    async function activateOnServer(): Promise<void> {
         if (deviceId === null) {
             return;
         }
@@ -303,6 +297,30 @@ export function useWebPlayer(props: WebPlayerOptions) {
                 fail('Could not start playback.');
             }
         }
+    }
+
+    async function resumeCurrent(sdk: SpotifyPlayer): Promise<void> {
+        if ((await sdk.getCurrentState()) === null) {
+            await activateOnServer();
+
+            return;
+        }
+        await sdk.resume();
+    }
+
+    async function startPlayback(): Promise<void> {
+        await player?.activateElement();
+        if (track.value === null) {
+            await activateOnServer();
+
+            return;
+        }
+        if (paused.value && player !== null) {
+            await resumeCurrent(player);
+
+            return;
+        }
+        await player?.togglePlay();
     }
 
     async function resumePlayback(): Promise<void> {
