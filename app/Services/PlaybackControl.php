@@ -100,7 +100,7 @@ class PlaybackControl
         }
 
         $command = match ($action) {
-            'play' => ['type' => 'play', ...$this->pausedTarget($party)],
+            'play' => ['type' => 'play'],
             'pause' => ['type' => 'pause'],
             'next' => ['type' => 'next'],
             'seek' => $positionMs === null ? null : ['type' => 'seek', 'position_ms' => $positionMs],
@@ -287,18 +287,5 @@ class PlaybackControl
         $elapsed = $state->isPlaying ? max(0, (int) $state->sampledAt->diffInMilliseconds(now())) : 0;
 
         return $state->progressMs + $elapsed;
-    }
-
-    /**
-     * @return array{uri?: string, position_ms?: int}
-     */
-    protected function pausedTarget(Party $party): array
-    {
-        $paused = $this->status->recall($party);
-        if ($paused === null || $paused->trackId === null || $paused->isPlaying) {
-            return [];
-        }
-
-        return ['uri' => "spotify:track:{$paused->trackId}", 'position_ms' => $paused->progressMs];
     }
 }

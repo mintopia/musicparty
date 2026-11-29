@@ -370,14 +370,3 @@ it('applies the same previous rule to a pushed Player, never sending skip_prev',
     'late in the track' => [PlaybackControl::PREVIOUS_RESTART_THRESHOLD_MS + 5000, 'seek'],
     'early in the track' => [500, 'previous'],
 ]);
-
-it('sends the paused track and position with the pushed play fallback', function () {
-    Event::fake([PlayerCommand::class]);
-    app(FakeMusicProvider::class)->withoutActiveDevice();
-    $party = controlParty(['playback_source' => PlaybackSource::WebPlayer, 'playback_received_at' => now()]);
-    app(PlaybackStatus::class)->remember($party, new PlaybackState(false, 'cur', null, 180000, 42000, CarbonImmutable::now(), false, 'off', 'dev', 'Web', PlaybackSource::WebPlayer));
-
-    $this->postJson(route('api.v1.parties.control', $party), ['action' => 'play'])->assertOk();
-
-    Event::assertDispatched(PlayerCommand::class, fn (PlayerCommand $e) => $e->command === ['type' => 'play', 'uri' => 'spotify:track:cur', 'position_ms' => 42000]);
-});

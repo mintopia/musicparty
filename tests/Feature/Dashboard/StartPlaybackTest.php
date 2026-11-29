@@ -126,16 +126,14 @@ it('resumes a paused track from its position', function () {
     expect($play[1]->id)->toBe('cur')->and($play[3])->toBe(72000);
 });
 
-it('starts a target already sent to Spotify directly by URI without skipping', function () {
+it('plays in context then skips when the target was already sent to Spotify', function () {
     $this->request->forceFill(['queued_at' => now()])->save();
 
     startPlayback($this)->assertOk()->assertJsonPath('target.kind', 'next');
 
-    $play = $this->fake->callsTo('play');
-    expect($play)->toHaveCount(1)
-        ->and($play[0][1]->id)->toBe($this->request->song->provider_track_id)
-        ->and($this->fake->callsTo('next'))->toBeEmpty()
-        ->and($this->fake->callsTo('playInContext'))->toBeEmpty();
+    $methods = array_column($this->fake->calls(), 'method');
+    expect(array_search('playInContext', $methods, true))->toBeLessThan(array_search('next', $methods, true))
+        ->and($this->fake->callsTo('playInContext')[0][1]->id)->toBe($this->request->song->provider_track_id);
 });
 
 it('offers to resume a track paused at 0:00', function () {

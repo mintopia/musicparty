@@ -142,7 +142,8 @@ class StartPlayback
         $target = new StartTarget($target->kind, $target->track, $target->positionMs, $target->request, $target->alreadySent, $device);
 
         if ($target->alreadySent) {
-            $provider->play($device, $target->track);
+            $provider->playInContext($playlistId, $target->track, $device);
+            $provider->next();
         } else {
             $provider->playInContext($playlistId, $target->track, $device, $target->positionMs);
             if ($target->kind === StartTargetKind::Select && $target->request !== null) {
