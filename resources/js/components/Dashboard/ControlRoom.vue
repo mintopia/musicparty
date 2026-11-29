@@ -59,6 +59,8 @@ const wham = computed(() => isWhamageddon(props.state.now));
                             :web-player-url="links.webPlayer"
                             :relink-url="links.relink"
                             :can-control="canControl"
+                            :can-start="canStart"
+                            :host="host"
                             :my-rating="myRating"
                             :connected="connected"
                         />

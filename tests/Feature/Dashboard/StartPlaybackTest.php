@@ -241,3 +241,20 @@ it('resumes from the remembered paused state when Spotify reports no playback', 
     $play = $this->fake->callsTo('playInContext')[0];
     expect($play[1]->id)->toBe('cur')->and($play[3])->toBe(72000);
 });
+
+it('resumes a paused track on the chosen device from its position', function (bool $sessionLive) {
+    $current = Song::factory()->create(['provider_id' => 'spotify', 'provider_track_id' => 'cur']);
+    $this->party->song()->associate($current)->saveQuietly();
+    $this->fake->withTrack(dashboardTrack('cur'))
+        ->withDevices([new Device('d1', 'd1', 'Speaker', true, false), new Device('d2', 'd2', 'Speaker', false, false)])
+        ->withPlayback($sessionLive ? dashboardPlaying('cur', playing: false, progressMs: 72000) : null);
+    app(PlaybackStatus::class)->remember($this->party, dashboardPlaying('cur', playing: false, progressMs: 72000));
+
+    startPlayback($this, ['deviceId' => 'd2'])->assertOk()->assertJsonPath('target.kind', 'resume')->assertJsonPath('deviceId', 'd2');
+
+    $play = $this->fake->callsTo('playInContext')[0];
+    expect($play[1]->id)->toBe('cur')->and($play[2])->toBe('d2')->and($play[3])->toBe(72000);
+})->with([
+    'spotify kept the paused session' => [true],
+    'spotify dropped the paused session' => [false],
+]);

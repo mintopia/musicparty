@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed, inject, ref} from 'vue';
+import ResumeOnDevice from '@/components/Dashboard/ResumeOnDevice.vue';
 import HealthGrid from '@/components/Dashboard/HealthGrid.vue';
 import SeekBar from '@/components/Dashboard/SeekBar.vue';
 import PlayerStatusPill from '@/components/PlayerStatusPill.vue';
@@ -20,10 +21,12 @@ const props = withDefaults(
         webPlayerUrl: string | null;
         relinkUrl: string | null;
         canControl: boolean;
+        canStart?: boolean;
+        host?: string;
         myRating?: MyRating | null;
         connected?: boolean;
     }>(),
-    {myRating: null, connected: true},
+    {canStart: false, host: '', myRating: null, connected: true},
 );
 
 const run = useRun();
@@ -173,6 +176,15 @@ const {pressed, score, rate} = useRating({
                 <RateControl v-if="state.current" :rating="score" :pressed="pressed" @rate="rate" />
             </div>
         </div>
+
+        <ResumeOnDevice
+            v-if="status.kind === 'paused' && canStart"
+            class="mt-3"
+            :code="code"
+            :host="host"
+            :devices="control.start.devices"
+            :selected-device-id="control.start.selectedDeviceId"
+        />
 
         <div v-if="outside" class="pu-hint" data-test="skip-hint">
             <i class="ti ti-info-circle"></i>
