@@ -3,9 +3,9 @@
 namespace App\Observers;
 
 use App\Models\Role;
-use App\Models\UpcomingSong;
 use App\Models\User;
 use App\Services\ModDataStore;
+use App\Services\Requests\RemoveDepartingUserRequests;
 use Illuminate\Support\Facades\Cache;
 
 class UserObserver
@@ -26,8 +26,7 @@ class UserObserver
 
     public function deleting(User $user): void
     {
-        UpcomingSong::query()->where('user_id', $user->id)->get()->each->delete();
-        $user->votes()->get()->each->delete();
+        app(RemoveDepartingUserRequests::class)->handle($user);
         app(ModDataStore::class)->purgeAll(collect([...$user->partyMembers->all(), $user]));
     }
 }

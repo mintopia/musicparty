@@ -10,6 +10,7 @@ use App\Models\LinkedAccount;
 use App\Models\PartyMember;
 use App\Models\Role;
 use App\Models\SocialProvider;
+use App\Models\UpcomingSong;
 use App\Models\User;
 use App\Support\ListOrder;
 use Illuminate\Http\RedirectResponse;
@@ -309,6 +310,8 @@ class UserController extends Controller
                 'accounts' => $user->accounts->map(fn (LinkedAccount $account): ?string => $account->provider?->name)->filter()->values()->all(),
                 'accounts_count' => $user->accounts->count(),
                 'memberships_count' => $user->partyMembers()->count(),
+                'waiting_requests_count' => UpcomingSong::query()->where('user_id', $user->id)->whereNull('queued_at')->count(),
+                'kept_requests_count' => UpcomingSong::query()->where('user_id', $user->id)->whereNotNull('queued_at')->count(),
                 'owned_parties' => $user->parties()->orderBy('name')->pluck('name')->all(),
             ],
         ]);

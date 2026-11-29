@@ -253,11 +253,18 @@ describe('admin users', () => {
             props: {
                 user: {id: 7, nickname: 'alice'},
                 blocked_reason: null,
-                impact: {accounts: ['Discord', 'Spotify'], accounts_count: 2, memberships_count: 1, owned_parties: []},
+                impact: {
+                    accounts: ['Discord', 'Spotify'],
+                    accounts_count: 2,
+                    memberships_count: 1,
+                    owned_parties: [],
+                    waiting_requests_count: 3,
+                    kept_requests_count: 1,
+                },
             },
         });
         expect(del.get('[data-test="delete-impact"]').text()).toBe(
-            'Removes 2 linked accounts (Discord, Spotify) and their membership of 1 party.',
+            'Removes 2 linked accounts (Discord, Spotify), their membership of 1 party, their votes and 3 waiting Requests. Keeps 1 Request already sent to the player in the history, without a requester.',
         );
         await del.find('form').trigger('submit');
         expect(inertia.delete).toHaveBeenCalledWith('/admin/users/7');
