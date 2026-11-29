@@ -13,6 +13,18 @@ RUN REVERB_APP_ID=build REVERB_APP_KEY=build REVERB_APP_SECRET=build composer in
         --optimize-autoloader \
         --prefer-dist
 
+# Optional tracing packages, pinned to the versions the project last shipped with.
+RUN REVERB_APP_ID=build REVERB_APP_KEY=build REVERB_APP_SECRET=build composer require \
+        --no-dev \
+        --no-progress \
+        --optimize-autoloader \
+        --prefer-dist \
+        open-telemetry/sdk:1.18.0 \
+        open-telemetry/exporter-otlp:1.6.0 \
+        open-telemetry/gen-otlp-protobuf:1.11.1 \
+        open-telemetry/opentelemetry-auto-laravel:1.10.0 \
+        open-telemetry/transport-grpc:1.4.0
+
 # PHP is needed because the Wayfinder Vite plugin runs artisan.
 FROM --platform=$BUILDPLATFORM ghcr.io/mintopia/php:8.5-cli AS npm
 
@@ -33,7 +45,7 @@ LABEL org.opencontainers.image.authors="jess@mintopia.net"
 
 COPY --from=composer /app /app
 COPY --from=npm /app/public/build /app/public/build
-COPY docker/hooks/05-reverb-proxy docker/hooks/30-mods-sync /docker-entrypoint.d/
+COPY docker/hooks/05-reverb-proxy docker/hooks/10-otel docker/hooks/30-mods-sync /docker-entrypoint.d/
 
 ENV PUID=1000 \
     PGID=1000 \

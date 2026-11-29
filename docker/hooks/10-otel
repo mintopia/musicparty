@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+
+# OpenTelemetry is optional: switch it off rather than fail when the packages or the grpc extension are missing.
+if [ "${OTEL_PHP_AUTOLOAD_ENABLED:-false}" = "true" ]; then
+	if [ ! -d /app/vendor/open-telemetry/sdk ]; then
+		OTEL_PHP_AUTOLOAD_ENABLED=false
+	elif [ "${OTEL_EXPORTER_OTLP_PROTOCOL:-}" = "grpc" ]; then
+		if [ ! -d /app/vendor/open-telemetry/transport-grpc ] || ! php -r 'exit(extension_loaded("grpc") ? 0 : 1);'; then
+			OTEL_PHP_AUTOLOAD_ENABLED=false
+		fi
+	fi
+	export OTEL_PHP_AUTOLOAD_ENABLED
+fi
+exec "$@"
