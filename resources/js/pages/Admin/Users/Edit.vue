@@ -60,7 +60,10 @@ function submit(): void {
                             placeholder="Nickname"
                         />
                     </SettingRow>
-                    <SettingRow label="Roles" hint="Admins can open everything under Admin.">
+                    <SettingRow
+                        label="Roles"
+                        hint="Admins can open everything under Admin. Create party lets someone host parties and link Spotify."
+                    >
                         <label
                             v-for="role in roles"
                             :key="role.code"

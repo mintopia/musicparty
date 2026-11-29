@@ -50,7 +50,7 @@ function accountLabel(account: {name: string | null; needs_relink: boolean}): st
 }
 
 const spec: TokenSpec = {
-    role: ['admin'],
+    role: ['admin', 'create-party'],
     suspended: ['yes'],
     signup: ['unfinished'],
     spotify: ['relink'],
@@ -86,6 +86,7 @@ const chips = computed<SearchChip[]>(() => {
     const active = resolved.value.filters;
     return [
         {key: 'role:admin', label: 'Admin', pressed: active.role === 'admin'},
+        {key: 'role:create-party', label: 'Create party', pressed: active.role === 'create-party'},
         {key: 'suspended:yes', label: 'Suspended', pressed: active.suspended === 'yes'},
         {key: 'signup:unfinished', label: 'Signup not finished', pressed: active.signup === 'unfinished'},
         {key: 'spotify:relink', label: 'Spotify needs re-link', pressed: active.spotify === 'relink'},
@@ -158,7 +159,7 @@ function toggleChip(key: string): void {
 
         <SearchBar
             :model-value="form.q"
-            placeholder="Search by id, nickname or linked account. Try role:admin or provider:discord"
+            placeholder="Search by id, nickname or linked account. Try role:admin, role:create-party or provider:discord"
             label="Search users"
             :result-count="users.total"
             :total="total"

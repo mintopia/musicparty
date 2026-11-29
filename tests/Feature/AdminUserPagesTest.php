@@ -157,18 +157,49 @@ it('renders the edit form and updates the user', function () {
         ->and($fresh->roles->pluck('code')->all())->toBe(['admin']);
 });
 
-it('offers only the admin role and leaves other roles alone on update', function () {
-    $other = Role::query()->forceCreate(['code' => 'create-party', 'name' => 'Create Party']);
-    $this->target->roles()->attach($other);
+it('offers the admin and create-party roles and grants and revokes both on update', function () {
+    $createParty = Role::query()->forceCreate(['code' => 'create-party', 'name' => 'Create party']);
+    Role::query()->forceCreate(['code' => 'other', 'name' => 'Other']);
+    $this->target->roles()->attach(Role::query()->where('code', 'other')->first());
 
     $this->actingAs($this->admin)->get(route('admin.users.edit', $this->target))
-        ->assertInertia(fn (Assert $page) => $page->has('roles', 1)->where('roles.0.code', 'admin'));
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('roles', 2)
+            ->where('roles.0.code', 'admin')
+            ->where('roles.1.name', 'Create party'));
 
     $this->actingAs($this->admin)
         ->patch(route('admin.users.update', $this->target), ['nickname' => 'Target', 'roles' => ['admin', 'create-party']])
         ->assertRedirect();
+    expect($this->target->fresh()->roles->pluck('code')->sort()->values()->all())->toBe(['admin', 'create-party', 'other']);
 
-    expect($this->target->fresh()->roles->pluck('code')->sort()->values()->all())->toBe(['admin', 'create-party']);
+    $this->actingAs($this->admin)
+        ->patch(route('admin.users.update', $this->target), ['nickname' => 'Target', 'roles' => ['admin']])
+        ->assertRedirect();
+    expect($this->target->fresh()->roles->pluck('code')->sort()->values()->all())->toBe(['admin', 'other'])
+        ->and($this->target->fresh()->roles->contains($createParty))->toBeFalse();
+});
+
+it('does not let a create-party user change roles', function () {
+    $createParty = Role::query()->forceCreate(['code' => 'create-party', 'name' => 'Create party']);
+    $host = User::factory()->create(['first_login' => false]);
+    $host->roles()->attach($createParty);
+
+    $this->actingAs($host)
+        ->patch(route('admin.users.update', $this->target), ['nickname' => 'Target', 'roles' => ['create-party']])
+        ->assertForbidden();
+
+    expect($this->target->fresh()->roles)->toHaveCount(0);
+});
+
+it('filters users by the create-party role', function () {
+    $createParty = Role::query()->forceCreate(['code' => 'create-party', 'name' => 'Create party']);
+    $this->target->roles()->attach($createParty);
+    $ids = fn (array $query) => collect($this->actingAs($this->admin)->get(route('admin.users.index', $query))->assertOk()->viewData('page')['props']['users']['data'])->pluck('id')->all();
+
+    expect($ids(['role' => 'create-party']))->toBe([$this->target->id])
+        ->and($ids(['role' => 'admin']))->toBe([$this->admin->id]);
+    $this->actingAs($this->admin)->get(route('admin.users.index', ['role' => 'nope']))->assertSessionHasErrors('role');
 });
 
 it('validates the update', function () {

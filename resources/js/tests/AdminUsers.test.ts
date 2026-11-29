@@ -127,7 +127,7 @@ describe('admin users', () => {
         const input = wrapper.get('[data-test="search-input"]');
         expect((input.element as HTMLInputElement).value).toBe('ali role:admin provider:discord');
         expect(input.attributes('placeholder')).toBe(
-            'Search by id, nickname or linked account. Try role:admin or provider:discord',
+            'Search by id, nickname or linked account. Try role:admin, role:create-party or provider:discord',
         );
         await input.setValue('id:7 suspended:yes signup:unfinished spotify:relink provider:steam');
         await wrapper.find('form').trigger('submit');

@@ -14,18 +14,19 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class UserController extends Controller
 {
-    private const array MANAGED_ROLES = ['admin'];
+    private const array MANAGED_ROLES = ['admin', 'create-party'];
 
     public function index(Request $request): Response
     {
         $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
-            'role' => ['nullable', 'in:admin'],
+            'role' => ['nullable', Rule::in(self::MANAGED_ROLES)],
             'suspended' => ['nullable', 'boolean'],
             'first_login' => ['nullable', 'boolean'],
             'provider' => ['nullable', 'string', 'max:50'],
@@ -52,9 +53,9 @@ class UserController extends Controller
                 ->when(ctype_digit($search['text']), fn ($digits) => $digits->orWhere('id', (int) $search['text'])));
         }
 
-        if ($request->input('role') === 'admin') {
-            $filters->role = 'admin';
-            $query->whereHas('roles', fn ($roles) => $roles->where('code', 'admin'));
+        if (in_array($request->input('role'), self::MANAGED_ROLES, true)) {
+            $filters->role = $request->input('role');
+            $query->whereHas('roles', fn ($roles) => $roles->where('code', $filters->role));
         }
         if ($request->boolean('suspended')) {
             $filters->suspended = 1;
@@ -224,7 +225,7 @@ class UserController extends Controller
                 'first_login_completed' => ! $user->first_login,
                 'suspended' => (bool) $user->suspended,
             ],
-            'roles' => Role::query()->where('code', 'admin')->get()->map(fn (Role $role): array => ['code' => $role->code, 'name' => $role->name])->values(),
+            'roles' => Role::query()->whereIn('code', self::MANAGED_ROLES)->orderBy('id')->get()->map(fn (Role $role): array => ['code' => $role->code, 'name' => $role->name])->values(),
             'currentRoles' => $user->roles()->pluck('code')->toArray(),
         ]);
     }

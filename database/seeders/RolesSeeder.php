@@ -12,7 +12,7 @@ class RolesSeeder extends Seeder
     {
         $roles = [
             'admin' => 'Admin',
-            'create-party' => 'Create Party',
+            'create-party' => 'Create party',
         ];
 
         foreach ($roles as $code => $name) {
