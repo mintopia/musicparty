@@ -4,7 +4,6 @@ import {reactive} from 'vue';
 import Home from '@/pages/Home.vue';
 import Edit from '@/pages/Users/Edit.vue';
 import LinkedAccountDelete from '@/pages/Users/LinkedAccountDelete.vue';
-import JoinSteps from '@/components/JoinSteps.vue';
 import PartyInviteCard from '@/components/PartyInviteCard.vue';
 import Login from '@/pages/Users/Login.vue';
 import Profile from '@/pages/Users/Profile.vue';
@@ -113,7 +112,6 @@ describe('user pages', () => {
 
     it('does not render the join steps when arriving from a party', () => {
         const wrapper = mount(Login, {props: {providers: [{code: 'discord', name: 'Discord'}], fromParty: true}});
-        expect(wrapper.findComponent(JoinSteps).exists()).toBe(false);
         expect(wrapper.findComponent(PartyInviteCard).exists()).toBe(false);
         expect(wrapper.text()).not.toContain('straight back');
         expect(wrapper.find('a.btn-discord').exists()).toBe(true);

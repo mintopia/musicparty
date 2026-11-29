@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {Head, Link, useForm} from '@inertiajs/vue3';
-import JoinSteps from '@/components/JoinSteps.vue';
 import type {PartyInvite} from '@/components/PartyInviteCard.vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
 import {logout} from '@/routes';
@@ -23,7 +22,6 @@ function submit(): void {
 <template>
     <GuestLayout :title="party ? 'Pick a nickname' : 'Create account'">
         <Head :title="party ? 'Pick a nickname' : 'Create account'" />
-        <JoinSteps v-if="party" :current="2" />
         <template v-if="party">
             <h1 class="h3 text-center mb-1">Pick a nickname</h1>
             <p class="text-secondary text-center">
