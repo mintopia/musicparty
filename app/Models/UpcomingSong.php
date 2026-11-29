@@ -141,11 +141,19 @@ class UpcomingSong extends Model
         return $this->addVote($user, -1);
     }
 
+    public function assertNotSentToPlayer(): void
+    {
+        if ($this->queued_at !== null) {
+            throw new VoteException('This request has been sent to the player and can no longer be voted on');
+        }
+    }
+
     protected function addVote(User $user, int $value): Vote
     {
         if ($this->flagged_at !== null) {
             throw new VoteException('This request is awaiting approval and cannot be voted on');
         }
+        $this->assertNotSentToPlayer();
         $member = $this->party->getMember($user);
         if ($member->isBanned()) {
             throw new VoteException('You are banned from voting for songs');

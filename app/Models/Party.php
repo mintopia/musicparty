@@ -293,14 +293,6 @@ class Party extends Model
         ];
     }
 
-    public function next(): ?UpcomingSong
-    {
-        return $this->upcoming()
-            ->whereNotNull('queued_at')
-            ->orderBy('queued_at', 'desc')
-            ->first();
-    }
-
     public function sentToPlayer(): ?UpcomingSong
     {
         return $this->upcoming()

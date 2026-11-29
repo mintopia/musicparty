@@ -16,7 +16,7 @@ final class NextTrackRule implements RequestRule
             return RequestDecision::allow();
         }
 
-        $nextSongId = $context->remember('next-song-id', fn (): ?int => $context->party->next()?->song_id);
+        $nextSongId = $context->remember('next-song-id', fn (): ?int => $context->party->sentToPlayer()?->song_id);
 
         return $nextSongId === $songId ? RequestDecision::reject('This song will be played next') : RequestDecision::allow();
     }

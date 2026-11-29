@@ -321,6 +321,15 @@ describe('RequestRules', function () {
             expect(reqCheck($party, reqMember($party), reqTrack('different'))->allowed)->toBeTrue();
         });
 
+        it('accepts a track that was sent to the player and has since been played', function () {
+            $party = reqParty(['allow_requests' => true]);
+            $song = Song::fromTrack(SpotifyMapper::track(reqTrack('done')));
+            $request = UpcomingSong::factory()->for($party)->for($song)->sentToPlayer()->create();
+            PlayedSong::factory()->for($party)->for($song)->create(['upcoming_song_id' => $request->id, 'played_at' => now()->subMinute()]);
+
+            expect(reqCheck($party, reqMember($party), reqTrack('done'))->reason)->not->toBe('This song will be played next');
+        });
+
         it('reports a similar song rather than will be played next for a track only waiting in the queue', function () {
             $party = reqParty(['allow_requests' => true]);
             $song = Song::fromTrack(SpotifyMapper::track(reqTrack('waiting')));
