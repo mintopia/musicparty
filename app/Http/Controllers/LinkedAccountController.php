@@ -7,6 +7,7 @@ use App\Models\LinkedAccount;
 use App\Models\Party;
 use App\Models\SocialProvider;
 use App\Services\Music\MusicProviderFactory;
+use App\Services\SocialProviders\SpotifyProvider;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,9 @@ class LinkedAccountController extends Controller
     public function create(Request $request, SocialProvider $socialprovider): RedirectResponse
     {
         abort_unless($socialprovider->enabled, 404);
+        if ($denied = $this->denyUnlessMayLink($request, $socialprovider)) {
+            return $denied;
+        }
         if ($request->header('referer') == route('user.spotify')) {
             $request->session()->flash('returnToSpotify', true);
         }
@@ -29,6 +33,9 @@ class LinkedAccountController extends Controller
     public function store(Request $request, SocialProvider $socialprovider): RedirectResponse
     {
         abort_unless($socialprovider->enabled, 404);
+        if ($denied = $this->denyUnlessMayLink($request, $socialprovider)) {
+            return $denied;
+        }
         $url = 'user.profile';
         if ($request->session()->get('returnToSpotify')) {
             $url = 'user.spotify';
@@ -46,6 +53,15 @@ class LinkedAccountController extends Controller
         }
     }
 
+    private function denyUnlessMayLink(Request $request, SocialProvider $socialprovider): ?RedirectResponse
+    {
+        if ($socialprovider->isSpotify() && ! $request->user()?->can('link-spotify')) {
+            return response()->redirectToRoute('user.profile')->with('errorMessage', SpotifyProvider::LINK_DENIED_MESSAGE);
+        }
+
+        return null;
+    }
+
     public function delete(LinkedAccount $linkedaccount): RedirectResponse|Response
     {
         if (! $linkedaccount->canDelete()) {
@@ -54,7 +70,7 @@ class LinkedAccountController extends Controller
 
         $linkedaccount->loadMissing('provider');
         $code = $linkedaccount->provider?->code;
-        $isSpotify = in_array($code, ['spotify', 'spotifysearch'], true);
+        $isSpotify = $linkedaccount->provider?->isSpotify() ?? false;
 
         $otherLogins = $linkedaccount->user->accounts()
             ->whereKeyNot($linkedaccount->id)

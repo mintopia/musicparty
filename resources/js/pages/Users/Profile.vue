@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import {homeCrumbs} from '@/lib/breadcrumbs';
-import {Head, Link} from '@inertiajs/vue3';
+import {Head, Link, usePage} from '@inertiajs/vue3';
 import {reactive} from 'vue';
 import PageHead from '@/components/PageHead.vue';
 import UserAvatar from '@/components/UserAvatar.vue';
@@ -9,6 +9,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import {create as linkAccount, deleteMethod as removeAccount} from '@/routes/linkedaccounts';
 import {edit as editProfile} from '@/routes/user/profile';
 import {spotify as spotifyLinks} from '@/routes/user';
+import type {SharedProps} from '@/types';
 
 defineProps<{
     user: {nickname: string; email: string; avatar: string};
@@ -23,6 +24,7 @@ defineProps<{
     availableLinks: {code: string; name: string}[];
 }>();
 
+const canLinkSpotify = usePage<SharedProps>().props.auth.can.linkSpotify;
 const failedAvatars = reactive(new Set<number>());
 
 const brandIcon = (code: string): string => (code === 'spotifysearch' ? 'spotify' : code);
@@ -100,7 +102,7 @@ const brandIcon = (code: string): string => (code === 'spotifysearch' ? 'spotify
                 </div>
             </div>
             <div class="btn-list">
-                <Link :href="spotifyLinks().url" class="btn btn-outline-success">
+                <Link v-if="canLinkSpotify" :href="spotifyLinks().url" class="btn btn-outline-success">
                     <i class="icon ti ti-brand-spotify"></i>
                     Manage Spotify links
                 </Link>

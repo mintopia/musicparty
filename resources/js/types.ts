@@ -21,7 +21,11 @@ export interface PartyMembership {
 }
 
 export interface SharedProps {
-    auth: {user: AuthUser | null; parties: PartyMembership[]; can: {admin: boolean; createParty: boolean}};
+    auth: {
+        user: AuthUser | null;
+        parties: PartyMembership[];
+        can: {admin: boolean; createParty: boolean; linkSpotify: boolean};
+    };
     flash: {success: string | null; error: string | null; info: string | null; warning: string | null};
     site: {
         defaultParty: string | null;

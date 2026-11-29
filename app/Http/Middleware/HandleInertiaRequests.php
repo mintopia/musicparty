@@ -33,6 +33,7 @@ class HandleInertiaRequests extends Middleware
                 'can' => fn (): array => [
                     'admin' => $request->user()?->can('admin') ?? false,
                     'createParty' => $request->user()?->can('create', Party::class) ?? false,
+                    'linkSpotify' => $request->user()?->can('link-spotify') ?? false,
                 ],
             ],
             'flash' => fn (): array => [

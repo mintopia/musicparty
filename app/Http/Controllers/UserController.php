@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Exceptions\SocialProviderException;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\UserSignupRequest;
-use App\Models\Party;
 use App\Models\Setting;
 use App\Models\SocialProvider;
 use App\Services\PartyInvite;
+use App\Services\SocialProviders\SpotifyProvider;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\RedirectResponse;
@@ -25,9 +25,11 @@ class UserController extends Controller
         $user = $this->resolveAuthenticatedUser($request);
         $user->load('accounts.provider');
         $ids = $user->accounts->pluck('social_provider_id')->toArray();
+        $mayLinkSpotify = $user->can('link-spotify');
         $providers = SocialProvider::whereEnabled(true)
             ->get()
-            ->filter(fn ($provider) => ! in_array($provider->id, $ids));
+            ->filter(fn ($provider) => ! in_array($provider->id, $ids))
+            ->filter(fn ($provider) => $mayLinkSpotify || ! $provider->isSpotify());
 
         return Inertia::render('Users/Profile', [
             'user' => [
@@ -158,8 +160,8 @@ class UserController extends Controller
 
     public function spotify(Request $request): RedirectResponse|Response
     {
-        if ($this->resolveAuthenticatedUser($request)->cannot('create', Party::class)) {
-            return response()->redirectToRoute('user.profile')->with('errorMessage', 'You are not able to link Spotify accounts');
+        if ($this->resolveAuthenticatedUser($request)->cannot('link-spotify')) {
+            return response()->redirectToRoute('user.profile')->with('errorMessage', SpotifyProvider::LINK_DENIED_MESSAGE);
         }
 
         $spotify = null;

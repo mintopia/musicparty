@@ -193,11 +193,18 @@ abstract class AbstractSocialProvider implements SocialProviderContract
                 } elseif (! $this->requireProvider()->auth_enabled) {
                     throw new SocialProviderException('Unable to login with this account');
                 } else {
+                    if (! $this->mayLink(null)) {
+                        throw new SocialProviderException($this->linkDeniedMessage());
+                    }
                     $localUser = new User;
                     $localUser->nickname = $remoteUser->getNickname() ?? throw new SocialProviderException('Unable to login with this account');
                     $localUser->save();
                     $localUser->refresh();
                 }
+            }
+
+            if (! $this->mayLink($localUser)) {
+                throw new SocialProviderException($this->linkDeniedMessage());
             }
 
             if ($account === null) {
@@ -215,6 +222,16 @@ abstract class AbstractSocialProvider implements SocialProviderContract
         });
 
         return $localUser ?? $this->requireProvider()->accounts()->whereExternalId($remoteUser->getId())->with('user')->firstOrFail()->user;
+    }
+
+    protected function mayLink(?User $user): bool
+    {
+        return true;
+    }
+
+    protected function linkDeniedMessage(): string
+    {
+        return 'Unable to link this account';
     }
 
     protected function emailIsVerified(SocialiteUser $remoteUser): bool

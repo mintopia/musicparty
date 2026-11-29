@@ -13,9 +13,11 @@ import Spotify from '@/pages/Users/Spotify.vue';
 const inertia = vi.hoisted(() => ({
     submitted: [] as {method: string; url: string; data: Record<string, unknown>}[],
     errors: {} as Record<string, string>,
+    canLinkSpotify: true,
 }));
 
 vi.mock('@inertiajs/vue3', () => ({
+    usePage: () => ({props: {auth: {can: {linkSpotify: inertia.canLinkSpotify}}}}),
     Head: {render: () => null},
     Link: {props: ['href'], template: '<a :href="href"><slot /></a>'},
     useForm: (initial: Record<string, unknown>) => {
@@ -115,6 +117,13 @@ describe('user pages', () => {
         expect(wrapper.findComponent(PartyInviteCard).exists()).toBe(false);
         expect(wrapper.text()).not.toContain('straight back');
         expect(wrapper.find('a.btn-discord').exists()).toBe(true);
+    });
+
+    it('hides the Spotify management link from users who may not link Spotify', () => {
+        inertia.canLinkSpotify = false;
+        const wrapper = mount(Profile, {props: {user, accounts: [], availableLinks: []}});
+        inertia.canLinkSpotify = true;
+        expect(wrapper.find('a[href="/profile/spotify"]').exists()).toBe(false);
     });
 
     it('submits signup with PUT and shows terms links and errors', async () => {

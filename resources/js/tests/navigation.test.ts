@@ -84,7 +84,11 @@ function makeProps(overrides: {
             : {id: 1, nickname: 'Jess', avatar: '/a.png', roles: [], impersonating: false, ...overrides.user};
 
     return {
-        auth: {user, parties: overrides.parties ?? [], can: {admin: false, createParty: false, ...overrides.can}},
+        auth: {
+            user,
+            parties: overrides.parties ?? [],
+            can: {admin: false, createParty: false, linkSpotify: false, ...overrides.can},
+        },
         site: {
             defaultParty: overrides.defaultParty ?? null,
             logoLight: null,

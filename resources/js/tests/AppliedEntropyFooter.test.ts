@@ -7,7 +7,7 @@ import GuestLayout from '@/layouts/GuestLayout.vue';
 
 const state = vi.hoisted(() => ({
     props: {
-        auth: {user: null, parties: [], can: {admin: false, createParty: false}},
+        auth: {user: null, parties: [], can: {admin: false, createParty: false, linkSpotify: false}},
         instanceName: 'Music Party',
         theme: {darkMode: false},
         site: {

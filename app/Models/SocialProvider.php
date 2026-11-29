@@ -70,6 +70,11 @@ class SocialProvider extends Model
         return $this->hasMany(LinkedAccount::class);
     }
 
+    public function isSpotify(): bool
+    {
+        return in_array($this->code, ['spotify', 'spotifysearch'], true);
+    }
+
     public function redirect(?string $redirectUrl = null): RedirectResponse
     {
         return $this->getProvider($redirectUrl)->redirect();

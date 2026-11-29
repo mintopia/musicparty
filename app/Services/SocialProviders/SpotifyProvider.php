@@ -3,6 +3,8 @@
 namespace App\Services\SocialProviders;
 
 use App\Models\LinkedAccount;
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\AbstractProvider;
 use Laravel\Socialite\Two\User as SocialiteUser;
@@ -42,6 +44,18 @@ class SpotifyProvider extends AbstractSocialProvider
             'streaming',
             'app-remote-control',
         ]);
+    }
+
+    public const LINK_DENIED_MESSAGE = 'You need permission to create parties before you can link Spotify.';
+
+    protected function mayLink(?User $user): bool
+    {
+        return $user !== null && Gate::forUser($user)->allows('link-spotify');
+    }
+
+    protected function linkDeniedMessage(): string
+    {
+        return self::LINK_DENIED_MESSAGE;
     }
 
     protected function updateAccount(LinkedAccount $account, SocialiteUser $remoteUser): void
