@@ -113,4 +113,5 @@ _Avoid_: Plugin, webhook (on its own)
 
 **Notification**:
 One kind of Party event that Music Party posts to an address an Owner chose, with its own address and on/off switch. The address decides the format: a Discord address gets Discord messages, anything else gets plain JSON.
+Request Added is sent only for a Request a member made (including an approved Flagged Request), never for Fallback Playlist backfill or mod-created Requests.
 _Avoid_: Discord Notification, Announcement, webhook (on its own), Playback Webhook (that one is inbound)

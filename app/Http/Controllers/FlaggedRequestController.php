@@ -144,7 +144,9 @@ class FlaggedRequestController extends Controller
         UpdatedEvent::dispatch($upcomingSong);
         FlaggedRequestResolved::dispatch($party, $upcomingSong->id);
         app(NotificationDispatcher::class)->dispatch($party, NotificationEvent::FlagResolved, $upcomingSong->id, $snapshot);
-        app(NotificationDispatcher::class)->dispatch($party, NotificationEvent::RequestAdded, $upcomingSong->id);
+        if ($upcomingSong->user_id !== null) {
+            app(NotificationDispatcher::class)->dispatch($party, NotificationEvent::RequestAdded, $upcomingSong->id);
+        }
     }
 
     protected function resolveRejected(Party $party, UpcomingSong $upcomingSong, ?string $message, DeleteRequest $deleteRequest): void

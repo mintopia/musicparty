@@ -67,7 +67,7 @@ enum NotificationEvent: string
             self::Problems => ['label' => 'Problems', 'description' => 'Posted when a Dashboard attention issue starts, and when it clears.', 'message' => ProblemMessage::class],
             self::RequestFlagged => ['label' => 'Request Flagged', 'description' => 'Posted when a Request is held back for a Moderator to review.', 'message' => RequestFlaggedMessage::class],
             self::FlagResolved => ['label' => 'Flag Resolved', 'description' => 'Posted when a Moderator approves or rejects a Flagged Request.', 'message' => FlagResolvedMessage::class],
-            self::RequestAdded => ['label' => 'Request Added', 'description' => 'Posted when a Request joins the Queue.', 'message' => RequestAddedMessage::class],
+            self::RequestAdded => ['label' => 'Request Added', 'description' => 'Posted when a Request a member made joins the Queue. Fallback Playlist and mod Requests are not announced.', 'message' => RequestAddedMessage::class],
         };
     }
 }
