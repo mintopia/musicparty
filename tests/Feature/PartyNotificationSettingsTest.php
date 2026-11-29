@@ -107,3 +107,21 @@ it('lists the switched-off reason on the settings page', function () {
     $this->actingAs($this->owner)->get(route('parties.edit', [$this->party->code, 'tab' => 'integrations']))
         ->assertInertia(fn (Assert $page) => $page->where('notifications.0.disabled_reason', 'Discord says this webhook was deleted'));
 });
+
+it('reveals a newly generated signing secret once when the first JSON address is saved', function () {
+    $this->actingAs($this->owner)->put($this->url, ['url' => 'https://hooks.example.com/music', 'enabled' => true])->assertRedirect();
+    $secret = $this->party->refresh()->notification_secret;
+
+    expect($secret)->toBeString()
+        ->and(session('notificationSecret'))->toBe($secret);
+
+    $this->actingAs($this->owner)->put($this->url, ['url' => 'https://hooks.example.com/other', 'enabled' => true]);
+    expect($this->party->refresh()->notification_secret)->toBe($secret)
+        ->and(session('notificationSecret'))->toBeNull();
+});
+
+it('does not generate a signing secret for a Discord address', function () {
+    $this->actingAs($this->owner)->put($this->url, ['url' => 'https://discord.com/api/webhooks/1/abc', 'enabled' => true]);
+
+    expect($this->party->refresh()->notification_secret)->toBeNull();
+});

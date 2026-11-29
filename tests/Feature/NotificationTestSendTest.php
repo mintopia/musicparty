@@ -37,13 +37,14 @@ it('marks Discord embeds as a test', function () {
 });
 
 it('reports the HTTP status and message on a remote failure', function () {
-    Http::fake(['*' => Http::response('nope', 404)]);
+    Http::fake(['*' => Http::response(['message' => 'Unknown Webhook'], 404)]);
 
     $response = $this->actingAs($this->owner)->postJson($this->endpoint, ['url' => 'https://hooks.example.com/music'])
         ->assertOk()
         ->assertJson(['ok' => false, 'status' => 404]);
 
-    expect($response->json('message'))->toContain('404');
+    expect($response->json('message'))->toStartWith('HTTP 404: Unknown Webhook')
+        ->and($response->json('message'))->toContain($this->party->refresh()->notification_secret);
 });
 
 it('does not touch the saved row status', function () {

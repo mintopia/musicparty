@@ -4,7 +4,9 @@ use App\Enums\NotificationEvent;
 use App\Jobs\DeliverNotification;
 use App\Models\PartyNotification;
 use App\Models\Theme;
+use App\Services\Notifications\NotificationOutcomes;
 use Illuminate\Contracts\Queue\Job;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -198,6 +200,26 @@ it('retries with backoff on other failures and shows the error', function () {
 
     expect($notification->refresh()->last_error)->toContain('500')
         ->and((new DeliverNotification($notification, $played->id))->backoff())->not->toBeEmpty();
+});
+
+it('records a connection failure as the last error and retries', function () {
+    Http::fake(['*' => fn () => throw new ConnectionException('cURL error 28: timed out')]);
+    $notification = notificationFor($this->party);
+    $played = notificationPlayed($this->party);
+
+    expect(fn () => deliver($notification, $played->id))->toThrow(ConnectionException::class);
+
+    expect($notification->refresh()->last_error)->toBe(NotificationOutcomes::CONNECTION_ERROR)
+        ->and($notification->last_error_at)->not->toBeNull();
+});
+
+it('shows the remote error message alongside the status', function () {
+    Http::fake(['*' => Http::response(['message' => "<b>Invalid\nForm Body</b>", 'code' => 50035], 400)]);
+    $notification = notificationFor($this->party, ['url' => DISCORD_URL]);
+
+    expect(fn () => deliver($notification, notificationPlayed($this->party)->id))->toThrow(RuntimeException::class);
+
+    expect($notification->refresh()->last_error)->toBe('HTTP 400: Invalid Form Body');
 });
 
 it('switches a Discord Notification off with a reason when the webhook is gone', function (int $status, string $reason) {
