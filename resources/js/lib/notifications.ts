@@ -6,6 +6,7 @@ export interface NotificationRow {
     description: string;
     url: string | null;
     enabled: boolean;
+    disabled_reason: string | null;
     destination: NotificationDestination | null;
     last_sent_at: string | null;
     last_error: string | null;
