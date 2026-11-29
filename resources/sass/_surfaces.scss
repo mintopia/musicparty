@@ -45,8 +45,6 @@
     box-shadow: none;
 }
 
-// Off state of a switch: a visible track edge and a solid knob (>=3:1 against the surface) so it
-// reads as off, not disabled. Disabled keeps the same look, dimmed.
 .form-switch .form-check-input {
     --mp-switch-off: color-mix(in oklab, var(--tblr-body-color) 58%, var(--tblr-bg-surface));
 

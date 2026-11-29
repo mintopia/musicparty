@@ -46,8 +46,7 @@ class PlaybackSync
     ) {}
 
     /**
-     * Polls the Music Provider for the Party's playback and applies it. Returns false when another sync holds the lock.
-     * A forced sync is an operator's manual refresh: it skips the fresh-pushed-playback and debounce guards and always applies the polled state, replacing a live pushed source. A pushed player that is really playing takes back over with its next frame, since a pushed frame from a different source than the current one is never stale-ordered once the current source is Polling.
+     * Polls the Music Provider for the Party's playback and applies it; a forced sync ignores the pushed-player and debounce guards. Returns false when another sync holds the lock.
      */
     public function sync(Party $party, PlaybackSource $source = PlaybackSource::Polling, bool $force = false): bool
     {
@@ -175,7 +174,7 @@ class PlaybackSync
     }
 
     /**
-     * While another pushed source is live, only a playing frame may take over. A playing frame takes over outright, since the last device to start playing is the one in use and clocks from different sources are not comparable.
+     * Clocks from different sources are not comparable, so a frame from another source is judged by whether it is playing, not by its timestamp.
      */
     protected function isStaleOrdered(Party $party, PlaybackState $state): bool
     {
