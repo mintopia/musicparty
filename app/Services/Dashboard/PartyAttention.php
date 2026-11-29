@@ -35,7 +35,7 @@ class PartyAttention
     /**
      * @return list<array<string, mixed>>
      */
-    private function issues(Party $party): array
+    public function issues(Party $party): array
     {
         $host = $party->user->nickname;
         $issues = [];

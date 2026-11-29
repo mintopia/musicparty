@@ -13,6 +13,7 @@ use App\Models\UpcomingSong;
 use App\Models\User;
 use App\Services\ModSettingsStore;
 use App\Services\Music\MusicProviderFactory;
+use App\Services\Notifications\NotificationPresenter;
 use App\Services\PartyHeaderProps;
 use App\Services\PartyProviderOptions;
 use App\Services\PartyTimezone;
@@ -30,7 +31,7 @@ use Inertia\Response;
 
 class PartyController extends Controller
 {
-    private const array SETTINGS_TABS = ['general', 'requests', 'playlists', 'playback', 'mods'];
+    private const array SETTINGS_TABS = ['general', 'requests', 'playlists', 'playback', 'mods', 'integrations'];
 
     public function __construct()
     {
@@ -134,6 +135,11 @@ class PartyController extends Controller
             'playerState' => $party->getState(),
             'tab' => $this->settingsTab($request->query('tab')),
             'mods' => fn () => $mods->presentFor($party),
+            'notifications' => fn () => app(NotificationPresenter::class)->for($party),
+            'notificationSecret' => fn () => [
+                'exists' => $party->notification_secret !== null,
+                'revealed' => $request->session()->get('notificationSecret'),
+            ],
             'encore' => [
                 'host' => $request->getHost(),
                 'key' => $reverbApp['key'] ?? null,

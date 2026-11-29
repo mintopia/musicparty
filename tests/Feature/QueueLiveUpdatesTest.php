@@ -111,6 +111,7 @@ describe('update payload state', function () {
 
     it('flags random order for weighted Parties', function () {
         $this->party->forceFill(['weighted' => true])->save();
+        $this->request->setRelation('party', $this->party);
 
         expect(new UpdatedEvent($this->request)->broadcastWith()['random_order'])->toBeTrue();
     });

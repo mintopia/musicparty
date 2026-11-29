@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Mods\AiRequestReview;
+namespace App\Support\Outbound;
 
 class PinnedClientOptions
 {

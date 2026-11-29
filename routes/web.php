@@ -18,6 +18,7 @@ use App\Http\Controllers\PartyJoinController;
 use App\Http\Controllers\PartyMemberController;
 use App\Http\Controllers\PartyModerationController;
 use App\Http\Controllers\PartyModsController;
+use App\Http\Controllers\PartyNotificationController;
 use App\Http\Controllers\PartyRequestsToggleController;
 use App\Http\Controllers\PartySearchController;
 use App\Http\Controllers\ThemeStylesheetController;
@@ -55,6 +56,7 @@ Route::middleware('auth:sanctum')->group(function () {
         });
         Route::middleware('can:moderate,party')->group(function () {
             Route::get('parties/{party}/dashboard', [PartyDashboardController::class, 'show'])->name('parties.dashboard');
+            Route::post('parties/{party}/notifications-secret', [PartyNotificationController::class, 'regenerateSecret'])->name('parties.notifications.secret');
             Route::resource('parties.users', PartyMemberController::class)->only(['index', 'show'])->scoped();
             Route::resource('parties.songs', UpcomingSongController::class)->only(['index', 'show', 'update', 'destroy'])->scoped();
             Route::get('parties/{party}/ai-reviews', [PartyAiReviewController::class, 'index'])->name('parties.ai-reviews.index');
@@ -66,6 +68,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('parties/{party}/mods', [PartyModsController::class, 'edit'])->name('parties.mods.edit');
             Route::get('parties/{party}/mods/users', [ModUserSearchController::class, 'party'])->name('parties.mods.users');
             Route::match(['PUT', 'PATCH'], 'parties/{party}/mods/{mod}', [PartyModsController::class, 'updateMod'])->name('parties.mods.updateMod');
+            Route::match(['PUT', 'PATCH'], 'parties/{party}/notifications/{event}', [PartyNotificationController::class, 'update'])->name('parties.notifications.update');
+            Route::post('parties/{party}/notifications/{event}/test', [PartyNotificationController::class, 'test'])->middleware('throttle:notification-test')->name('parties.notifications.test');
             Route::resource('parties.users', PartyMemberController::class)->only(['edit', 'update'])->scoped();
             Route::resource('parties.moderation', PartyModerationController::class)->except(['index', 'show'])->scoped();
         });

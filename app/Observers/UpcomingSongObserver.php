@@ -2,14 +2,18 @@
 
 namespace App\Observers;
 
+use App\Enums\NotificationEvent;
 use App\Events\UpcomingSong\RemovedEvent;
 use App\Events\UpcomingSong\UpdatedEvent;
 use App\Jobs\BroadcastRequestReady;
 use App\Models\UpcomingSong;
+use App\Services\Notifications\NotificationDispatcher;
 use App\Services\Queue\QueueListing;
 
 class UpcomingSongObserver
 {
+    public function __construct(private readonly NotificationDispatcher $notifications) {}
+
     public function created(UpcomingSong $upcomingSong): void
     {
         QueueListing::forget($upcomingSong->party_id);
@@ -17,6 +21,9 @@ class UpcomingSongObserver
             UpdatedEvent::dispatch($upcomingSong);
         }
         $this->scheduleReadyBroadcast($upcomingSong);
+        if ($upcomingSong->flagged_at === null) {
+            $this->notifications->dispatch($upcomingSong->party, NotificationEvent::RequestAdded, $upcomingSong->id);
+        }
     }
 
     public function updated(UpcomingSong $upcomingSong): void

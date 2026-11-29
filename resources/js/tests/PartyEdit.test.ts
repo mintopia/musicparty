@@ -134,7 +134,7 @@ describe('Parties/Edit tabs', () => {
         expect(window.location.search).toBe('?tab=requests');
     });
 
-    it('defaults to General and lists the five tabs', () => {
+    it('defaults to General and lists the six tabs', () => {
         const w = render();
         expect(w.findAll('[role="tab"]').map((t) => t.text())).toEqual([
             'General',
@@ -142,6 +142,7 @@ describe('Parties/Edit tabs', () => {
             'Playlists',
             'Playback',
             'Mods',
+            'Integrations',
         ]);
         expect(w.find('#name').exists()).toBe(true);
     });
