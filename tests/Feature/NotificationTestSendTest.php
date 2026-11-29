@@ -85,3 +85,16 @@ it('is rate limited', function () {
     }
     $this->postJson($this->endpoint, ['url' => 'https://hooks.example.com/music'])->assertTooManyRequests();
 });
+
+it('sends a test for every event type', function (NotificationEvent $event) {
+    notificationHttpFake();
+
+    $this->actingAs($this->owner)->postJson(route('parties.notifications.test', [$this->party->code, $event->value]), ['url' => 'https://hooks.example.com/music'])
+        ->assertOk()
+        ->assertJson(['ok' => true]);
+    $this->actingAs($this->owner)->postJson(route('parties.notifications.test', [$this->party->code, $event->value]), ['url' => 'https://discord.com/api/webhooks/1/abc'])
+        ->assertOk()
+        ->assertJson(['ok' => true]);
+
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://hooks.example.com/music' && $request['test'] === true && is_array($request['data']));
+})->with(NotificationEvent::cases());
