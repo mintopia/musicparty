@@ -30,7 +30,7 @@ use Inertia\Response;
 
 class PartyController extends Controller
 {
-    private const array SETTINGS_TABS = ['general', 'requests', 'playback', 'screens', 'mods'];
+    private const array SETTINGS_TABS = ['general', 'requests', 'playlists', 'playback', 'mods'];
 
     public function __construct()
     {
@@ -132,7 +132,7 @@ class PartyController extends Controller
             'providerName' => ucfirst((string) $party->provider_id),
             'hostName' => $party->user->nickname,
             'playerState' => $party->getState(),
-            'tab' => in_array($request->query('tab'), self::SETTINGS_TABS, true) ? $request->query('tab') : 'general',
+            'tab' => $this->settingsTab($request->query('tab')),
             'mods' => fn () => $mods->presentFor($party),
             'encore' => [
                 'host' => $request->getHost(),
@@ -141,6 +141,15 @@ class PartyController extends Controller
                 'secret' => $isAdmin ? ($reverbApp['secret'] ?? null) : null,
             ],
         ]);
+    }
+
+    protected function settingsTab(mixed $requested): string
+    {
+        if ($requested === 'screens') {
+            return 'playback';
+        }
+
+        return is_string($requested) && in_array($requested, self::SETTINGS_TABS, true) ? $requested : 'general';
     }
 
     /**
@@ -263,7 +272,9 @@ class PartyController extends Controller
             }
             $party->context_playlist_id = $contextPlaylistId;
         }
-        if ($request->has('history_playlist_id') && $request->input('history_playlist_id') !== 'none') {
+        if ($party->exists && $request->input('history_playlist_id') === PartyRequest::NEW_HISTORY_PLAYLIST) {
+            $party->history_playlist_id = $this->createHistoryPlaylist($party);
+        } elseif ($request->has('history_playlist_id') && $request->input('history_playlist_id') !== 'none') {
             $party->history_playlist_id = $request->input('history_playlist_id');
         } else {
             $party->history_playlist_id = null;
@@ -272,6 +283,17 @@ class PartyController extends Controller
             $party->save();
         } else {
             $party->saveWithGeneratedCode();
+        }
+    }
+
+    protected function createHistoryPlaylist(Party $party): string
+    {
+        try {
+            $provider = app(MusicProviderFactory::class)->forParty($party, Purpose::Control);
+
+            return $provider->createPrivatePlaylist("{$party->name} History", "Tracks played at {$party->name}, saved by Music Party.")->id;
+        } catch (ProviderRelinkRequiredException|ProviderBackoffException) {
+            throw ValidationException::withMessages(['history_playlist_id' => 'Could not create the playlist. Try again shortly, or relink your music account.']);
         }
     }
 }

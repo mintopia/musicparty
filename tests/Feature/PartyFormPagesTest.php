@@ -200,3 +200,36 @@ it('answers 405 only for the legacy GET paths and 404 for other unknown GETs', f
     $this->get('/admin/users/1/impersonate')->assertStatus(405);
     $this->get('/nope/whatever')->assertNotFound();
 });
+
+it('creates a private history playlist when Create new playlist is chosen', function () {
+    $fake = new FakeMusicProvider;
+    app(MusicProviderFactory::class)->register('spotify', fn (User $user, Purpose $purpose) => $fake);
+    $admin = partyFormAdmin();
+    $party = Party::factory()->for($admin)->create(['provider_id' => 'spotify', 'name' => 'Lan Night', 'history_playlist_id' => null]);
+
+    $this->actingAs($admin)->patch(route('parties.update', $party->code), [
+        'name' => $party->name,
+        'backup_playlist_id' => 'fake-playlist',
+        'history_playlist_id' => 'new',
+    ])->assertRedirect(route('parties.edit', $party->code));
+
+    $created = $fake->findOwnedPlaylistByName('Lan Night History');
+    expect($created)->not->toBeNull()
+        ->and($party->fresh()->history_playlist_id)->toBe($created->id);
+});
+
+it('keeps an existing history playlist and clears it on none without creating one', function () {
+    $fake = new FakeMusicProvider;
+    app(MusicProviderFactory::class)->register('spotify', fn (User $user, Purpose $purpose) => $fake);
+    $admin = partyFormAdmin();
+    $party = Party::factory()->for($admin)->create(['provider_id' => 'spotify', 'history_playlist_id' => 'fake-playlist']);
+
+    $this->actingAs($admin)->patch(route('parties.update', $party->code), [
+        'name' => $party->name,
+        'backup_playlist_id' => 'fake-playlist',
+        'history_playlist_id' => 'none',
+    ])->assertRedirect(route('parties.edit', $party->code));
+
+    expect($party->fresh()->history_playlist_id)->toBeNull()
+        ->and($fake->ownedPlaylists())->toBe([]);
+});

@@ -18,6 +18,8 @@ use Illuminate\Validation\Validator;
 
 class PartyRequest extends FormRequest
 {
+    public const string NEW_HISTORY_PLAYLIST = 'new';
+
     use ResolvesAuthenticatedUser;
 
     protected function prepareForValidation(): void
@@ -139,7 +141,7 @@ class PartyRequest extends FormRequest
             'history_playlist_id' => [
                 'sometimes',
                 'string',
-                'in:other,'.collect($playlists)->pluck('id')->push('none')->implode(','),
+                'in:other,'.collect($playlists)->pluck('id')->push('none')->when($party instanceof Party, fn ($ids) => $ids->push(self::NEW_HISTORY_PLAYLIST))->implode(','),
                 'nullable',
             ],
         ];
