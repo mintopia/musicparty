@@ -198,7 +198,7 @@ while to settle.
 ## Mods
 
 Mods live in `app/Mods/<Name>/` and are discovered automatically
-([ADR 0009](docs/adr/0009-mod-discovery-scans-app-mods-once-per-worker.md)). A mod has:
+([ADR 0022](docs/adr/0022-mod-discovery-scans-app-mods-once-per-worker.md)). A mod has:
 
 - `<Name>Mod`, the manifest implementing `App\Mods\Contracts\Mod`: code, name, description, typed settings
   (`SettingDefinition`), the extension points it implements, and `onEnable(Party)` / `onDisable(Party)` hooks.

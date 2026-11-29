@@ -16,6 +16,7 @@ export type WebPlayerOptions = {
     partyCode: string;
     tokenUrl: string;
     activateUrl: string;
+    previousUrl: string;
     deviceName: string;
     leaveUrl: string;
 };
@@ -139,7 +140,6 @@ export function useWebPlayer(props: WebPlayerOptions) {
     channel.listen('.play', () => command(resumeCurrent));
     channel.listen('.pause', () => command((sdk) => sdk.pause()));
     channel.listen('.next', () => command((sdk) => sdk.nextTrack()));
-    channel.listen('.skip_prev', () => command((sdk) => sdk.previousTrack()));
     channel.listen<{position_ms: number}>('.seek', (payload) => command((sdk) => sdk.seek(payload.position_ms)));
 
     function useThisTab(): void {
@@ -339,6 +339,14 @@ export function useWebPlayer(props: WebPlayerOptions) {
         }
     }
 
+    async function previousTrack(): Promise<void> {
+        try {
+            await axios.post(props.previousUrl);
+        } catch {
+            fail('Could not go back.');
+        }
+    }
+
     async function resumeCurrent(sdk: SpotifyPlayer): Promise<void> {
         if ((await sdk.getCurrentState()) === null) {
             await activateOnServer();
@@ -365,7 +373,9 @@ export function useWebPlayer(props: WebPlayerOptions) {
 
     async function resumePlayback(): Promise<void> {
         await player?.activateElement();
-        await player?.resume();
+        if (player !== null) {
+            await resumeCurrent(player);
+        }
         autoplayBlocked.value = false;
     }
 
@@ -383,7 +393,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
         {
             toggle: togglePlayback,
             next: () => command((sdk) => sdk.nextTrack()),
-            previous: () => command((sdk) => sdk.previousTrack()),
+            previous: () => void previousTrack(),
         },
         () => !takenOver.value,
     );
@@ -528,6 +538,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
         useThisTab,
         startPlayback,
         resumePlayback,
+        previousTrack,
         seekTo,
         leavePromptOpen,
         confirmLeave,

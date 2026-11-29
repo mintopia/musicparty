@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Party;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\PlaybackControl;
+use App\Services\PlaybackStatus;
 use App\Services\PlaybackSync;
 use Illuminate\Console\Command;
 
@@ -55,8 +56,12 @@ class PartyForce extends Command
 
         $this->output->writeln("{$party}: Checking to see if we can play this party");
         if ($party->hasFreshPushedPlayback()) {
-            $this->output->writeln('A pushed Player is active, sending play');
-            app(PlaybackControl::class)->perform($party, 'play');
+            if (app(PlaybackStatus::class)->recall($party)?->trackId !== null) {
+                $this->output->writeln('A pushed Player already holds a track, leaving it');
+            } else {
+                $this->output->writeln('A pushed Player is active, sending play');
+                app(PlaybackControl::class)->perform($party, 'play');
+            }
             $this->output->writeln("{$party}: Done");
 
             return self::SUCCESS;

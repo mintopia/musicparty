@@ -136,6 +136,14 @@ it('plays in context then skips when the target was already sent to Spotify', fu
         ->and($this->fake->callsTo('playInContext')[0][1]->id)->toBe($this->request->song->provider_track_id);
 });
 
+it('offers to resume a track paused at 0:00', function () {
+    $current = Song::factory()->create(['provider_id' => 'spotify', 'provider_track_id' => 'cur']);
+    $this->party->song()->associate($current)->saveQuietly();
+    $this->fake->withTrack(dashboardTrack('cur'))->withPlayback(dashboardPlaying('cur', playing: false, progressMs: 0));
+
+    startPlayback($this)->assertOk()->assertJsonPath('target.kind', 'resume')->assertJsonPath('target.positionMs', 0);
+});
+
 it('stamps a selected request as sent and appends it to the history playlist', function () {
     $this->party->forceFill(['history_playlist_id' => 'HIST'])->saveQuietly();
 

@@ -426,6 +426,11 @@ class PlaybackSync
             }
         }
 
+        $remembered = $this->status->recall($party);
+        if ($party->song !== null && $remembered !== null && ! $remembered->isPlaying && $remembered->trackId === $party->song->provider_track_id) {
+            return $state;
+        }
+
         $trackId = $state?->trackId;
         if ($trackId === null && $party->song !== null) {
             $trackId = $party->song->provider_track_id;
