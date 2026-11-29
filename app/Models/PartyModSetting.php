@@ -3,9 +3,7 @@
 namespace App\Models;
 
 use App\Casts\SettingValue;
-use App\Enums\SettingType;
 use Database\Factories\PartyModSettingFactory;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,7 +16,6 @@ use Illuminate\Support\Carbon;
  * @property mixed|null $value
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
- * @property-read mixed $get_type
  * @property-read Party $party
  * @property-read ModSetting $setting
  *
@@ -43,14 +40,6 @@ class PartyModSetting extends Model
     protected $casts = [
         'value' => SettingValue::class,
     ];
-
-    /** @return Attribute<SettingType, never> */
-    protected function getType(): Attribute
-    {
-        return Attribute::make(
-            get: fn (mixed $value, array $attributes) => $this->setting->type
-        );
-    }
 
     /** @return BelongsTo<ModSetting, $this> */
     public function setting(): BelongsTo

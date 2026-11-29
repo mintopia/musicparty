@@ -46,14 +46,4 @@ class UpcomingSongPolicy
     {
         return $upcomingSong->flagged_at !== null && $upcomingSong->user_id === $user->id;
     }
-
-    public function restore(User $user, UpcomingSong $upcomingSong): bool
-    {
-        return $user->hasRole('admin');
-    }
-
-    public function forceDelete(User $user, UpcomingSong $upcomingSong): bool
-    {
-        return $this->restore($user, $upcomingSong);
-    }
 }

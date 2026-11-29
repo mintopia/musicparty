@@ -45,14 +45,4 @@ class PartyPolicy
     {
         return $this->update($user, $party);
     }
-
-    public function restore(User $user, Party $party): bool
-    {
-        return $user->hasRole('admin');
-    }
-
-    public function forceDelete(User $user, Party $party): bool
-    {
-        return $user->hasRole('admin');
-    }
 }

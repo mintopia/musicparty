@@ -38,14 +38,11 @@ use App\Services\Playback\EncoreStateMapper;
 use App\Services\Playback\PushedStateRouter;
 use App\Services\Playback\WebPlayerStateMapper;
 use App\Services\PlaybackSync;
-use App\Services\PlayedSongAugmentService;
 use App\Services\Requests\RequestLocks;
-use App\Services\UpcomingSongAugmentService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Queue\Events\JobProcessing;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -69,8 +66,6 @@ class AppServiceProvider extends ServiceProvider
         $this->app->tag([WebPlayerStateMapper::class], 'pushed-state-mappers');
         $this->app->bind(PushedStateRouter::class, fn (): PushedStateRouter => new PushedStateRouter($this->app->tagged('pushed-state-mappers')));
         $this->app->tag(EncoreStateMapper::class, 'pushed-state-mappers');
-        $this->app->bind(UpcomingSongAugmentService::class);
-        $this->app->bind(PlayedSongAugmentService::class);
         $this->app->scoped(ModSettingsStore::class);
         $this->app->scoped(ModDataStore::class);
         $this->app->scoped(PartyMods::class);
@@ -131,8 +126,6 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('requests', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('join', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
         RateLimiter::for('playback', fn (Request $request) => Limit::perMinute(30)->by(($request->user()?->id ?: $request->ip()).':'.($request->route('party') instanceof Party ? $request->route('party')->code : '')));
-
-        Blade::directive('setting', fn (string $expression, $default = null) => "<?php echo App\Models\Setting::fetch($expression, $default); ?>");
 
         view()->composer('app', function ($view) {
             $activeTheme = $this->app->make(ActiveTheme::class);
