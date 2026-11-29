@@ -154,7 +154,7 @@ class PlaybackControl
     {
         $remembered = $this->status->recall($party);
         $source = $party->playback_source;
-        $playerDeviceId = $source === PlaybackSource::WebPlayer ? $party->device_id : ($remembered?->deviceId ?? $party->recent_device_id);
+        $playerDeviceId = $source === PlaybackSource::WebPlayer ? $party->device_id : (($remembered === null ? null : $remembered->deviceId) ?? $party->recent_device_id);
 
         $party->recent_device_id = $device->id;
         if ($source?->isPushed() === true && $playerDeviceId !== $device->id) {
