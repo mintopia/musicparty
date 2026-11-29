@@ -23,13 +23,6 @@ export interface NotificationSecret {
     revealed: string | null;
 }
 
-export const partyNotificationSecretUrl = (code: string): string => `/parties/${code}/notifications-secret`;
-
-export const partyNotificationUrl = (code: string, event: string): string => `/parties/${code}/notifications/${event}`;
-
-export const partyNotificationTestUrl = (code: string, event: string): string =>
-    `${partyNotificationUrl(code, event)}/test`;
-
 export const initialNotificationDraft = (row: NotificationRow): NotificationDraft => ({
     url: row.url ?? '',
     enabled: row.enabled,

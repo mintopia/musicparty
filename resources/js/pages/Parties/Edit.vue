@@ -11,11 +11,12 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import {partyCrumbs} from '@/lib/breadcrumbs';
 import {buildSettings, cloneDraft, initialModDraft, isModDirty, partyModUrl, partyModUsersUrl} from '@/lib/mods';
 import type {ModDraft} from '@/lib/mods';
-import {initialNotificationDraft, isNotificationDirty, partyNotificationUrl} from '@/lib/notifications';
+import {initialNotificationDraft, isNotificationDirty} from '@/lib/notifications';
 import type {NotificationDraft, NotificationRow, NotificationSecret} from '@/lib/notifications';
 import {initialPartyForm} from '@/lib/partyForm';
 import type {NamedOption, PartyFormValues, PlaylistOption} from '@/lib/partyForm';
 import {update} from '@/routes/parties';
+import {update as updateNotification} from '@/routes/parties/notifications';
 import type {LegacyPartyState, PartyMod} from '@/types';
 
 const TABS = [
@@ -251,12 +252,12 @@ function saveNotification(row: NotificationRow): Promise<boolean> {
     const url = draft.url.trim();
     return new Promise((resolve) => {
         router.put(
-            partyNotificationUrl(props.party.code, row.event),
+            updateNotification({party: props.party.code, event: row.event}).url,
             {url, enabled: draft.enabled},
             {
                 preserveScroll: true,
                 preserveState: true,
-                only: ['notifications'],
+                only: ['notifications', 'notificationSecret'],
                 onSuccess: () => {
                     draft.url = url;
                     notificationBaselines[row.event] = {...draft};

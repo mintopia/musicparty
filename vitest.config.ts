@@ -19,6 +19,13 @@ export default defineConfig({
                 replacement: path.resolve(import.meta.dirname, 'resources/js/tests/stubs/routes-rate.ts'),
             },
             {
+                find: /^@\/routes\/parties\/notifications$/,
+                replacement: path.resolve(
+                    import.meta.dirname,
+                    'resources/js/tests/stubs/routes-party-notifications.ts',
+                ),
+            },
+            {
                 find: /^@\/routes\/parties$/,
                 replacement: path.resolve(import.meta.dirname, 'resources/js/tests/stubs/routes-parties.ts'),
             },

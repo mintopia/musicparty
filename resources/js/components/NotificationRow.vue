@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import axios from 'axios';
 import {computed, ref} from 'vue';
-import {detectDestination, isHttpsUrl, partyNotificationTestUrl} from '@/lib/notifications';
+import {detectDestination, isHttpsUrl} from '@/lib/notifications';
+import {test as sendTestRoute} from '@/routes/parties/notifications';
 import type {NotificationRow} from '@/lib/notifications';
 
 const props = defineProps<{
@@ -27,7 +28,7 @@ async function sendTest(): Promise<void> {
     testResult.value = null;
     try {
         const {data} = await axios.post<{ok: boolean; status: number | null; message: string}>(
-            partyNotificationTestUrl(props.partyCode, props.row.event),
+            sendTestRoute({party: props.partyCode, event: props.row.event}).url,
             {url: url.value.trim()},
         );
         testResult.value = {ok: data.ok, message: data.ok ? data.message : `Test failed: ${data.message}`};

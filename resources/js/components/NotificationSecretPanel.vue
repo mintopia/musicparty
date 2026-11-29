@@ -2,7 +2,7 @@
 import {router} from '@inertiajs/vue3';
 import {ref} from 'vue';
 import type {NotificationSecret} from '@/lib/notifications';
-import {partyNotificationSecretUrl} from '@/lib/notifications';
+import {secret as secretRoute} from '@/routes/parties/notifications';
 
 const props = defineProps<{
     partyCode: string;
@@ -12,16 +12,25 @@ const props = defineProps<{
 const busy = ref(false);
 
 function regenerate(): void {
-    if (props.secret.exists && !window.confirm('Regenerate the signing secret? Receivers using the old one will reject Notifications until updated.')) {
+    if (
+        props.secret.exists &&
+        !window.confirm(
+            'Regenerate the signing secret? Receivers using the old one will reject Notifications until updated.',
+        )
+    ) {
         return;
     }
     busy.value = true;
-    router.post(partyNotificationSecretUrl(props.partyCode), {}, {
-        preserveScroll: true,
-        onFinish: () => {
-            busy.value = false;
+    router.post(
+        secretRoute(props.partyCode).url,
+        {},
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                busy.value = false;
+            },
         },
-    });
+    );
 }
 </script>
 
@@ -51,8 +60,8 @@ function regenerate(): void {
         </p>
         <p class="notification-secret-note">
             Every JSON Notification (not Discord) carries
-            <code>X-MusicParty-Signature: t=&lt;unix timestamp&gt;,v1=&lt;hex&gt;</code>. To verify, compute
-            HMAC-SHA256 over <code>"&lt;timestamp&gt;.&lt;raw request body&gt;"</code> with the secret, compare it to
+            <code>X-MusicParty-Signature: t=&lt;unix timestamp&gt;,v1=&lt;hex&gt;</code>. To verify, compute HMAC-SHA256
+            over <code>"&lt;timestamp&gt;.&lt;raw request body&gt;"</code> with the secret, compare it to
             <code>v1</code> in constant time, and reject old timestamps.
         </p>
     </div>
