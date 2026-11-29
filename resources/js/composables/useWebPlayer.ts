@@ -10,6 +10,7 @@ import type {PlayerErrorKind} from '@/composables/useWebPlayerChecks';
 const SDK_URL = 'https://sdk.scdn.co/spotify-player.js';
 const REPEAT_MODES = ['off', 'context', 'track'] as const;
 const MAX_RECONNECT_DELAY_MS = 30000;
+export const WEB_PLAYER_KEEPALIVE_MS = 8000;
 
 export type WebPlayerOptions = {
     partyCode: string;
@@ -68,6 +69,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
     let reconnectAttempts = 0;
     let authFailures = 0;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let keepaliveTimer: ReturnType<typeof setInterval> | null = null;
     let disposed = false;
     const attachedEvents: string[] = [];
     const autoplayRequested = wantsAutoplay();
@@ -83,7 +85,27 @@ export function useWebPlayer(props: WebPlayerOptions) {
         channel.whisper('claim', {instanceId, claimedAt});
     }
 
+    function stopKeepalive(): void {
+        if (keepaliveTimer !== null) {
+            clearInterval(keepaliveTimer);
+            keepaliveTimer = null;
+        }
+    }
+
+    async function keepalive(): Promise<void> {
+        if (player === null || takenOver.value || !deviceReady.value) {
+            return;
+        }
+        onStateChanged(await player.getCurrentState());
+    }
+
+    function startKeepalive(): void {
+        stopKeepalive();
+        keepaliveTimer = setInterval(() => void keepalive(), WEB_PLAYER_KEEPALIVE_MS);
+    }
+
     function takeOver(): void {
+        stopKeepalive();
         takenOver.value = true;
         active.value = false;
         deviceReady.value = false;
@@ -253,6 +275,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
             deviceReady.value = true;
             reconnectAttempts = 0;
             authFailures = 0;
+            startKeepalive();
             claim();
             if (autoplayRequested && !autoplayAttempted) {
                 autoplayAttempted = true;
@@ -262,6 +285,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
             }
         });
         listen('not_ready', () => {
+            stopKeepalive();
             deviceReady.value = false;
             status.value = 'Device offline';
             scheduleReconnect();
@@ -472,6 +496,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
         window.removeEventListener('beforeunload', warnBeforeUnload);
         window.removeEventListener('popstate', onPopState, true);
         removeNavigationGuard?.();
+        stopKeepalive();
         if (reconnectTimer !== null) {
             clearTimeout(reconnectTimer);
         }

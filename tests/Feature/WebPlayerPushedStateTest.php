@@ -266,3 +266,29 @@ it('merges an Encore position sync onto the previous Encore frame', function () 
         ->and($fresh->song?->provider_track_id)->toBe('A')
         ->and(app(PlaybackStatus::class)->recall($fresh)->progressMs)->toBe(90000);
 });
+
+it('keeps the Web Player fresh from steady keepalive frames without extra broadcasts, played tracks or seeks', function (bool $paused) {
+    [$party] = webPlayerParty();
+    $channel = "private-webplayer.{$party->code}";
+    $send = function (int $elapsedSeconds) use ($channel, $paused): void {
+        new ApplyPushedPlaybackState($channel, 'client-state', json_encode(webPlayerFrame([
+            'paused' => $paused,
+            'timestamp' => now()->getTimestampMs(),
+            'position' => 4200 + ($paused ? 0 : $elapsedSeconds * 1000),
+        ])))->handle(app(PushedStateRouter::class), app(PlaybackSync::class));
+    };
+    $this->travelTo(now());
+    $send(0);
+    Event::fake([PartyUpdatedEvent::class]);
+
+    $fresh = [];
+    foreach ([8, 16, 24, 32, 40] as $elapsed) {
+        $this->travelTo(now()->addSeconds(8));
+        $send($elapsed);
+        $fresh[] = $party->fresh()->hasFreshPushedPlayback();
+    }
+
+    expect($fresh)->each->toBeTrue()
+        ->and(PlayedSong::query()->count())->toBe(1);
+    Event::assertNotDispatched(PartyUpdatedEvent::class);
+})->with(['playing' => false, 'paused' => true]);

@@ -1,6 +1,7 @@
 import {flushPromises, mount} from '@vue/test-utils';
 import axios from 'axios';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {WEB_PLAYER_KEEPALIVE_MS} from '@/composables/useWebPlayer';
 import WebPlayer from '@/pages/Parties/WebPlayer.vue';
 
 vi.mock('@inertiajs/vue3', () => ({
@@ -868,6 +869,63 @@ describe('WebPlayer', () => {
             expect(wrapper.get('[data-test="use-this-tab"]').text()).toBe('Use this tab instead');
             expect(checkText(wrapper)).toContain('Active Web Player');
             expect(checkText(wrapper)).toContain('This tab stopped reporting');
+        });
+    });
+
+    describe('keepalive', () => {
+        beforeEach(() => vi.useFakeTimers());
+        afterEach(() => vi.useRealTimers());
+
+        const stateWhispers = () => echo.whispers.filter(([event]) => event === 'state');
+
+        it('re-reports the current SDK state every interval while the device is ready', async () => {
+            await mountPlayer();
+            spotify.listeners.ready({device_id: 'dev1'});
+            spotify.getCurrentState.mockResolvedValue(state({position: 9000, timestamp: 1700000009}));
+
+            await vi.advanceTimersByTimeAsync(WEB_PLAYER_KEEPALIVE_MS * 3);
+
+            expect(stateWhispers()).toHaveLength(3);
+            expect(stateWhispers()[0][1]).toMatchObject({
+                uri: 'spotify:track:1',
+                position: 9000,
+                timestamp: 1700000009,
+                deviceId: 'dev1',
+            });
+        });
+
+        it('stays inside a third of the pushed freshness window', () => {
+            expect(WEB_PLAYER_KEEPALIVE_MS).toBeLessThanOrEqual(10000);
+        });
+
+        it('sends nothing before the device is ready or when the SDK has no state', async () => {
+            await mountPlayer();
+            await vi.advanceTimersByTimeAsync(WEB_PLAYER_KEEPALIVE_MS * 2);
+            spotify.listeners.ready({device_id: 'dev1'});
+            spotify.getCurrentState.mockResolvedValue(null);
+            await vi.advanceTimersByTimeAsync(WEB_PLAYER_KEEPALIVE_MS * 2);
+
+            expect(stateWhispers()).toHaveLength(0);
+        });
+
+        it('stops when the device goes offline, the tab is taken over, or the page unmounts', async () => {
+            const wrapper = await mountPlayer();
+            spotify.listeners.ready({device_id: 'dev1'});
+            spotify.listeners.not_ready({device_id: 'dev1'});
+            await vi.advanceTimersByTimeAsync(WEB_PLAYER_KEEPALIVE_MS * 2);
+            expect(stateWhispers()).toHaveLength(0);
+
+            spotify.listeners.ready({device_id: 'dev1'});
+            await vi.advanceTimersByTimeAsync(WEB_PLAYER_KEEPALIVE_MS);
+            expect(stateWhispers()).toHaveLength(1);
+
+            echo.whisperHandlers.claim({instanceId: 'zzz', claimedAt: Date.now() + 1000} as never);
+            await vi.advanceTimersByTimeAsync(WEB_PLAYER_KEEPALIVE_MS * 2);
+            expect(stateWhispers()).toHaveLength(1);
+
+            wrapper.unmount();
+            await vi.advanceTimersByTimeAsync(WEB_PLAYER_KEEPALIVE_MS * 2);
+            expect(stateWhispers()).toHaveLength(1);
         });
     });
 });
