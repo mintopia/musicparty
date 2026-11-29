@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * Where a Notification address points, which decides the message format. Add a case and a detection rule here, then handle it in NotificationRequestBuilder.
+ * Where a Notification address points, which decides the message format.
  */
 enum NotificationDestination: string
 {

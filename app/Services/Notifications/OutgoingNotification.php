@@ -5,7 +5,7 @@ namespace App\Services\Notifications;
 use App\Enums\NotificationDestination;
 
 /**
- * A fully built request, ready for the sender. Signing adds to $headers in the builder.
+ * A fully built request, ready for the sender.
  */
 final readonly class OutgoingNotification
 {

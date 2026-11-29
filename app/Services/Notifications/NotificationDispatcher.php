@@ -8,7 +8,7 @@ use App\Models\Party;
 use App\Models\PartyNotification;
 
 /**
- * The single entry point for producing a Notification: call dispatch() from wherever an event happens.
+ * The single entry point for producing a Notification.
  */
 class NotificationDispatcher
 {

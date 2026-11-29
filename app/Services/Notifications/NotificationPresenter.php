@@ -7,7 +7,7 @@ use App\Models\Party;
 use App\Models\PartyNotification;
 
 /**
- * The Integrations tab's data: one entry per event, whether or not an Owner has saved it yet. Add per-row fields here.
+ * The Integrations tab's data: one entry per event, whether or not an Owner has saved it yet.
  */
 class NotificationPresenter
 {

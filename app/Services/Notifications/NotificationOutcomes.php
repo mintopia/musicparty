@@ -8,7 +8,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Str;
 
 /**
- * Records what happened to a delivery on the Notification row. Auto-disable on a gone address belongs in failed().
+ * Records what happened to a delivery on the Notification row.
  */
 class NotificationOutcomes
 {

@@ -11,7 +11,7 @@ use App\Services\Notifications\Messages\RequestFlaggedMessage;
 use App\Services\Notifications\Messages\TrackPlayingMessage;
 
 /**
- * The registry of Notification events. To add one: add a case and its definition(), and a NotificationMessage class.
+ * The registry of Notification events.
  */
 enum NotificationEvent: string
 {
