@@ -14,6 +14,10 @@ class NotificationOutcomes
 {
     public const int DEFAULT_RETRY_AFTER_SECONDS = 5;
 
+    public const string CONNECTION_ERROR = 'Could not connect to the address.';
+
+    private const int REMOTE_MESSAGE_LIMIT = 200;
+
     public function sent(PartyNotification $notification): void
     {
         $notification->forceFill(['last_sent_at' => now(), 'last_error' => null, 'last_error_at' => null])->save();
@@ -53,9 +57,15 @@ class NotificationOutcomes
         return $status === 410 ? 'The address says it is gone (HTTP 410)' : null;
     }
 
+    /**
+     * The status, plus the remote's own `message` when it sent one, stripped of markup and truncated.
+     */
     public function describe(Response $response): string
     {
-        return "HTTP {$response->status()}";
+        $remote = $response->json('message');
+        $message = is_string($remote) ? Str::limit(Str::squish(strip_tags($remote)), self::REMOTE_MESSAGE_LIMIT) : '';
+
+        return $message === '' ? "HTTP {$response->status()}" : "HTTP {$response->status()}: {$message}";
     }
 
     /**

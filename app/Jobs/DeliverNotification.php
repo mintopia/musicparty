@@ -10,6 +10,7 @@ use App\Support\Outbound\UnsafeEndpointException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use RuntimeException;
@@ -67,6 +68,10 @@ class DeliverNotification implements ShouldQueue
             $outcomes->failed($notification, $e->getMessage());
 
             return;
+        } catch (ConnectionException $e) {
+            $outcomes->failed($notification, NotificationOutcomes::CONNECTION_ERROR);
+
+            throw $e;
         }
 
         if ($response->successful()) {

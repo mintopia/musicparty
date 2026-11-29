@@ -2,44 +2,36 @@
 
 namespace App\Services\Notifications\Messages;
 
+use App\Enums\NotificationColour;
+use App\Enums\ProblemState;
 use App\Models\Party;
 use App\Models\PartyProblemEvent;
 
-class ProblemMessage implements NamesItsEvent, NotificationMessage
+class ProblemMessage extends NotificationMessage
 {
-    private const int RED = 0xED4245;
-
-    private const int GREEN = 0x57F287;
-
     private ?PartyProblemEvent $event = null;
 
-    public function __construct(private readonly Party $party, private readonly int $problemEventId) {}
+    public static function sample(Party $party): static
+    {
+        $message = new static($party);
+        $message->event = (new PartyProblemEvent)->forceFill([
+            'code' => 'sample',
+            'kind' => ProblemState::Started,
+            'fact' => 'Sample problem',
+            'detail' => 'This is a sample problem.',
+        ]);
+
+        return $message;
+    }
 
     public function isCurrent(): bool
     {
-        return PartyProblemEvent::query()->whereKey($this->problemEventId)->exists();
+        return PartyProblemEvent::query()->whereKey($this->subjectId)->exists();
     }
 
     public function eventName(): string
     {
-        return $this->event()->kind === PartyProblemEvent::STARTED ? 'problem.started' : 'problem.cleared';
-    }
-
-    public function discord(): array
-    {
-        $event = $this->event();
-        $started = $event->kind === PartyProblemEvent::STARTED;
-
-        return [
-            'embeds' => [array_filter([
-                'title' => $started ? $event->fact : "Resolved: {$event->fact}",
-                'url' => $this->dashboardUrl(),
-                'description' => $started ? "{$event->detail}\n[Open the Dashboard]({$this->dashboardUrl()})" : null,
-                'color' => $started ? self::RED : self::GREEN,
-                'footer' => ['text' => "{$this->party->name} · {$this->party->code}"],
-            ], fn (mixed $value): bool => $value !== null)],
-            'allowed_mentions' => ['parse' => []],
-        ];
+        return $this->event()->kind === ProblemState::Started ? 'problem.started' : 'problem.cleared';
     }
 
     public function data(): array
@@ -54,9 +46,22 @@ class ProblemMessage implements NamesItsEvent, NotificationMessage
         ];
     }
 
+    protected function embed(): array
+    {
+        $event = $this->event();
+        $started = $event->kind === ProblemState::Started;
+
+        return [
+            'title' => $started ? $event->fact : "Resolved: {$event->fact}",
+            'url' => $this->dashboardUrl(),
+            'description' => $started ? "{$event->detail}\n[Open the Dashboard]({$this->dashboardUrl()})" : null,
+            'color' => ($started ? NotificationColour::Alert : NotificationColour::Recovered)->value,
+        ];
+    }
+
     private function event(): PartyProblemEvent
     {
-        return $this->event ??= PartyProblemEvent::query()->findOrFail($this->problemEventId);
+        return $this->event ??= PartyProblemEvent::query()->findOrFail($this->subjectId);
     }
 
     private function dashboardUrl(): string

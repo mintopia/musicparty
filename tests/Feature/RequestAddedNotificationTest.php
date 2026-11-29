@@ -81,10 +81,14 @@ it('does not queue again when an existing Request changes', function () {
     Queue::assertPushed(DeliverNotification::class, 1);
 });
 
-it('does not queue for a track with no requester', function () {
-    UpcomingSong::factory()->create(['party_id' => $this->party->id, 'song_id' => requestedSong()->id, 'user_id' => null]);
+it('queues for a Request with no requester and posts it without a requester line', function () {
+    $request = UpcomingSong::factory()->create(['party_id' => $this->party->id, 'song_id' => requestedSong()->id, 'user_id' => null]);
 
-    Queue::assertNotPushed(DeliverNotification::class);
+    Queue::assertPushed(DeliverNotification::class, fn (DeliverNotification $job) => $job->subjectId === $request->id);
+
+    notificationHttpFake();
+    deliverRequestAdded($this->notification, $request->id);
+    Http::assertSent(fn (Request $http) => ! str_contains($http->data()['embeds'][0]['description'], 'Requested by'));
 });
 
 it('posts a Discord embed with the track and requester, with mentions off', function () {

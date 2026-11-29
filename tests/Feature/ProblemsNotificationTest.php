@@ -114,3 +114,16 @@ it('posts problem.started and problem.cleared JSON with the issue code', functio
         ->and($bodies[1]['event'])->toBe('problem.cleared')
         ->and($bodies[1]['data']['code'])->toBe('party_inactive');
 });
+
+it('starts from the Dashboard as it is now when Problems is switched back on', function () {
+    $url = route('parties.notifications.update', [$this->party->code, NotificationEvent::Problems->value]);
+    runProblemCheck();
+    $this->actingAs($this->party->user)->put($url, ['url' => 'https://discord.com/api/webhooks/1/t', 'enabled' => false]);
+    $this->party->forceFill(['active' => true])->save();
+
+    $this->actingAs($this->party->user)->put($url, ['url' => 'https://discord.com/api/webhooks/1/t', 'enabled' => true]);
+    runProblemCheck();
+
+    Queue::assertPushed(DeliverNotification::class, 1);
+    expect(PartyProblemEvent::query()->count())->toBe(0);
+});

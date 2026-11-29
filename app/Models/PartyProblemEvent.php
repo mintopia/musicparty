@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ProblemState;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -12,7 +13,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $party_id
  * @property string $code
- * @property string $kind
+ * @property ProblemState $kind
  * @property string $fact
  * @property string $detail
  * @property Carbon|null $created_at
@@ -20,13 +21,17 @@ use Illuminate\Support\Carbon;
  */
 class PartyProblemEvent extends Model
 {
-    public const string STARTED = 'started';
-
-    public const string CLEARED = 'cleared';
-
     public const UPDATED_AT = null;
 
     protected $fillable = ['party_id', 'code', 'kind', 'fact', 'detail'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['kind' => ProblemState::class];
+    }
 
     /**
      * @return BelongsTo<Party, $this>
