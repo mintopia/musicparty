@@ -13,6 +13,7 @@ const props = defineProps<{
     tokenUrl: string;
     activateUrl: string;
     deviceName: string;
+    leaveUrl: string;
 }>();
 
 const player = useWebPlayer({
@@ -20,6 +21,7 @@ const player = useWebPlayer({
     tokenUrl: props.tokenUrl,
     activateUrl: props.activateUrl,
     deviceName: props.deviceName,
+    leaveUrl: props.leaveUrl,
 });
 const {
     error,
@@ -39,6 +41,7 @@ const {
     leavePromptOpen,
     confirmLeave,
     stayOnPage,
+    requestLeave,
     command,
     useThisTab,
     startPlayback,
@@ -58,8 +61,18 @@ const {errorTitle, errorCopy, errorIcon, spotifyCheck, checks, pillLabel, pillWa
                 <div class="wp-wrap">
                     <div class="wp-top">
                         <h1><i class="ti ti-speakerphone" aria-hidden="true"></i>{{ party.name }} web player</h1>
-                        <div role="status" aria-live="polite" data-test="status">
-                            <PlayerStatusPill :warn="pillWarn">{{ pillLabel }}</PlayerStatusPill>
+                        <div class="d-flex align-items-center gap-3">
+                            <div role="status" aria-live="polite" data-test="status">
+                                <PlayerStatusPill :warn="pillWarn">{{ pillLabel }}</PlayerStatusPill>
+                            </div>
+                            <button
+                                type="button"
+                                class="btn btn-outline-light btn-sm"
+                                data-test="leave"
+                                @click="requestLeave"
+                            >
+                                <i class="icon ti ti-door-exit me-1" aria-hidden="true"></i>Leave
+                            </button>
                         </div>
                     </div>
                     <div class="wp-main">

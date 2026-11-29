@@ -25,6 +25,7 @@ class WebPlayerController extends Controller
             'tokenUrl' => route('parties.player.token', $party),
             'activateUrl' => route('parties.player.activate', $party),
             'deviceName' => "Music Party {$party->code}",
+            'leaveUrl' => route('parties.dashboard', $party),
         ]);
     }
 

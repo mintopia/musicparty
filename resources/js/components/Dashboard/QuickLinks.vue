@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {Link} from '@inertiajs/vue3';
 import {computed, onBeforeUnmount, ref} from 'vue';
 import type {DashboardProps} from '@/types';
 
@@ -9,11 +10,11 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 
 const items = computed(() => [
     ...(props.links.webPlayer
-        ? [{icon: 'ti-player-play', label: 'Web Player', href: props.links.webPlayer, external: false}]
+        ? [{icon: 'ti-player-play', label: 'Web Player', href: props.links.webPlayer, external: false, spa: true}]
         : []),
-    {icon: 'ti-device-tv', label: 'TV view', href: props.links.tv, external: true},
+    {icon: 'ti-device-tv', label: 'TV view', href: props.links.tv, external: true, spa: false},
     ...(props.canManage
-        ? [{icon: 'ti-broadcast', label: 'Encore relay', href: props.links.encoreRelay, external: false}]
+        ? [{icon: 'ti-broadcast', label: 'Encore relay', href: props.links.encoreRelay, external: false, spa: false}]
         : []),
 ]);
 
@@ -72,7 +73,15 @@ onBeforeUnmount(() => clearTimeout(timer));
         <div class="card-body">
             <div class="row g-2 ql-grid">
                 <div v-for="item in items" :key="item.label" class="col-6">
+                    <Link
+                        v-if="item.spa"
+                        :href="item.href"
+                        class="btn btn-outline-secondary w-100"
+                        data-test="web-player-link"
+                        ><i class="ti" :class="item.icon"></i>{{ item.label }}</Link
+                    >
                     <a
+                        v-else
                         :href="item.href"
                         class="btn btn-outline-secondary w-100"
                         :target="item.external ? '_blank' : undefined"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {Link} from '@inertiajs/vue3';
 import {computed} from 'vue';
 import type {PlaybackStatus} from '@/lib/playbackStatus';
 import type {DashboardControl} from '@/types';
@@ -41,8 +42,8 @@ const pollingLabel = computed(() => ({off: 'Off', on: 'On', backup: 'On, as back
                     >
                     <template v-else>{{ status.age.text }}</template>
                 </div>
-                <a v-if="status.age.stale && webPlayerUrl" :href="webPlayerUrl" class="fix" data-test="health-fix"
-                    >Open Web Player</a
+                <Link v-if="status.age.stale && webPlayerUrl" :href="webPlayerUrl" class="fix" data-test="health-fix"
+                    >Open Web Player</Link
                 >
             </div>
             <div>

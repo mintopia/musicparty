@@ -17,6 +17,7 @@ const inertia = vi.hoisted(() => ({reload: vi.fn(), put: vi.fn(), patch: vi.fn()
 
 vi.mock('@inertiajs/vue3', () => ({
     Head: {render: () => null},
+    Link: {props: ['href'], template: '<a :href="href"><slot /></a>'},
     router: inertia,
     usePage: () => ({props: {reverb: {}, flash: {}}, url: '/'}),
 }));

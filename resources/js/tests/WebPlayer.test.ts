@@ -111,6 +111,7 @@ async function mountPlayer() {
             tokenUrl: '/token',
             activateUrl: '/activate',
             deviceName: 'Music Party',
+            leaveUrl: '/parties/ABC/dashboard',
         },
     });
     await flushPromises();
@@ -481,6 +482,7 @@ describe('WebPlayer', () => {
                     tokenUrl: '/token',
                     activateUrl: '/activate',
                     deviceName: 'Music Party',
+                    leaveUrl: '/d',
                 },
             });
             await flushPromises();
@@ -502,6 +504,7 @@ describe('WebPlayer', () => {
                     tokenUrl: '/token',
                     activateUrl: '/activate',
                     deviceName: 'Music Party',
+                    leaveUrl: '/d',
                 },
             });
             await flushPromises();
@@ -512,6 +515,91 @@ describe('WebPlayer', () => {
             hook?.();
 
             expect(spotify.created).toBe(0);
+        });
+    });
+
+    describe('back button and Leave', () => {
+        const pop = () => {
+            const event = new PopStateEvent('popstate', {cancelable: true});
+            const reachedInertia = vi.fn();
+            window.addEventListener('popstate', reachedInertia);
+            window.dispatchEvent(event);
+            window.removeEventListener('popstate', reachedInertia);
+
+            return reachedInertia;
+        };
+
+        async function activePlayer() {
+            const wrapper = await mountPlayer();
+            spotify.listeners.ready({device_id: 'dev1'});
+            await flushPromises();
+
+            return wrapper;
+        }
+
+        it('pushes one history entry on mount and removes its guard on unmount', async () => {
+            const push = vi.spyOn(window.history, 'pushState');
+            const wrapper = await mountPlayer();
+            expect(push).toHaveBeenCalledTimes(1);
+
+            wrapper.unmount();
+            const reached = pop();
+
+            expect(reached).toHaveBeenCalled();
+            push.mockRestore();
+        });
+
+        it('turns Back into the in-page dialog without letting Inertia handle it', async () => {
+            const wrapper = await activePlayer();
+            const push = vi.spyOn(window.history, 'pushState');
+
+            const reached = pop();
+            await flushPromises();
+
+            expect(reached).not.toHaveBeenCalled();
+            expect(push).toHaveBeenCalledTimes(1);
+            expect(wrapper.get('[role="dialog"]').text()).toContain('Leave the Web Player?');
+            push.mockRestore();
+        });
+
+        it('goes back past every pushed entry once leaving is confirmed, and stays put on cancel', async () => {
+            const wrapper = await activePlayer();
+            const go = vi.spyOn(window.history, 'go').mockImplementation(() => {});
+            pop();
+            await flushPromises();
+            await wrapper.get('.modal-footer .btn-link').trigger('click');
+            expect(go).not.toHaveBeenCalled();
+
+            pop();
+            await flushPromises();
+            await wrapper.get('.modal-footer .btn-danger').trigger('click');
+
+            expect(go).toHaveBeenCalledWith(-4);
+            expect(pop()).toHaveBeenCalled();
+            go.mockRestore();
+        });
+
+        it('lets Back through without a prompt while the Player is not active', async () => {
+            await mountPlayer();
+            const go = vi.spyOn(window.history, 'go').mockImplementation(() => {});
+
+            pop();
+            await flushPromises();
+
+            expect(go).toHaveBeenCalledWith(-1);
+            go.mockRestore();
+        });
+
+        it('opens the same dialog from the Leave button and visits the dashboard on confirm', async () => {
+            const wrapper = await activePlayer();
+
+            await wrapper.get('[data-test="leave"]').trigger('click');
+            expect(wrapper.get('[role="dialog"]').text()).toContain('Leave the Web Player?');
+            expect(echo.visits).toEqual([]);
+
+            await wrapper.get('.modal-footer .btn-danger').trigger('click');
+
+            expect(echo.visits).toEqual([['/parties/ABC/dashboard', {replace: true}]]);
         });
     });
 
@@ -637,6 +725,7 @@ describe('WebPlayer', () => {
                     tokenUrl: '/token',
                     activateUrl: '/activate',
                     deviceName: 'Music Party',
+                    leaveUrl: '/d',
                 },
             });
             mounted.push(wrapper);

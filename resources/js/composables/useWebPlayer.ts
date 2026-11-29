@@ -11,13 +11,12 @@ const SDK_URL = 'https://sdk.scdn.co/spotify-player.js';
 const REPEAT_MODES = ['off', 'context', 'track'] as const;
 const MAX_RECONNECT_DELAY_MS = 30000;
 
-type PendingVisit = {url: URL; options: NonNullable<Parameters<typeof router.visit>[1]>};
-
 export type WebPlayerOptions = {
     partyCode: string;
     tokenUrl: string;
     activateUrl: string;
     deviceName: string;
+    leaveUrl: string;
 };
 
 export function useWebPlayer(props: WebPlayerOptions) {
@@ -357,25 +356,57 @@ export function useWebPlayer(props: WebPlayerOptions) {
 
     let removeNavigationGuard: (() => void) | null = null;
     const leavePromptOpen = ref(false);
-    let pendingVisit: PendingVisit | null = null;
+    let pendingLeave: (() => void) | null = null;
     let leaveConfirmed = false;
+    let sentinels = 0;
+
+    function visitAfterConfirm(url: string | URL, options: Parameters<typeof router.visit>[1]): () => void {
+        return () => {
+            leaveConfirmed = true;
+            router.visit(url, options);
+        };
+    }
+
+    function askToLeave(leave: () => void): void {
+        pendingLeave = leave;
+        leavePromptOpen.value = true;
+    }
+
+    function requestLeave(): void {
+        askToLeave(visitAfterConfirm(props.leaveUrl, {replace: true}));
+    }
 
     function confirmLeave(): void {
-        if (pendingVisit === null) {
-            return;
-        }
-        const {url, options} = pendingVisit;
-        pendingVisit = null;
-        leaveConfirmed = true;
-        router.visit(url, options);
+        const leave = pendingLeave;
+        pendingLeave = null;
+        leave?.();
     }
 
     function stayOnPage(): void {
-        pendingVisit = null;
+        pendingLeave = null;
+    }
+
+    function onPopState(event: PopStateEvent): void {
+        event.stopImmediatePropagation();
+        if (!active.value) {
+            window.removeEventListener('popstate', onPopState, true);
+            history.go(-1);
+
+            return;
+        }
+        history.pushState(history.state, '', window.location.href);
+        sentinels++;
+        askToLeave(() => {
+            window.removeEventListener('popstate', onPopState, true);
+            history.go(-(sentinels + 1));
+        });
     }
 
     onMounted(async () => {
         window.addEventListener('beforeunload', warnBeforeUnload);
+        history.pushState(history.state, '', window.location.href);
+        sentinels = 1;
+        window.addEventListener('popstate', onPopState, true);
         removeNavigationGuard = router.on('before', (event) => {
             if (leaveConfirmed) {
                 leaveConfirmed = false;
@@ -385,8 +416,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
             if (active.value) {
                 event.preventDefault();
                 const {url, method, data} = event.detail.visit;
-                pendingVisit = {url, options: {method, data}};
-                leavePromptOpen.value = true;
+                askToLeave(visitAfterConfirm(url, {method, data}));
             }
         });
         const fetched = await fetchToken();
@@ -407,6 +437,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
             delete sdkWindow.onSpotifyWebPlaybackSDKReady;
         }
         window.removeEventListener('beforeunload', warnBeforeUnload);
+        window.removeEventListener('popstate', onPopState, true);
         removeNavigationGuard?.();
         if (reconnectTimer !== null) {
             clearTimeout(reconnectTimer);
@@ -442,5 +473,6 @@ export function useWebPlayer(props: WebPlayerOptions) {
         leavePromptOpen,
         confirmLeave,
         stayOnPage,
+        requestLeave,
     };
 }
