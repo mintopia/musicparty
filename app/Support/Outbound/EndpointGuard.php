@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Mods\AiRequestReview;
+namespace App\Support\Outbound;
 
 class EndpointGuard
 {
     public function __construct(protected HostResolver $resolver) {}
 
-    protected function internalAddress(): DecisionModelException
+    protected function internalAddress(): UnsafeEndpointException
     {
-        return new DecisionModelException('AI review endpoint must not be an internal address');
+        return new UnsafeEndpointException('Endpoint must not be an internal address');
     }
 
     /**
@@ -21,7 +21,7 @@ class EndpointGuard
         $parts = parse_url($endpoint);
         $host = is_array($parts) ? strtolower(trim((string) ($parts['host'] ?? ''), '[]')) : '';
         if (! in_array($parts['scheme'] ?? null, ['http', 'https'], true) || $host === '') {
-            throw new DecisionModelException('AI review endpoint must be an http or https URL');
+            throw new UnsafeEndpointException('Endpoint must be an http or https URL');
         }
         if ($allowInternal) {
             return [];
@@ -41,11 +41,11 @@ class EndpointGuard
 
         $addresses = $this->resolver->resolve($host);
         if ($addresses === []) {
-            throw new DecisionModelException('AI review endpoint hostname did not resolve');
+            throw new UnsafeEndpointException('Endpoint hostname did not resolve');
         }
         foreach ($addresses as $address) {
             if ($this->isInternal($address)) {
-                throw new DecisionModelException('AI review endpoint must not resolve to an internal address');
+                throw new UnsafeEndpointException('Endpoint must not resolve to an internal address');
             }
         }
 

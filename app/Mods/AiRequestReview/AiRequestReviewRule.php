@@ -11,6 +11,9 @@ use App\Services\Requests\RequestContext;
 use App\Services\Requests\RequestDecision;
 use App\Services\Requests\RequestMode;
 use App\Services\Requests\RequestRule;
+use App\Support\Outbound\EndpointGuard;
+use App\Support\Outbound\PinnedClientOptions;
+use App\Support\Outbound\UnsafeEndpointException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Ai;
@@ -216,7 +219,7 @@ class AiRequestReviewRule implements RequestRule
 
             return $this->succeeded($party, $track, $this->logged($decision, $log, $startedAt, 'decision_model', $trace));
         } catch (Throwable $e) {
-            Log::warning('AI Request Review unavailable: '.($e instanceof DecisionModelException ? $e->getMessage() : $e::class));
+            Log::warning('AI Request Review unavailable: '.(($e instanceof DecisionModelException || $e instanceof UnsafeEndpointException) ? $e->getMessage() : $e::class));
 
             return $this->failedOpen($e, $log, $startedAt, $trace, $party);
         }
