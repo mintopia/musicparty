@@ -292,3 +292,21 @@ it('keeps the Web Player fresh from steady keepalive frames without extra broadc
         ->and(PlayedSong::query()->count())->toBe(1);
     Event::assertNotDispatched(PartyUpdatedEvent::class);
 })->with(['playing' => false, 'paused' => true]);
+
+it('drops a paused Web Player frame from another device after playback moved to Polling, but accepts the transferred device and playing frames', function (bool $paused, string $deviceId, PlaybackSource $expected) {
+    [$party] = webPlayerParty();
+    $party->forceFill([
+        'playback_source' => PlaybackSource::Polling,
+        'recent_device_id' => 'speaker',
+        'playback_sampled_at' => now()->subMinute(),
+    ])->save();
+
+    new ApplyPushedPlaybackState("private-webplayer.{$party->code}", 'client-state', json_encode(webPlayerFrame(['paused' => $paused, 'deviceId' => $deviceId, 'timestamp' => now()->getTimestampMs()])))
+        ->handle(app(PushedStateRouter::class), app(PlaybackSync::class));
+
+    expect($party->fresh()->playback_source)->toBe($expected);
+})->with([
+    'paused from the web player' => [true, 'dev-1', PlaybackSource::Polling],
+    'paused from the transferred device' => [true, 'speaker', PlaybackSource::WebPlayer],
+    'playing from the web player' => [false, 'dev-1', PlaybackSource::WebPlayer],
+]);
