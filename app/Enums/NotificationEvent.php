@@ -8,13 +8,10 @@ use App\Services\Notifications\Messages\NotificationMessage;
 use App\Services\Notifications\Messages\ProblemMessage;
 use App\Services\Notifications\Messages\RequestAddedMessage;
 use App\Services\Notifications\Messages\RequestFlaggedMessage;
-use App\Services\Notifications\Messages\SampleFlaggedMessage;
-use App\Services\Notifications\Messages\SampleProblemMessage;
-use App\Services\Notifications\Messages\SampleTrackMessage;
 use App\Services\Notifications\Messages\TrackPlayingMessage;
 
 /**
- * The registry of Notification events. To add one: add a case, then a label, description and debounce here, and a NotificationMessage in message().
+ * The registry of Notification events. To add one: add a case and its definition(), and a NotificationMessage class.
  */
 enum NotificationEvent: string
 {
@@ -26,24 +23,12 @@ enum NotificationEvent: string
 
     public function label(): string
     {
-        return match ($this) {
-            self::TrackPlaying => 'Track Playing',
-            self::Problems => 'Problems',
-            self::RequestFlagged => 'Request Flagged',
-            self::FlagResolved => 'Flag Resolved',
-            self::RequestAdded => 'Request Added',
-        };
+        return $this->definition()['label'];
     }
 
     public function description(): string
     {
-        return match ($this) {
-            self::TrackPlaying => 'Posted when the playing track changes.',
-            self::Problems => 'Posted when a Dashboard attention issue starts, and when it clears.',
-            self::RequestFlagged => 'Posted when a Request is held back for a Moderator to review.',
-            self::FlagResolved => 'Posted when a Moderator approves or rejects a Flagged Request.',
-            self::RequestAdded => 'Posted when a Request joins the Queue.',
-        };
+        return $this->definition()['description'];
     }
 
     /**
@@ -51,12 +36,7 @@ enum NotificationEvent: string
      */
     public function debounceSeconds(): int
     {
-        return match ($this) {
-            self::TrackPlaying => 5,
-            self::Problems => 0,
-            self::RequestFlagged, self::FlagResolved => 0,
-            self::RequestAdded => 0,
-        };
+        return $this->definition()['debounce'] ?? 0;
     }
 
     /**
@@ -66,13 +46,7 @@ enum NotificationEvent: string
      */
     public function message(Party $party, int $subjectId, array $context = []): NotificationMessage
     {
-        return match ($this) {
-            self::TrackPlaying => new TrackPlayingMessage($party, $subjectId),
-            self::Problems => new ProblemMessage($party, $subjectId),
-            self::RequestFlagged => new RequestFlaggedMessage($party, $subjectId),
-            self::FlagResolved => new FlagResolvedMessage($party, $context),
-            self::RequestAdded => new RequestAddedMessage($party, $subjectId),
-        };
+        return new ($this->definition()['message'])($party, $subjectId, $context);
     }
 
     /**
@@ -80,17 +54,20 @@ enum NotificationEvent: string
      */
     public function sampleMessage(Party $party): NotificationMessage
     {
+        return $this->definition()['message']::sample($party);
+    }
+
+    /**
+     * @return array{label: string, description: string, message: class-string<NotificationMessage>, debounce?: int}
+     */
+    private function definition(): array
+    {
         return match ($this) {
-            self::TrackPlaying => new SampleTrackMessage($party, includeSource: true),
-            self::RequestAdded => new SampleTrackMessage($party),
-            self::Problems => new SampleProblemMessage($party),
-            self::RequestFlagged => new SampleFlaggedMessage($party),
-            self::FlagResolved => new FlagResolvedMessage($party, [
-                'track' => ['id' => 'sample-track', 'name' => 'Sample Track', 'url' => null, 'artists' => ['Sample Artist']],
-                'requested_by' => 'Sample Guest',
-                'outcome' => FlagResolvedMessage::APPROVED,
-                'resolved_by' => 'Sample Moderator',
-            ]),
+            self::TrackPlaying => ['label' => 'Track Playing', 'description' => 'Posted when the playing track changes.', 'message' => TrackPlayingMessage::class, 'debounce' => 5],
+            self::Problems => ['label' => 'Problems', 'description' => 'Posted when a Dashboard attention issue starts, and when it clears.', 'message' => ProblemMessage::class],
+            self::RequestFlagged => ['label' => 'Request Flagged', 'description' => 'Posted when a Request is held back for a Moderator to review.', 'message' => RequestFlaggedMessage::class],
+            self::FlagResolved => ['label' => 'Flag Resolved', 'description' => 'Posted when a Moderator approves or rejects a Flagged Request.', 'message' => FlagResolvedMessage::class],
+            self::RequestAdded => ['label' => 'Request Added', 'description' => 'Posted when a Request joins the Queue.', 'message' => RequestAddedMessage::class],
         };
     }
 }

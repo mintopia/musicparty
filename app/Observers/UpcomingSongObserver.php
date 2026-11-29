@@ -21,7 +21,7 @@ class UpcomingSongObserver
             UpdatedEvent::dispatch($upcomingSong);
         }
         $this->scheduleReadyBroadcast($upcomingSong);
-        if ($upcomingSong->flagged_at === null && $upcomingSong->user_id !== null) {
+        if ($upcomingSong->flagged_at === null) {
             $this->notifications->dispatch($upcomingSong->party, NotificationEvent::RequestAdded, $upcomingSong->id);
         }
     }

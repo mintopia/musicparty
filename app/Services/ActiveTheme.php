@@ -30,6 +30,19 @@ class ActiveTheme
     }
 
     /**
+     * The primary colour as the integer Discord embeds take, expanding #RGB shorthand and dropping any alpha.
+     */
+    public function primaryAsInt(): int
+    {
+        $hex = ltrim($this->current()?->validTokens()['primary'] ?? Theme::COLOUR_DEFAULTS['primary'], '#');
+        if (strlen($hex) <= 4) {
+            $hex = implode('', array_map(fn (string $c): string => $c.$c, str_split(substr($hex, 0, 3))));
+        }
+
+        return (int) hexdec(substr($hex, 0, 6));
+    }
+
+    /**
      * @return array{tokens: array<string, string>, stylesheet: string, darkMode: bool}|null
      */
     public function shared(): ?array

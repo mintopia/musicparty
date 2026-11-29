@@ -4,7 +4,6 @@ namespace App\Services\Notifications;
 
 use App\Enums\NotificationDestination;
 use App\Models\PartyNotification;
-use App\Services\Notifications\Messages\NamesItsEvent;
 use App\Services\Notifications\Messages\NotificationMessage;
 
 /**
@@ -46,7 +45,7 @@ class NotificationRequestBuilder
         $party = $notification->party;
 
         return [
-            'event' => $message instanceof NamesItsEvent ? $message->eventName() : $notification->event->value,
+            'event' => $message->eventName() ?? $notification->event->value,
             'version' => self::ENVELOPE_VERSION,
             'sent_at' => now()->toIso8601String(),
             'test' => $test,

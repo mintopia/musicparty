@@ -2,72 +2,64 @@
 
 namespace App\Services\Notifications\Messages;
 
+use App\Enums\NotificationColour;
 use App\Models\Party;
 use App\Models\UpcomingSong;
-use App\Models\User;
 
-class RequestFlaggedMessage implements NotificationMessage
+class RequestFlaggedMessage extends NotificationMessage
 {
     use DescribesTrack;
 
-    public const int COLOUR = 0xF59F00;
+    private ?UpcomingSong $upcoming = null;
 
-    private ?UpcomingSong $request = null;
+    public static function sample(Party $party): static
+    {
+        $message = new static($party);
+        $message->upcoming = SampleRecords::request();
 
-    public function __construct(private readonly Party $party, private readonly int $requestId) {}
+        return $message;
+    }
 
     public function isCurrent(): bool
     {
-        $request = UpcomingSong::query()->find($this->requestId);
+        $request = UpcomingSong::query()->find($this->subjectId);
 
         return $request !== null && $request->flagged_at !== null && $request->queued_at === null;
     }
 
-    public function discord(): array
-    {
-        $request = $this->request();
-        $artists = implode(', ', $this->artistNames($request->song));
-
-        return [
-            'embeds' => [array_filter([
-                'title' => $request->song->name,
-                'url' => $this->trackUrl($request->song),
-                'description' => "{$artists}\nRequested by {$this->requesterName()}\nFlagged: {$request->flag_reason}\nReview it in [Moderation]({$this->moderationUrl()})",
-                'color' => self::COLOUR,
-                'author' => ['name' => 'Request Flagged'],
-                'footer' => ['text' => "{$this->party->name} · {$this->party->code}"],
-            ], fn (mixed $value): bool => $value !== null)],
-            'allowed_mentions' => ['parse' => []],
-        ];
-    }
-
     public function data(): array
     {
-        $request = $this->request();
+        $upcoming = $this->upcoming();
 
         return [
-            'track' => [
-                'id' => $request->song->provider_track_id,
-                'name' => $request->song->name,
-                'url' => $this->trackUrl($request->song),
-                'artists' => $this->artistNames($request->song),
-            ],
-            'requested_by' => $this->requesterName(),
-            'reason' => $request->flag_reason,
+            'track' => self::trackData($upcoming->song),
+            'requested_by' => self::requesterName($upcoming->user),
+            'reason' => $upcoming->flag_reason,
             'moderation_url' => $this->moderationUrl(),
         ];
     }
 
-    private function request(): UpcomingSong
+    protected function embed(): array
     {
-        return $this->request ??= UpcomingSong::query()->with(['song.artists', 'user'])->findOrFail($this->requestId);
+        $upcoming = $this->upcoming();
+
+        return [
+            'title' => $upcoming->song->name,
+            'url' => self::trackUrl($upcoming->song),
+            'description' => implode("\n", array_filter([
+                implode(', ', self::artistNames($upcoming->song)),
+                self::requestedByLine($upcoming->user),
+                "Flagged: {$upcoming->flag_reason}",
+                "Review it in [Moderation]({$this->moderationUrl()})",
+            ])),
+            'color' => NotificationColour::Warning->value,
+            'author' => ['name' => 'Request Flagged'],
+        ];
     }
 
-    private function requesterName(): string
+    private function upcoming(): UpcomingSong
     {
-        $user = $this->request()->user;
-
-        return $user instanceof User ? $user->nickname : 'Unknown';
+        return $this->upcoming ??= UpcomingSong::query()->with(['song.artists', 'user'])->findOrFail($this->subjectId);
     }
 
     private function moderationUrl(): string

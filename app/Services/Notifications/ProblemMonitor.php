@@ -3,6 +3,7 @@
 namespace App\Services\Notifications;
 
 use App\Enums\NotificationEvent;
+use App\Enums\ProblemState;
 use App\Models\Party;
 use App\Models\PartyNotification;
 use App\Models\PartyProblemEvent;
@@ -40,14 +41,22 @@ class ProblemMonitor
 
         foreach ($current as $code => $issue) {
             if (! isset($known[$code])) {
-                $this->record($party, $code, PartyProblemEvent::STARTED, (string) $issue['fact'], (string) $issue['detail']);
+                $this->record($party, $code, ProblemState::Started, (string) $issue['fact'], (string) $issue['detail']);
             }
         }
         foreach ($known as $code => $event) {
             if (! isset($current[$code])) {
-                $this->record($party, $code, PartyProblemEvent::CLEARED, $event->fact, $event->detail);
+                $this->record($party, $code, ProblemState::Cleared, $event->fact, $event->detail);
             }
         }
+    }
+
+    /**
+     * Drops the stored issue set, so re-enabling Problems starts from the Dashboard as it is now instead of replaying stale transitions.
+     */
+    public function forget(Party $party): void
+    {
+        PartyProblemEvent::query()->where('party_id', $party->id)->delete();
     }
 
     /**
@@ -60,10 +69,10 @@ class ProblemMonitor
             $latest[$event->code] = $event;
         }
 
-        return array_filter($latest, fn (PartyProblemEvent $event): bool => $event->kind === PartyProblemEvent::STARTED);
+        return array_filter($latest, fn (PartyProblemEvent $event): bool => $event->kind === ProblemState::Started);
     }
 
-    private function record(Party $party, string $code, string $kind, string $fact, string $detail): void
+    private function record(Party $party, string $code, ProblemState $kind, string $fact, string $detail): void
     {
         $event = PartyProblemEvent::query()->create(['party_id' => $party->id, 'code' => $code, 'kind' => $kind, 'fact' => $fact, 'detail' => $detail]);
         $this->dispatcher->dispatch($party, NotificationEvent::Problems, $event->id);
