@@ -147,11 +147,13 @@ class PlayedSong extends Model
         $this->forceFill(['rating' => (int) static::query()->whereKey($this->id)->value('rating')])->syncOriginalAttribute('rating');
     }
 
-    /** @return array{provider_track_id: string, name: string, album: array{provider_album_id: string, name: string, image_url: string}, artists: array<int, array{provider_artist_id: string, name: string}>, length: int, id: int, rating: int, played_at: string, user: string|null} */
+    /** @return array{provider_track_id: string, name: string, album: array{provider_album_id: string, name: string, image_url: string}, artists: array<int, array{provider_artist_id: string, name: string}>, length: int, id: int, created_at: string|null, updated_at: string|null, rating: int, played_at: string, user: string|null} */
     public function toApi(): array
     {
         $data = $this->song->toApi();
         $data['id'] = $this->id;
+        $data['created_at'] = $this->created_at?->toIso8601String();
+        $data['updated_at'] = $this->updated_at?->toIso8601String();
         $data['rating'] = (int) $this->rating;
         $data['played_at'] = $this->played_at->toIso8601String();
         $data['user'] = $this->upcoming->user->nickname ?? null;

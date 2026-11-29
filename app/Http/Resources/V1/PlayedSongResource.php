@@ -2,12 +2,12 @@
 
 namespace App\Http\Resources\V1;
 
-use App\Models\UpcomingSong;
+use App\Models\PlayedSong;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin UpcomingSong
+ * @mixin PlayedSong
  */
 class PlayedSongResource extends JsonResource
 {
@@ -19,11 +19,7 @@ class PlayedSongResource extends JsonResource
     public function toArray(Request $request): array
     {
         $data = $this->toApi();
-        $data['id'] = $this->id;
-        $data['created_at'] = $this->created_at?->toIso8601String();
-        $data['updated_at'] = $this->updated_at?->toIso8601String();
         $data['rated'] = $this->augmentedData->rating->value ?? null;
-        $data['user'] = $this->user->nickname ?? null;
 
         return $data;
     }

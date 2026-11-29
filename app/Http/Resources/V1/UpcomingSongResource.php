@@ -34,11 +34,7 @@ class UpcomingSongResource extends JsonResource
     public function toArray(Request $request): array
     {
         $data = $this->toApi();
-        $data['id'] = $this->id;
-        $data['created_at'] = $this->created_at?->toIso8601String();
-        $data['updated_at'] = $this->updated_at?->toIso8601String();
         $data['vote'] = $this->augmentedData->vote->value ?? null;
-        $data['user'] = $this->user->nickname ?? null;
 
         return $data + ($this->placement ?? []);
     }

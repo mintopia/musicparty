@@ -107,10 +107,13 @@ class UpcomingSong extends Model
         return $this->hasOne(PlayedSong::class);
     }
 
-    /** @return array{provider_track_id: string, name: string, album: array{provider_album_id: string, name: string, image_url: string}, artists: array<int, array{provider_artist_id: string, name: string}>, length: int, score: int, queued_at: string|null, user: string|null, fallback_name: string, css_classes: string, decoration: array{displayName?: string, label?: string, class?: string, accent?: string}|null} */
+    /** @return array{provider_track_id: string, name: string, album: array{provider_album_id: string, name: string, image_url: string}, artists: array<int, array{provider_artist_id: string, name: string}>, length: int, id: int, created_at: string|null, updated_at: string|null, score: int, queued_at: string|null, scheduled_for: string|null, user: string|null, user_id: int|null, fallback_name: string, css_classes: string, decoration: array{displayName?: string, label?: string, class?: string, accent?: string}|null} */
     public function toApi(): array
     {
         $data = $this->song->toApi();
+        $data['id'] = $this->id;
+        $data['created_at'] = $this->created_at?->toIso8601String();
+        $data['updated_at'] = $this->updated_at?->toIso8601String();
         $data['score'] = $this->score;
         $data['queued_at'] = $this->queued_at ? $this->queued_at->toIso8601String() : null;
         $data['scheduled_for'] = $this->scheduled_for?->toIso8601String();
