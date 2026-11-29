@@ -82,7 +82,7 @@ class HandleInertiaRequests extends Middleware
             return [];
         }
 
-        $isAdmin = $user->hasRole('admin');
+        $isAdmin = $user->can('admin');
         $members = $user->partyMembers()->with(['party', 'role'])->get()
             ->map(fn (PartyMember $member): array => [
                 'member' => $member,

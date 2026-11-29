@@ -9,6 +9,6 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
 {
     protected function gate(): void
     {
-        Gate::define('viewHorizon', fn ($user) => $user->hasRole('admin'));
+        Gate::define('viewHorizon', fn ($user) => $user->can('admin'));
     }
 }
