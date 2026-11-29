@@ -101,3 +101,13 @@ _Avoid_: party playlist, sentinel playlist
 **Dashboard**:
 The moderator page for running a Party live: playback controls, Start Playback, Up Next, Upcoming Songs and what needs attention. Open to the Party's Owners and Moderators, and to site admins.
 _Avoid_: Control room, admin page
+
+### Integrations
+
+**Integration**:
+A connection from a Party to an outside service that Music Party sends messages to. Set up by the Party's Owners on the Integrations settings tab.
+_Avoid_: Plugin, webhook (on its own)
+
+**Notification**:
+One kind of Party event that Music Party posts to an address an Owner chose, with its own address and on/off switch. The address decides the format: a Discord address gets Discord messages, anything else gets plain JSON.
+_Avoid_: Discord Notification, Announcement, webhook (on its own), Playback Webhook (that one is inbound)
