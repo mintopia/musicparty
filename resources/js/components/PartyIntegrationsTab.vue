@@ -4,6 +4,7 @@ import NotificationRow from '@/components/NotificationRow.vue';
 import type {NotificationDraft, NotificationRow as NotificationRowData} from '@/lib/notifications';
 
 defineProps<{
+    partyCode: string;
     notifications: NotificationRowData[];
     drafts: Record<string, NotificationDraft>;
     errors: Record<string, string>;
@@ -31,6 +32,7 @@ defineProps<{
             v-model:url="drafts[row.event]!.url"
             v-model:enabled="drafts[row.event]!.enabled"
             :row="row"
+            :party-code="partyCode"
             :error="errors[row.event]"
         />
     </section>

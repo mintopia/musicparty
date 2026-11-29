@@ -362,6 +362,7 @@ function holdFlagged(): void {
                     />
                     <PartyIntegrationsTab
                         v-else-if="activeTab === 'integrations'"
+                        :party-code="party.code"
                         :notifications="notificationList"
                         :drafts="notificationDrafts"
                         :errors="notificationErrors"

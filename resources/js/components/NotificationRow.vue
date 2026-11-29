@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import {computed} from 'vue';
-import {detectDestination, isHttpsUrl} from '@/lib/notifications';
+import axios from 'axios';
+import {computed, ref} from 'vue';
+import {detectDestination, isHttpsUrl, partyNotificationTestUrl} from '@/lib/notifications';
 import type {NotificationRow} from '@/lib/notifications';
 
 const props = defineProps<{
     row: NotificationRow;
+    partyCode: string;
     error?: string;
 }>();
 
@@ -15,6 +17,27 @@ const id = computed(() => `notification-${props.row.event}`);
 const destination = computed(() => detectDestination(url.value));
 const icon = computed(() => (destination.value === 'discord' ? 'ti-brand-discord' : 'ti-webhook'));
 const insecure = computed(() => url.value.trim() !== '' && !isHttpsUrl(url.value));
+
+const testing = ref(false);
+const testResult = ref<{ok: boolean; message: string} | null>(null);
+const canTest = computed(() => isHttpsUrl(url.value) && !testing.value);
+
+async function sendTest(): Promise<void> {
+    testing.value = true;
+    testResult.value = null;
+    try {
+        const {data} = await axios.post<{ok: boolean; status: number | null; message: string}>(
+            partyNotificationTestUrl(props.partyCode, props.row.event),
+            {url: url.value.trim()},
+        );
+        testResult.value = {ok: data.ok, message: data.ok ? data.message : `Test failed: ${data.message}`};
+    } catch (error) {
+        const message = axios.isAxiosError(error) ? error.response?.data?.message : undefined;
+        testResult.value = {ok: false, message: `Test failed: ${message ?? 'Could not reach the server.'}`};
+    } finally {
+        testing.value = false;
+    }
+}
 
 const when = (iso: string | null): string => (iso === null ? '' : new Date(iso).toLocaleString());
 </script>
@@ -39,6 +62,16 @@ const when = (iso: string | null): string => (iso === null ? '' : new Date(iso).
                 <p class="notification-description">{{ row.description }}</p>
             </div>
             <div class="notification-actions">
+                <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    :disabled="!canTest"
+                    data-test="notification-send-test"
+                    @click="sendTest"
+                >
+                    <i class="ti" :class="testing ? 'ti-loader-2' : 'ti-send'" aria-hidden="true"></i>
+                    {{ testing ? 'Sending…' : 'Send test' }}
+                </button>
                 <span class="form-check form-switch mb-0 ps-0 min-height-0 notification-switch">
                     <input
                         :id="`${id}-enabled`"
@@ -68,6 +101,16 @@ const when = (iso: string | null): string => (iso === null ? '' : new Date(iso).
             <p v-if="error" class="invalid-feedback d-block mb-0" data-test="notification-error">{{ error }}</p>
             <p v-else-if="insecure" class="notification-hint" data-test="notification-url-hint">
                 The address must start with https://
+            </p>
+            <p
+                v-if="testResult"
+                class="notification-status"
+                :class="{'is-error': !testResult.ok}"
+                role="status"
+                data-test="notification-test-result"
+            >
+                <i class="ti" :class="testResult.ok ? 'ti-check' : 'ti-alert-triangle'" aria-hidden="true"></i>
+                {{ testResult.message }}
             </p>
             <p v-if="row.last_error" class="notification-status is-error" data-test="notification-status">
                 <i class="ti ti-alert-triangle" aria-hidden="true"></i>

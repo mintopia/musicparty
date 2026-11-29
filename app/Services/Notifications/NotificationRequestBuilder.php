@@ -19,7 +19,7 @@ class NotificationRequestBuilder
         $destination = NotificationDestination::detect($url);
 
         return match ($destination) {
-            NotificationDestination::Discord => new OutgoingNotification($url, $destination, $message->discord()),
+            NotificationDestination::Discord => new OutgoingNotification($url, $destination, $this->discord($message, $test)),
             NotificationDestination::Json => new OutgoingNotification($url, $destination, $this->envelope($notification, $message, $test)),
         };
     }
@@ -39,5 +39,18 @@ class NotificationRequestBuilder
             'party' => ['name' => $party->name, 'code' => $party->code],
             'data' => $message->data(),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function discord(NotificationMessage $message, bool $test): array
+    {
+        $body = $message->discord();
+        if ($test && isset($body['embeds'][0]['title'])) {
+            $body['embeds'][0]['title'] = '[Test] '.$body['embeds'][0]['title'];
+        }
+
+        return $body;
     }
 }

@@ -4,6 +4,7 @@ namespace App\Enums;
 
 use App\Models\Party;
 use App\Services\Notifications\Messages\NotificationMessage;
+use App\Services\Notifications\Messages\SampleTrackPlayingMessage;
 use App\Services\Notifications\Messages\TrackPlayingMessage;
 
 /**
@@ -44,6 +45,16 @@ enum NotificationEvent: string
     {
         return match ($this) {
             self::TrackPlaying => new TrackPlayingMessage($party, $subjectId),
+        };
+    }
+
+    /**
+     * A made-up message for Send test, in the same shape as the real one.
+     */
+    public function sampleMessage(Party $party): NotificationMessage
+    {
+        return match ($this) {
+            self::TrackPlaying => new SampleTrackPlayingMessage($party),
         };
     }
 }
