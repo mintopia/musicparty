@@ -93,14 +93,3 @@ export function useStatusProgress(status: MaybeRefOrGetter<LegacyPlaybackStatus 
         totalLabel: computed(() => (hasLength.value ? formatMs(playback.value!.durationMs!) : '')),
     };
 }
-
-export function useCountdown(endsAt: MaybeRefOrGetter<number | null>) {
-    const now = useTicker(() => toValue(endsAt) !== null && toValue(endsAt)! > Date.now(), endsAt);
-
-    const remainingMs = computed(() => {
-        const target = toValue(endsAt);
-        return target === null ? 0 : Math.max(0, target - now.value);
-    });
-
-    return {remainingMs, remainingLabel: computed(() => formatMs(remainingMs.value))};
-}

@@ -49,10 +49,6 @@ export function startLabel(state: PanelState, host: string): string {
     return `Start on ${host}'s Spotify`;
 }
 
-export function deviceIcon(device: DashboardDevice): string {
-    return device.icon || 'ti-device-desktop';
-}
-
 export function reloadDashboard(only: string[] = RELOAD_ALL): void {
     router.reload({only});
 }

@@ -19,10 +19,6 @@ export function flaggedCountFor(code: string, fallback = 0): number {
     return counts.value[code] ?? fallback;
 }
 
-export function resetFlaggedCounts(): void {
-    counts.value = {};
-}
-
 export function useFlaggedCountSync(): void {
     const page = usePage<SharedProps>();
     const events = ['FlaggedRequestAdded', 'FlaggedRequestResolved'];
