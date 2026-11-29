@@ -5,13 +5,11 @@ import {Head, Link, useForm} from '@inertiajs/vue3';
 import {computed, ref, watch} from 'vue';
 import CopyButton from '@/components/CopyButton.vue';
 import PlaylistPicker from '@/components/PlaylistPicker.vue';
-import OptionPicker from '@/components/OptionPicker.vue';
+import CountryTimezoneFields from '@/components/CountryTimezoneFields.vue';
 import SettingRow from '@/components/SettingRow.vue';
 import StageSurface from '@/components/StageSurface.vue';
 import SuccessMark from '@/components/SuccessMark.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import {countryOptionsFor} from '@/lib/countries';
-import {timezoneOffsetLabel} from '@/lib/timezones';
 import {initialCreateForm} from '@/lib/partyForm';
 import type {NamedOption, PartyFormValues, PlaylistOption} from '@/lib/partyForm';
 import {dashboard, edit, store, tv} from '@/routes/parties';
@@ -51,17 +49,6 @@ form.max_requests = props.party.max_requests ?? DEFAULT_MAX_REQUESTS;
 
 const step = ref(1);
 const nameError = ref('');
-const countryOptions = computed(() =>
-    countryOptionsFor(form.country).map((option) => ({value: option.code, label: option.name, meta: option.code})),
-);
-const timezoneOptions = computed(() => [
-    {value: '', label: `Use instance timezone (${props.instanceTimezone})`},
-    ...props.timezones.map((identifier) => ({
-        value: identifier,
-        label: identifier,
-        meta: timezoneOffsetLabel(identifier),
-    })),
-]);
 const ucfirst = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
 
 const switches: {name: 'allow_requests' | 'downvotes' | 'explicit' | 'flag_requests'; label: string; hint?: string}[] =
@@ -335,34 +322,13 @@ const spokenCode = computed(() => (props.createdParty?.code ?? '').split('').joi
                                 />
                             </span>
                         </SettingRow>
-                        <SettingRow
-                            label="Country"
-                            for="country"
-                            hint="Used for search and browse results"
-                            :error="err('country')"
-                        >
-                            <OptionPicker
-                                id="country"
-                                v-model="form.country"
-                                label="Country"
-                                :options="countryOptions"
-                                :invalid="Boolean(err('country'))"
-                            />
-                        </SettingRow>
-                        <SettingRow
-                            label="Timezone"
-                            for="timezone"
-                            hint="Used by time-based mods and scheduled requests. Blank uses the instance timezone"
-                            :error="err('timezone')"
-                        >
-                            <OptionPicker
-                                id="timezone"
-                                v-model="form.timezone"
-                                label="Timezone"
-                                :options="timezoneOptions"
-                                :invalid="Boolean(err('timezone'))"
-                            />
-                        </SettingRow>
+                        <CountryTimezoneFields
+                            v-model:country="form.country"
+                            v-model:timezone="form.timezone"
+                            :instance-timezone="instanceTimezone"
+                            :timezones="timezones"
+                            :errors="form.errors"
+                        />
                     </template>
                 </div>
                 <div class="card-footer">

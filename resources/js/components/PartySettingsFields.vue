@@ -2,11 +2,9 @@
 /* eslint-disable vue/no-mutating-props -- the Inertia form object is owned by the parent page and bound by reference */
 import {computed, ref} from 'vue';
 import CopyButton from '@/components/CopyButton.vue';
-import OptionPicker from '@/components/OptionPicker.vue';
+import CountryTimezoneFields from '@/components/CountryTimezoneFields.vue';
 import PlaylistPicker from '@/components/PlaylistPicker.vue';
 import SettingRow from '@/components/SettingRow.vue';
-import {countryOptionsFor} from '@/lib/countries';
-import {timezoneOffsetLabel} from '@/lib/timezones';
 import type {NamedOption, PartyFormState, PlaylistOption} from '@/lib/partyForm';
 
 const props = defineProps<{
@@ -31,22 +29,6 @@ const relayRows = computed(() => [
     {label: 'Channel', value: props.encore.channel, copy: 'Copy channel'},
     {label: 'App key', value: props.encore.key ?? '', copy: 'Copy app key'},
     ...(props.encore.secret ? [{label: 'App secret', value: props.encore.secret, copy: 'Copy app secret'}] : []),
-]);
-
-const countryOptions = computed(() =>
-    countryOptionsFor(props.form.country).map((option) => ({
-        value: option.code,
-        label: option.name,
-        meta: option.code,
-    })),
-);
-const timezoneOptions = computed(() => [
-    {value: '', label: `Use instance timezone (${props.instanceTimezone})`},
-    ...props.timezones.map((identifier) => ({
-        value: identifier,
-        label: identifier,
-        meta: timezoneOffsetLabel(identifier),
-    })),
 ]);
 
 function err(field: string): string | undefined {
@@ -107,29 +89,13 @@ function err(field: string): string | undefined {
             <SettingRow label="Music provider" hint="Set when the party was created">
                 <span class="text-secondary">{{ providerName }}</span>
             </SettingRow>
-            <SettingRow label="Country" for="country" hint="Used for search and browse results" :error="err('country')">
-                <OptionPicker
-                    id="country"
-                    v-model="form.country"
-                    label="Country"
-                    :options="countryOptions"
-                    :invalid="Boolean(err('country'))"
-                />
-            </SettingRow>
-            <SettingRow
-                label="Timezone"
-                for="timezone"
-                hint="Used by time-based mods and scheduled requests. Blank uses the instance timezone"
-                :error="err('timezone')"
-            >
-                <OptionPicker
-                    id="timezone"
-                    v-model="form.timezone"
-                    label="Timezone"
-                    :options="timezoneOptions"
-                    :invalid="Boolean(err('timezone'))"
-                />
-            </SettingRow>
+            <CountryTimezoneFields
+                v-model:country="form.country"
+                v-model:timezone="form.timezone"
+                :instance-timezone="instanceTimezone"
+                :timezones="timezones"
+                :errors="form.errors"
+            />
         </section>
 
         <section v-if="tab === 'requests'">
