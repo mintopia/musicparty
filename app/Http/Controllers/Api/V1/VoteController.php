@@ -36,7 +36,7 @@ class VoteController extends Controller
             }
             $upcomingsong->refresh();
             $resource = new UpcomingSongResource($upcomingsong);
-            $resource->position($queue->position($party, $upcomingsong));
+            $resource->placement($queue->placement($party, $upcomingsong->id));
             $resource->augment((object) [
                 'vote' => $vote,
             ]);

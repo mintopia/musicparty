@@ -39,17 +39,21 @@ class UpcomingSongResource extends JsonResource
         return $data;
     }
 
-    public function position(?int $position): void
-    {
-        $this->position = $position;
-    }
-
     /**
      * @param  array{held: bool, random_order?: bool}|null  $state
      */
     public function queueState(?array $state): void
     {
         $this->queueState = $state;
+    }
+
+    /**
+     * @param  array{position: int, held: bool, random_order?: bool}|null  $placement
+     */
+    public function placement(?array $placement): void
+    {
+        $this->position = $placement['position'] ?? null;
+        $this->queueState = $placement === null ? null : ['held' => $placement['held']] + (isset($placement['random_order']) ? ['random_order' => $placement['random_order']] : []);
     }
 
     public function augment(?object $data = null): void

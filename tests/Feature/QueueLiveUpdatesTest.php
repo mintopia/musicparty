@@ -156,4 +156,11 @@ describe('vote response position', function () {
         $this->request->forceFill(['score_adjustment' => 10])->save();
         liveVote($this->party, $this->request, liveMember($this->party), 1)->assertOk()->assertJsonPath('data.position', 1);
     });
+
+    it('keeps the held flag on a held Request after a vote', function () {
+        $held = UpcomingSong::factory()->waiting()->for($this->party)->create(['not_before' => now()->addHour()]);
+
+        liveVote($this->party, $held, liveMember($this->party), 1)->assertOk()->assertJsonPath('data.held', true);
+        liveVote($this->party, $this->request, liveMember($this->party), 1)->assertOk()->assertJsonPath('data.held', false);
+    });
 });
