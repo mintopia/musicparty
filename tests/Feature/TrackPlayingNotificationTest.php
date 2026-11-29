@@ -199,3 +199,50 @@ it('retries with backoff on other failures and shows the error', function () {
     expect($notification->refresh()->last_error)->toContain('500')
         ->and((new DeliverNotification($notification, $played->id))->backoff())->not->toBeEmpty();
 });
+
+it('switches a Discord Notification off with a reason when the webhook is gone', function (int $status, string $reason) {
+    Http::fake(['*' => Http::response('', $status)]);
+    $notification = notificationFor($this->party, ['url' => DISCORD_URL]);
+
+    deliver($notification, notificationPlayed($this->party)->id);
+
+    $notification->refresh();
+    expect($notification->enabled)->toBeFalse()
+        ->and($notification->disabled_reason)->toBe($reason);
+})->with([
+    'deleted' => [404, 'Discord says this webhook was deleted'],
+    'gone' => [410, 'Discord says this webhook was deleted'],
+    'bad token' => [401, "Discord rejected this webhook's token"],
+]);
+
+it('switches a generic Notification off on HTTP 410 only', function () {
+    Http::fake(['*' => Http::response('', 410)]);
+    $notification = notificationFor($this->party);
+
+    deliver($notification, notificationPlayed($this->party)->id);
+
+    expect($notification->refresh()->enabled)->toBeFalse()
+        ->and($notification->disabled_reason)->toBe('The address says it is gone (HTTP 410)');
+});
+
+it('keeps a generic Notification on after HTTP 404 or 500', function (int $status) {
+    Http::fake(['*' => Http::response('', $status)]);
+    $notification = notificationFor($this->party);
+
+    expect(fn () => deliver($notification, notificationPlayed($this->party)->id))->toThrow(RuntimeException::class);
+
+    expect($notification->refresh()->enabled)->toBeTrue()
+        ->and($notification->disabled_reason)->toBeNull()
+        ->and($notification->last_error)->toContain((string) $status);
+})->with([404, 500]);
+
+it('does not retry or queue further jobs once switched off', function () {
+    Http::fake(['*' => Http::response('', 404)]);
+    $notification = notificationFor($this->party, ['url' => DISCORD_URL]);
+
+    deliver($notification, notificationPlayed($this->party)->id);
+    Queue::fake();
+    notificationPlayed($this->party);
+
+    Queue::assertNotPushed(DeliverNotification::class);
+});

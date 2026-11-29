@@ -81,3 +81,29 @@ it('is hidden from and refused to Moderators and other members', function (strin
     $this->actingAs($member)->put($this->url, ['url' => 'https://hooks.example.com/x', 'enabled' => true])->assertForbidden();
     expect(PartyNotification::query()->first()->url)->not->toBe('https://hooks.example.com/x');
 })->with(['moderator', 'vip', 'user']);
+
+it('clears the switched-off reason when the Owner switches it back on or changes the address', function (array $payload) {
+    $notification = notificationFor($this->party, ['enabled' => false, 'disabled_reason' => 'Discord says this webhook was deleted']);
+
+    $this->actingAs($this->owner)->put($this->url, $payload)->assertRedirect();
+
+    expect($notification->refresh()->disabled_reason)->toBeNull();
+})->with([
+    'switched on' => [['url' => 'https://hooks.example.com/music', 'enabled' => true]],
+    'new address' => [['url' => 'https://hooks.example.com/other', 'enabled' => false]],
+]);
+
+it('keeps the switched-off reason while nothing changes', function () {
+    $notification = notificationFor($this->party, ['enabled' => false, 'disabled_reason' => 'Discord says this webhook was deleted']);
+
+    $this->actingAs($this->owner)->put($this->url, ['url' => 'https://hooks.example.com/music', 'enabled' => false]);
+
+    expect($notification->refresh()->disabled_reason)->toBe('Discord says this webhook was deleted');
+});
+
+it('lists the switched-off reason on the settings page', function () {
+    notificationFor($this->party, ['enabled' => false, 'disabled_reason' => 'Discord says this webhook was deleted']);
+
+    $this->actingAs($this->owner)->get(route('parties.edit', [$this->party->code, 'tab' => 'integrations']))
+        ->assertInertia(fn (Assert $page) => $page->where('notifications.0.disabled_reason', 'Discord says this webhook was deleted'));
+});

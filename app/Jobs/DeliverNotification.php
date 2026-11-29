@@ -73,6 +73,10 @@ class DeliverNotification implements ShouldQueue
         }
 
         $outcomes->failed($notification, $outcomes->describe($response), $response);
+        if ($outcomes->isGone($notification, $response)) {
+            return;
+        }
+
         if ($response->status() === 429) {
             $this->release($outcomes->retryAfter($response));
 

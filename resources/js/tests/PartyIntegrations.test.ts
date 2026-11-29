@@ -66,6 +66,7 @@ function notification(extra: Partial<NotificationRow> = {}): NotificationRow {
         description: 'Posted when the playing track changes.',
         url: null,
         enabled: false,
+        disabled_reason: null,
         destination: null,
         last_sent_at: null,
         last_error: null,
@@ -194,6 +195,24 @@ describe('Integrations tab', () => {
         expect(failed.find('[data-test="notification-status"]').text()).toContain('Last error');
         expect(failed.find('[data-test="notification-status"]').text()).toContain('HTTP 500');
         expect(failed.find('[data-test="notification-status"]').classes()).toContain('is-error');
+    });
+
+    it('shows why a Notification was switched off until the Owner switches it back on', async () => {
+        const w = render([
+            notification({
+                url: 'https://discord.com/api/webhooks/1/abc',
+                destination: 'discord',
+                disabled_reason: 'Discord says this webhook was deleted',
+            }),
+        ]);
+        const row = w.find('[data-test="notification-track.playing"]');
+        expect(row.find('[data-test="notification-disabled-reason"]').text()).toContain(
+            'Discord says this webhook was deleted',
+        );
+
+        await row.find('[data-test="notification-enabled"]').setValue(true);
+
+        expect(row.find('[data-test="notification-disabled-reason"]').exists()).toBe(false);
     });
 });
 
