@@ -234,7 +234,7 @@ it('searches in the Party country rather than the owner market', function () {
 });
 
 it('shows the try again shortly state once a member exhausts the search bucket', function () {
-    config(['musicparty.search_burst' => 2, 'musicparty.search_leak_per_second' => 0.001]);
+    tuning(['search-burst' => 2, 'search-leak-per-second' => 0.001]);
     Cache::flush();
     pageSearchResults($this->fake, FakeSpotify::track('fresh'));
     $url = fn (string $query) => route('parties.search', ['party' => $this->party->code, 'query' => $query]);
@@ -295,7 +295,7 @@ it('rescues an unexpected failure in the deferred results instead of erroring th
 
 it('serves a repeated search within a minute from cache with one provider call and per-viewer badges', function () {
     Cache::flush();
-    config(['musicparty.search_burst' => 1, 'musicparty.search_leak_per_second' => 0.001]);
+    tuning(['search-burst' => 1, 'search-leak-per-second' => 0.001]);
     $track = FakeSpotify::track('fresh');
     pageSearchResults($this->fake, $track);
     pageSearchUpcoming($this->party, $track, $this->member->user, score: 4);
@@ -313,7 +313,8 @@ it('serves a repeated search within a minute from cache with one provider call a
 });
 
 it('serves a repeated search from a serialising cache store', function () {
-    config(['cache.stores.array.serialize' => true, 'musicparty.search_burst' => 1, 'musicparty.search_leak_per_second' => 0.001]);
+    config(['cache.stores.array.serialize' => true]);
+    tuning(['search-burst' => 1, 'search-leak-per-second' => 0.001]);
     Cache::purge('array');
     Cache::flush();
     pageSearchResults($this->fake, FakeSpotify::track('fresh'));

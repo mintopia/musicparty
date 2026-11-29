@@ -73,7 +73,7 @@ it('makes no provider call while the party request lock is held', function () {
 });
 
 it('does not return 429 for another member while a slow request is in flight', function () {
-    config(['musicparty.request_lock_wait_seconds' => 0]);
+    tuning(['request-lock-wait-seconds' => 0]);
     app(FakeMusicProvider::class)->withTrack(FakeFallbackPlaylist::track('t1'));
     $first = lockMember($this->party);
     $second = lockMember($this->party);
@@ -103,7 +103,7 @@ it('backfills through the locked add path without duplicating an existing reques
     FakeFallbackPlaylist::seed(['A', 'B', 'C', 'D', 'E', 'F', 'G']);
     app(FallbackPlaylist::class)->refresh($party);
 
-    config(['musicparty.request_lock_wait_seconds' => 0]);
+    tuning(['request-lock-wait-seconds' => 0]);
     $held = Cache::lock("add-request:{$party->id}", 30);
     $held->get();
     expect(fn () => app(FallbackPlaylist::class)->backfill($party))->toThrow(LockTimeoutException::class)

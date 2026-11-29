@@ -851,7 +851,7 @@ describe('History', function () {
     });
 
     it('prunes reviews older than the retention period', function () {
-        config(['musicparty.ai_review_retention_days' => 30]);
+        tuning(['ai-review-retention-days' => 30]);
         $old = AiReview::factory()->create(['created_at' => now()->subDays(31)]);
         $recent = AiReview::factory()->create(['created_at' => now()->subDays(29)]);
 

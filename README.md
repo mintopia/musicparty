@@ -80,12 +80,14 @@ Redis and database hosts are fixed by the image (`redis`, `database`), so the ex
 image runs on the [mintopia PHP base image](https://php.mintopia.net/usage/), so its tuning variables apply, for
 example `LARAVEL_OCTANE_WORKERS` and `PHP_MEMORY_LIMIT`.
 
-Other optional variables, all read from `config/musicparty.php`:
+Other optional variables, read from `config/musicparty.php`:
 
 - `MUSICPARTY_PREVENT_OVERLAPPING_UPDATES=false` allows party updates to run at the same time.
 - `MUSICPARTY_WEBHOOK_DISPATCH_AFTER_REQUEST=false` triggers the Web Player's party update before its request finishes.
 - `MUSICPARTY_WEBHOOK_SHOULD_QUEUE=false` runs a webhook-triggered party update inside the request instead of as a job.
-- `MUSICPARTY_AI_REVIEW_RETENTION_DAYS` (default 30) and `LOG_AI_REVIEW_LEVEL` control the AI review log.
+- `LOG_AI_REVIEW_LEVEL` controls the AI review log.
+
+Rate limits, Spotify timeouts, the request lock wait and AI review retention are admin settings (Admin, Settings, General), not environment variables.
 
 ### Login and Spotify
 

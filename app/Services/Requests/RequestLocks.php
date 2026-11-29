@@ -3,6 +3,7 @@
 namespace App\Services\Requests;
 
 use App\Models\Party;
+use App\Support\TuningSetting;
 use Closure;
 use Illuminate\Cache\Lock;
 use Illuminate\Support\Facades\Cache;
@@ -30,7 +31,7 @@ class RequestLocks
 
         $lock = Cache::lock("add-request:{$party->id}", self::SECONDS);
         assert($lock instanceof Lock);
-        $lock->block($waitSeconds ?? (int) config('musicparty.request_lock_wait_seconds'));
+        $lock->block($waitSeconds ?? TuningSetting::int(TuningSetting::REQUEST_LOCK_WAIT_SECONDS));
         $this->held[$party->id] = $lock;
 
         try {

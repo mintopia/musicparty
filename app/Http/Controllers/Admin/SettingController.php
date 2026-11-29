@@ -20,14 +20,22 @@ class SettingController extends Controller
     {
         return Inertia::render('Admin/Settings/Index', [
             'settings' => $this->visibleSettings()
-                ->filter(fn (Setting $setting): bool => in_array($setting->type, [SettingType::stString, SettingType::stBoolean], true))
+                ->filter(fn (Setting $setting): bool => in_array($setting->type, [SettingType::stString, SettingType::stBoolean, SettingType::stInteger, SettingType::stFloat], true))
                 ->map(fn (Setting $setting): array => [
                     'code' => $setting->code,
                     'name' => $setting->name,
                     'description' => $setting->description,
-                    'type' => $setting->type === SettingType::stBoolean ? 'boolean' : 'string',
+                    'type' => match ($setting->type) {
+                        SettingType::stBoolean => 'boolean',
+                        SettingType::stInteger, SettingType::stFloat => 'number',
+                        default => 'string',
+                    },
                     'required' => str_contains($setting->validation ?? '', 'required'),
-                    'value' => $setting->type === SettingType::stBoolean ? (bool) $setting->value : (string) ($setting->value ?? ''),
+                    'value' => match ($setting->type) {
+                        SettingType::stBoolean => (bool) $setting->value,
+                        SettingType::stInteger, SettingType::stFloat => $setting->value,
+                        default => (string) ($setting->value ?? ''),
+                    },
                 ])->values(),
             'socialProviders' => SocialProvider::with('settings')->get()->map(fn (SocialProvider $provider): array => [
                 'id' => $provider->id,
@@ -51,6 +59,10 @@ class SettingController extends Controller
                 $value = $request->input($setting->code);
                 if ($setting->type === SettingType::stBoolean) {
                     $value = (bool) $value;
+                } elseif ($setting->type === SettingType::stInteger) {
+                    $value = (int) $value;
+                } elseif ($setting->type === SettingType::stFloat) {
+                    $value = (float) $value;
                 }
                 $setting->value = $value;
                 $setting->save();

@@ -25,6 +25,7 @@ use App\Services\Search\PartySearchSuggestions;
 use App\Services\Search\TopResultPicker;
 use App\Support\LeakyBucket;
 use App\Support\SearchRelevance;
+use App\Support\TuningSetting;
 use Closure;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Cache;
@@ -374,8 +375,8 @@ class PartySearchController extends Controller
     {
         return new LeakyBucket(
             "search:{$party->getKey()}:{$member->user_id}",
-            (int) config('musicparty.search_burst'),
-            (float) config('musicparty.search_leak_per_second'),
+            TuningSetting::int(TuningSetting::SEARCH_BURST),
+            TuningSetting::float(TuningSetting::SEARCH_LEAK_PER_SECOND),
         )->attempt();
     }
 }

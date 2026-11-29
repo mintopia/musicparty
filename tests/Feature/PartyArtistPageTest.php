@@ -88,7 +88,7 @@ it('returns a 404 page for an unknown artist id', function () {
 });
 
 it('shows the retry state without calling the provider when the bucket is exhausted', function () {
-    config(['musicparty.search_burst' => 1, 'musicparty.search_leak_per_second' => 0.001]);
+    tuning(['search-burst' => 1, 'search-leak-per-second' => 0.001]);
 
     $this->actingAs($this->member->user, 'sanctum')->get($this->url)->assertOk();
     $this->actingAs($this->member->user, 'sanctum')->get($this->url.'?x=1')

@@ -7,7 +7,7 @@ import {hintFor, labelFor} from '@/lib/adminSettings';
 import type {SettingField} from '@/lib/adminSettings';
 
 const props = defineProps<{
-    form: InertiaForm<Record<string, string | boolean>>;
+    form: InertiaForm<Record<string, string | boolean | number>>;
     settings: SettingField[];
 }>();
 

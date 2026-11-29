@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\SettingType;
 use App\Models\Setting;
 use App\Services\Music\MusicProviderFactory;
+use App\Support\TuningSetting;
 use Illuminate\Database\Seeder;
 use stdClass;
 
@@ -72,6 +73,55 @@ class SettingsSeeder extends Seeder
                 'description' => 'Allow Parties to use the Fake Music Provider (local environment only)',
                 'hidden' => ! MusicProviderFactory::fakeAllowed(),
             ],
+
+            TuningSetting::REQUEST_LOCK_WAIT_SECONDS => (object) [
+                'name' => 'Request lock wait',
+                'type' => SettingType::stInteger,
+                'validation' => 'required|integer|min:0|max:60',
+                'description' => 'Seconds a Request waits for another to finish on the same Party before it is turned away',
+            ],
+            TuningSetting::WEBHOOK_BURST => (object) [
+                'name' => 'Playback webhook burst',
+                'type' => SettingType::stInteger,
+                'validation' => 'required|integer|min:1|max:1000',
+                'description' => 'Playback webhook calls one Party may make in a burst before they are throttled',
+            ],
+            TuningSetting::WEBHOOK_LEAK_PER_SECOND => (object) [
+                'name' => 'Playback webhook rate',
+                'type' => SettingType::stFloat,
+                'validation' => 'required|numeric|min:0.1|max:1000',
+                'description' => 'Sustained playback webhook calls per second allowed for one Party',
+            ],
+            TuningSetting::SEARCH_BURST => (object) [
+                'name' => 'Search burst',
+                'type' => SettingType::stInteger,
+                'validation' => 'required|integer|min:1|max:1000',
+                'description' => 'Search and browse calls one member may make in a burst before they are throttled',
+            ],
+            TuningSetting::SEARCH_LEAK_PER_SECOND => (object) [
+                'name' => 'Search rate',
+                'type' => SettingType::stFloat,
+                'validation' => 'required|numeric|min:0.1|max:1000',
+                'description' => 'Sustained search and browse calls per second allowed for one member',
+            ],
+            TuningSetting::SPOTIFY_TIMEOUT_SECONDS => (object) [
+                'name' => 'Spotify request timeout',
+                'type' => SettingType::stInteger,
+                'validation' => 'required|integer|min:1|max:60',
+                'description' => 'Total seconds a Spotify API call may take',
+            ],
+            TuningSetting::SPOTIFY_CONNECT_TIMEOUT_SECONDS => (object) [
+                'name' => 'Spotify connect timeout',
+                'type' => SettingType::stInteger,
+                'validation' => 'required|integer|min:1|max:60',
+                'description' => 'Seconds allowed to connect to Spotify',
+            ],
+            TuningSetting::AI_REVIEW_RETENTION_DAYS => (object) [
+                'name' => 'AI review history retention',
+                'type' => SettingType::stInteger,
+                'validation' => 'required|integer|min:1|max:3650',
+                'description' => 'Days AI Request Review history is kept before it is pruned',
+            ],
         ];
         foreach ($settings as $code => $setting) {
             $this->updateSetting($code, $setting);
@@ -84,7 +134,7 @@ class SettingsSeeder extends Seeder
         if (! $setting) {
             $setting = new Setting;
             $setting->code = $code;
-            $setting->value = $data->default ?? null;
+            $setting->value = $data->default ?? TuningSetting::DEFAULTS[$code] ?? null;
         }
         $setting->hidden = $data->hidden ?? false;
         $setting->name = $data->name;

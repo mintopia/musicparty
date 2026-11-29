@@ -21,6 +21,7 @@ use App\Services\Requests\DeleteRequest;
 use App\Services\Requests\FlaggedRequests;
 use App\Services\Requests\RequestRules;
 use App\Services\UpcomingSongAugmentService;
+use App\Support\TuningSetting;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -79,7 +80,7 @@ class UpcomingSongController extends Controller
             $scheduledFor = Carbon::parse((string) $request->input('scheduled_for'), app(PartyTimezone::class)->dateTimeZone($party))->utc();
         }
         $trackId = (string) $request->input('provider_track_id');
-        $wait = (int) config('musicparty.request_lock_wait_seconds');
+        $wait = TuningSetting::int(TuningSetting::REQUEST_LOCK_WAIT_SECONDS);
 
         try {
             $outcome = Cache::lock("request-store:{$party->id}:{$member->id}", self::REQUEST_LOCK_SECONDS)

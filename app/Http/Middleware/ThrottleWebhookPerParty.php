@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Party;
 use App\Support\LeakyBucket;
+use App\Support\TuningSetting;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,8 +18,8 @@ class ThrottleWebhookPerParty
 
         $bucket = new LeakyBucket(
             "webhook:{$partyKey}",
-            (int) config('musicparty.webhook_burst'),
-            (float) config('musicparty.webhook_leak_per_second'),
+            TuningSetting::int(TuningSetting::WEBHOOK_BURST),
+            TuningSetting::float(TuningSetting::WEBHOOK_LEAK_PER_SECOND),
         );
 
         if (! $bucket->attempt()) {

@@ -700,7 +700,7 @@ describe('Request store lock', function () {
     });
 
     it('rejects a post while the same member already has one in flight', function () {
-        config(['musicparty.request_lock_wait_seconds' => 0]);
+        tuning(['request-lock-wait-seconds' => 0]);
         $party = reqParty(['allow_requests' => true]);
         $member = reqMember($party);
         FakeSpotify::install()->respond('getTrack', reqTrack('racing'));
@@ -727,7 +727,7 @@ describe('Request store lock', function () {
     });
 
     it('rejects a different member requesting while a system add holds the party request lock', function () {
-        config(['musicparty.request_lock_wait_seconds' => 0]);
+        tuning(['request-lock-wait-seconds' => 0]);
         $party = reqParty(['allow_requests' => true]);
         $other = reqMember($party);
         FakeSpotify::install()->respond('getTrack', reqTrack('shared'));

@@ -41,7 +41,7 @@ beforeEach(function () {
 });
 
 it('shares one leaky bucket per member across search, album and artist pages', function () {
-    config(['musicparty.search_burst' => 2, 'musicparty.search_leak_per_second' => 0.001]);
+    tuning(['search-burst' => 2, 'search-leak-per-second' => 0.001]);
 
     $this->actingAs($this->member->user, 'sanctum')->get($this->searchUrl)
         ->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $loaded) => $loaded->where('results.view', 'overview')));
@@ -56,7 +56,7 @@ it('shares one leaky bucket per member across search, album and artist pages', f
 });
 
 it('keeps the bucket separate per member', function () {
-    config(['musicparty.search_burst' => 1, 'musicparty.search_leak_per_second' => 0.001]);
+    tuning(['search-burst' => 1, 'search-leak-per-second' => 0.001]);
     $other = pageSearchMember($this->party);
 
     $this->actingAs($this->member->user, 'sanctum')->get($this->albumUrl)->assertOk();

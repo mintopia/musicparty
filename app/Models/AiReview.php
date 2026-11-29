@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AiReviewCriterion;
 use App\Enums\AiReviewOutcome;
+use App\Support\TuningSetting;
 use Database\Factories\AiReviewFactory;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Builder;
@@ -78,7 +79,7 @@ class AiReview extends Model
     public function prunable(): Builder
     {
         /** @var Builder<static> $query */
-        $query = $this->newQuery()->where('created_at', '<=', now()->subDays(max(1, (int) config('musicparty.ai_review_retention_days'))));
+        $query = $this->newQuery()->where('created_at', '<=', now()->subDays(max(1, TuningSetting::int(TuningSetting::AI_REVIEW_RETENTION_DAYS))));
 
         return $query;
     }

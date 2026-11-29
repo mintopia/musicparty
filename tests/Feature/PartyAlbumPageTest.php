@@ -89,7 +89,7 @@ it('returns a 404 page for an unknown album id', function () {
 });
 
 it('shows the retry state without calling the provider when the bucket is exhausted', function () {
-    config(['musicparty.search_burst' => 1, 'musicparty.search_leak_per_second' => 0.001]);
+    tuning(['search-burst' => 1, 'search-leak-per-second' => 0.001]);
 
     $this->actingAs($this->member->user, 'sanctum')->get($this->url)->assertOk();
     expect($this->fake->callsTo('getAlbum'))->toHaveCount(1);

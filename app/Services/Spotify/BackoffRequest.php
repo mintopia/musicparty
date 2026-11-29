@@ -2,6 +2,7 @@
 
 namespace App\Services\Spotify;
 
+use App\Support\TuningSetting;
 use Illuminate\Support\Facades\Cache;
 use SpotifyWebAPI\Request;
 use SpotifyWebAPI\SpotifyWebAPIException;
@@ -27,8 +28,8 @@ class BackoffRequest extends Request
     public static function forApplication(string $application): self
     {
         return new self($application, ['curl_options' => [
-            CURLOPT_TIMEOUT => (int) config('musicparty.spotify_timeout_seconds'),
-            CURLOPT_CONNECTTIMEOUT => (int) config('musicparty.spotify_connect_timeout_seconds'),
+            CURLOPT_TIMEOUT => TuningSetting::int(TuningSetting::SPOTIFY_TIMEOUT_SECONDS),
+            CURLOPT_CONNECTTIMEOUT => TuningSetting::int(TuningSetting::SPOTIFY_CONNECT_TIMEOUT_SECONDS),
         ]]);
     }
 

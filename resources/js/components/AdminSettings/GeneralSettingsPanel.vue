@@ -7,7 +7,7 @@ import {hintFor, labelFor} from '@/lib/adminSettings';
 import type {SettingField} from '@/lib/adminSettings';
 
 const props = defineProps<{
-    form: InertiaForm<Record<string, string | boolean>>;
+    form: InertiaForm<Record<string, string | boolean | number>>;
     settings: SettingField[];
 }>();
 
@@ -22,6 +22,7 @@ const providerToggles = computed(() => props.settings.filter((setting) => settin
 const defaultSettings = computed(() =>
     defaultCodes.flatMap((code) => props.settings.filter((setting) => setting.code === code)),
 );
+const limitSettings = computed(() => props.settings.filter((setting) => setting.type === 'number'));
 const hasSettings = computed(() => props.settings.length > 0);
 
 const timezones = computed(() => {
@@ -111,6 +112,30 @@ const timezones = computed(() => {
                         :name="setting.code"
                     />
                 </span>
+            </SettingRow>
+        </section>
+        <section v-if="limitSettings.length > 0" class="mp-sec">
+            <h2>Limits and timeouts</h2>
+            <SettingRow
+                v-for="setting in limitSettings"
+                :key="setting.code"
+                :label="labelFor(setting)"
+                :for="setting.code"
+                :hint="hintFor(setting)"
+                :error="form.errors[setting.code]"
+            >
+                <input
+                    :id="setting.code"
+                    v-model.number="form[setting.code]"
+                    type="number"
+                    inputmode="decimal"
+                    step="any"
+                    min="0"
+                    :name="setting.code"
+                    class="form-control"
+                    :class="{'is-invalid': form.errors[setting.code]}"
+                    data-test="limit-input"
+                />
             </SettingRow>
         </section>
     </div>

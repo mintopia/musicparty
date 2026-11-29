@@ -19,7 +19,7 @@ function makeParty(string $code): Party
 
 beforeEach(function () {
     Cache::flush();
-    config(['musicparty.webhook_burst' => 3, 'musicparty.webhook_leak_per_second' => 1]);
+    tuning(['webhook-burst' => 3, 'webhook-leak-per-second' => 1.0]);
     Queue::fake();
 });
 

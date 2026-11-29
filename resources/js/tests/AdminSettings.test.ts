@@ -70,6 +70,30 @@ describe('admin settings pages', () => {
         expect(wrapper.find('#panel-themes').exists()).toBe(false);
     });
 
+    it('edits numeric limits as numbers under their own heading', async () => {
+        const wrapper = mount(SettingsIndex, {
+            props: {
+                settings: [
+                    {
+                        code: 'search-burst',
+                        name: 'Search burst',
+                        description: 'h',
+                        type: 'number',
+                        required: true,
+                        value: 10,
+                    },
+                ],
+                socialProviders: [],
+            },
+        });
+
+        expect(wrapper.text()).toContain('Limits and timeouts');
+        const input = wrapper.get('input[name="search-burst"]');
+        expect(input.attributes('type')).toBe('number');
+        await input.setValue('15');
+        expect(wrapper.find('[data-test="save-bar"]').text()).toContain('1 unsaved change');
+    });
+
     it('flags an enabled provider with no secret and warns on the edit form', async () => {
         const row = {
             id: 4,

@@ -2,9 +2,9 @@ export interface SettingField {
     code: string;
     name: string;
     description: string | null;
-    type: 'string' | 'boolean';
+    type: 'string' | 'boolean' | 'number';
     required: boolean;
-    value: string | boolean;
+    value: string | boolean | number;
 }
 
 export interface SocialProviderRow {

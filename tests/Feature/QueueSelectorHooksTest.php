@@ -57,7 +57,7 @@ it('adds a request with hold time and score adjustment that any feature can set'
 });
 
 it('takes the party request lock so an add cannot interleave with another creator', function () {
-    config(['musicparty.request_lock_wait_seconds' => 0]);
+    tuning(['request-lock-wait-seconds' => 0]);
     $song = hookRequest($this->party, 'LOCKED')->song;
     $held = Cache::lock("add-request:{$this->party->id}", 30);
     $held->get();
@@ -69,7 +69,7 @@ it('takes the party request lock so an add cannot interleave with another creato
 });
 
 it('lets an add nest inside the party request lock without deadlocking', function () {
-    config(['musicparty.request_lock_wait_seconds' => 0]);
+    tuning(['request-lock-wait-seconds' => 0]);
     $song = hookRequest($this->party, 'NESTED')->song;
     $selector = app(QueueSelector::class);
 

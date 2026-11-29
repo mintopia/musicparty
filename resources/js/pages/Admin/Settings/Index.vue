@@ -17,7 +17,7 @@ const props = defineProps<{
     socialProviders: SocialProviderRow[];
 }>();
 
-const form = useForm<Record<string, string | boolean>>(
+const form = useForm<Record<string, string | boolean | number>>(
     Object.fromEntries(props.settings.map((setting) => [setting.code, setting.value])),
 );
 

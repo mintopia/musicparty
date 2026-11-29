@@ -46,7 +46,7 @@ beforeEach(function () {
     foreach ($this->members as $member) {
         PartyMember::factory()->for($this->party)->for($member)->create();
     }
-    config(['musicparty.request_lock_wait_seconds' => 0]);
+    tuning(['request-lock-wait-seconds' => 0]);
 });
 
 it('does not hold the Party lock across the music provider lookup', function () {
