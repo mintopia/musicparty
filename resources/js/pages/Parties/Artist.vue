@@ -3,17 +3,15 @@ import DetailHeader from '@/components/Search/DetailHeader.vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import {partyCrumbs} from '@/lib/breadcrumbs';
 import Toast from '@/components/Toast.vue';
-import {Head, router} from '@inertiajs/vue3';
-import axios from 'axios';
-import {computed, ref} from 'vue';
+import {Head} from '@inertiajs/vue3';
+import {computed} from 'vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Pagination from '@/components/Pagination.vue';
 import PartyPlayer from '@/components/PartyPlayer.vue';
 import TrackList from '@/components/TrackList.vue';
 import {useQueueSync} from '@/composables/useQueueSync';
-import {useRequestTrack} from '@/composables/useRequestTrack';
+import {useTrackVoting} from '@/composables/useTrackVoting';
 import AppLayout from '@/layouts/AppLayout.vue';
-import {store as storeVote} from '@/routes/api/v1/parties/upcomingsongs/vote';
 import {search} from '@/routes/parties';
 import {show as showAlbum} from '@/routes/parties/albums';
 import type {LegacyPartyState, Paginator, TrackAnnotation} from '@/types';
@@ -29,8 +27,7 @@ const props = defineProps<{
 }>();
 
 useQueueSync(props.party.code, ['tracks'], () => props.tracks?.data ?? []);
-const message = ref<string | null>(null);
-const {status, reason, request} = useRequestTrack(() => props.party.code);
+const {message, requestTrack, vote} = useTrackVoting(() => props.party.code, 'tracks');
 
 const searchUrl = computed(() => {
     const url = search(props.party.code).url;
@@ -39,35 +36,6 @@ const searchUrl = computed(() => {
 });
 const queryString = computed(() => (props.query ? `?query=${encodeURIComponent(props.query)}` : ''));
 const title = computed(() => `${props.artist?.name ?? 'Artist'} - ${props.party.name}`);
-
-function showMessage(text: string): void {
-    message.value = text;
-    setTimeout(() => {
-        message.value = null;
-    }, 5000);
-}
-
-async function requestTrack(track: TrackAnnotation): Promise<void> {
-    await request(track.id);
-    if (status.value === 'success') {
-        router.reload({only: ['tracks']});
-    } else if (status.value === 'blocked' || status.value === 'error') {
-        showMessage(reason.value ?? 'This track cannot be requested.');
-    }
-}
-
-async function vote(track: TrackAnnotation, value: -1 | 0 | 1): Promise<void> {
-    const route = storeVote({party: props.party.code, upcomingsong: track.queue.upcoming_id as number});
-    try {
-        const response = await axios.request({url: route.url, method: route.method, data: {vote: value}});
-        const data = response.data.data as {score: number; vote: number | null; user: string | null};
-        track.queue = {...track.queue, score: data.score, vote: data.vote, requested_by: data.user};
-    } catch (error) {
-        if (axios.isAxiosError(error) && error.response?.status === 400) {
-            showMessage((error.response.data as {message: string}).message);
-        }
-    }
-}
 </script>
 
 <template>

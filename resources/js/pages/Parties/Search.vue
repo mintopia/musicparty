@@ -3,20 +3,17 @@ import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import {partyCrumbs} from '@/lib/breadcrumbs';
 import Toast from '@/components/Toast.vue';
 import {Deferred, Head, router, usePage} from '@inertiajs/vue3';
-import axios from 'axios';
 import {computed, ref, watch} from 'vue';
 import PartyPlayer from '@/components/PartyPlayer.vue';
 import SearchResultsSection from '@/components/SearchResultsSection.vue';
 import SearchSuggestions from '@/components/Search/SearchSuggestions.vue';
 import {useEcho} from '@/composables/useEcho';
 import {onRequestRejected} from '@/composables/useRejectionNotice';
-import {useRequestTrack} from '@/composables/useRequestTrack';
+import {useTrackVoting} from '@/composables/useTrackVoting';
 import AppLayout from '@/layouts/AppLayout.vue';
-import {flaggedWithdrawUrl} from '@/lib/flagged';
 import {search} from '@/routes/parties';
 import {show as showAlbum} from '@/routes/parties/albums';
 import {show as showArtist} from '@/routes/parties/artists';
-import {store as storeVote} from '@/routes/api/v1/parties/upcomingsongs/vote';
 import type {
     LegacyPartyState,
     SearchError,
@@ -36,12 +33,11 @@ const props = defineProps<{
 }>();
 
 const query = ref(props.params.query ?? '');
-const message = ref<string | null>(null);
 const current = ref<SearchResults | SearchError | null | undefined>(props.results);
 const searching = ref(false);
 const loadingMore = ref(false);
 const hasSearch = computed(() => props.params.query !== null || (current.value ?? null) !== null);
-const {status, reason, request} = useRequestTrack(() => props.party.code);
+const {message, requestTrack, withdraw, vote} = useTrackVoting(() => props.party.code, 'results');
 
 watch(
     () => props.results,
@@ -149,46 +145,6 @@ partyChannel.listen<{id: number; played?: boolean}>('UpcomingSong\\RemovedEvent'
 
 const authUser = usePage<SharedProps>().props.auth.user;
 onRequestRejected(() => router.reload({only: ['results']}));
-
-function showMessage(text: string): void {
-    message.value = text;
-    setTimeout(() => {
-        message.value = null;
-    }, 5000);
-}
-
-async function requestTrack(track: TrackAnnotation): Promise<void> {
-    await request(track.id);
-    if (status.value === 'success') {
-        router.reload({only: ['results']});
-    } else if (status.value === 'blocked' || status.value === 'error') {
-        showMessage(reason.value ?? 'This track cannot be requested.');
-    }
-}
-
-async function withdraw(track: TrackAnnotation): Promise<void> {
-    try {
-        await axios.delete(
-            flaggedWithdrawUrl(props.party.code, track.flagged_request_id ?? track.queue.upcoming_id ?? 0),
-        );
-        router.reload({only: ['results']});
-    } catch {
-        showMessage('This request could not be withdrawn.');
-    }
-}
-
-async function vote(track: TrackAnnotation, value: -1 | 0 | 1): Promise<void> {
-    const route = storeVote({party: props.party.code, upcomingsong: track.queue.upcoming_id as number});
-    try {
-        const response = await axios.request({url: route.url, method: route.method, data: {vote: value}});
-        const data = response.data.data as {score: number; vote: number | null; user: string | null};
-        track.queue = {...track.queue, score: data.score, vote: data.vote, requested_by: data.user};
-    } catch (error) {
-        if (axios.isAxiosError(error) && error.response?.status === 400) {
-            showMessage((error.response.data as {message: string}).message);
-        }
-    }
-}
 </script>
 
 <template>
