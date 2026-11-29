@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\SocialProvider;
 use App\Services\Music\Spotify\SpotifyMusicProvider;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -28,7 +29,7 @@ class PartyRefreshAccessTokens extends Command
 
             return self::SUCCESS;
         }
-        $provider->accounts()->whereNull('needs_relink_at')->where('access_token_expires_at', '<', now()->addMinutes(4))->chunk(50, function ($chunk) {
+        $provider->accounts()->whereNull('needs_relink_at')->whereHas('user.parties', fn (Builder $parties) => $parties->where('active', true))->where('access_token_expires_at', '<', now()->addMinutes(4))->chunk(50, function ($chunk) {
             foreach ($chunk as $account) {
                 $this->output->writeln("Refreshing Spotify access token for {$account->user}");
                 try {

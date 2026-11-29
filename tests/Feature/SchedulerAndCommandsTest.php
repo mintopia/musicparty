@@ -208,6 +208,8 @@ it('party:refreshaccesstokens refreshes expiring spotify accounts lazily via the
     $fresh = User::factory()->create();
     LinkedAccount::factory()->create(['user_id' => $expiring->id, 'social_provider_id' => $provider->id, 'access_token_expires_at' => now()->addMinutes(3)]);
     LinkedAccount::factory()->create(['user_id' => $fresh->id, 'social_provider_id' => $provider->id, 'access_token_expires_at' => now()->addMinutes(10)]);
+    activeParty(['user_id' => $expiring->id]);
+    activeParty(['user_id' => $fresh->id]);
 
     $refreshed = [];
     $this->mock(SpotifyGateway::class, function (MockInterface $mock) use (&$refreshed) {
@@ -221,6 +223,20 @@ it('party:refreshaccesstokens refreshes expiring spotify accounts lazily via the
     $this->artisan('party:refreshaccesstokens')->assertSuccessful();
 
     expect($refreshed)->toBe([$expiring->id]);
+});
+
+it('party:refreshaccesstokens skips expiring accounts that do not host an active party', function () {
+    $provider = SocialProvider::factory()->create(['code' => 'spotify']);
+    $guest = User::factory()->create();
+    $idleHost = User::factory()->create();
+    foreach ([$guest, $idleHost] as $user) {
+        LinkedAccount::factory()->create(['user_id' => $user->id, 'social_provider_id' => $provider->id, 'access_token_expires_at' => now()->addMinutes(1)]);
+    }
+    activeParty(['user_id' => $idleHost->id, 'active' => false]);
+
+    $this->mock(SpotifyGateway::class, fn (MockInterface $mock) => $mock->shouldNotReceive('client'));
+
+    $this->artisan('party:refreshaccesstokens')->assertSuccessful();
 });
 
 it('does not register party:check (E5 R12)', function () {

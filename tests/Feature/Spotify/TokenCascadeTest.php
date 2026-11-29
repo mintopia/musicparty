@@ -21,8 +21,11 @@ function cascadeAccount(): LinkedAccount
 {
     $provider = SocialProvider::where('code', 'spotify')->first() ?? SocialProvider::factory()->create(['code' => 'spotify']);
 
+    $host = User::factory()->create();
+    Party::factory()->create(['user_id' => $host->id, 'active' => true]);
+
     return LinkedAccount::factory()->create([
-        'user_id' => User::factory()->create()->id,
+        'user_id' => $host->id,
         'social_provider_id' => $provider->id,
         'access_token_expires_at' => now()->addMinute(),
     ]);

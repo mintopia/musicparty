@@ -9,7 +9,9 @@ use App\Models\SongRating;
 use App\Models\UpcomingSong;
 use App\Models\User;
 use App\Models\Vote;
+use App\Mods\AiRequestReview\AiRequestReviewMod;
 use App\Mods\AiRequestReview\PartyVibeSummary;
+use App\Mods\PartyMods;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -119,8 +121,49 @@ it('builds with a bounded number of queries regardless of party size', function 
     expect(count(DB::getQueryLog()))->toBeLessThanOrEqual(15);
 });
 
-it('schedules one debounced unique refresh however many plays and ratings change', function () {
+function vibeParty(bool $modEnabled = true): Party
+{
+    Artisan::call('mods:sync');
     $party = Party::factory()->create();
+    if ($modEnabled) {
+        app(PartyMods::class)->enable($party, AiRequestReviewMod::CODE);
+        Queue::fake();
+    }
+
+    return $party;
+}
+
+it('never schedules a refresh while the AI Request Review mod is off', function () {
+    $party = vibeParty(false);
+    $played = vibePlayed($party, 'First Song', 'Artist One');
+    $played->forceFill(['rating' => 2])->save();
+    $request = UpcomingSong::factory()->for($party)->create();
+    Vote::factory()->for($request)->create(['value' => 1])->delete();
+
+    Queue::assertNotPushed(RefreshPartyVibeSummary::class);
+});
+
+it('schedules a refresh when the mod is enabled and the summary is missing', function () {
+    Artisan::call('mods:sync');
+    $party = Party::factory()->create();
+
+    app(PartyMods::class)->enable($party, AiRequestReviewMod::CODE);
+
+    Queue::assertPushed(RefreshPartyVibeSummary::class, 1);
+});
+
+it('does not schedule a refresh on enable when the summary is already cached', function () {
+    Artisan::call('mods:sync');
+    $party = Party::factory()->create();
+    app(PartyVibeSummary::class)->refresh($party);
+
+    app(PartyMods::class)->enable($party, AiRequestReviewMod::CODE);
+
+    Queue::assertNotPushed(RefreshPartyVibeSummary::class);
+});
+
+it('schedules one debounced unique refresh however many plays and ratings change', function () {
+    $party = vibeParty();
     $played = vibePlayed($party, 'First Song', 'Artist One');
     $played->forceFill(['rating' => 2])->save();
     vibePlayed($party, 'Second Song', 'Artist Two');
@@ -187,7 +230,7 @@ it('caps the voted request lists', function () {
 });
 
 it('schedules a debounced refresh when votes are cast', function () {
-    $party = Party::factory()->create();
+    $party = vibeParty();
     $upcoming = UpcomingSong::factory()->for($party)->create();
 
     Vote::factory()->for($upcoming)->create();

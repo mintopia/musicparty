@@ -3,6 +3,7 @@
 namespace App\Mods\AiRequestReview;
 
 use App\Enums\SettingType;
+use App\Jobs\RefreshPartyVibeSummary;
 use App\Models\Party;
 use App\Mods\Contracts\ContributesRequestRules;
 use App\Mods\Contracts\Mod;
@@ -11,6 +12,7 @@ use App\Mods\SettingDefinition;
 use App\Services\ModSettingsStore;
 use App\Support\Outbound\EndpointGuard;
 use App\Support\Outbound\UnsafeEndpointException;
+use Illuminate\Support\Facades\Cache;
 
 class AiRequestReviewMod implements ContributesRequestRules, Mod, ValidatesSettings
 {
@@ -95,7 +97,12 @@ class AiRequestReviewMod implements ContributesRequestRules, Mod, ValidatesSetti
         return [];
     }
 
-    public function onEnable(Party $party): void {}
+    public function onEnable(Party $party): void
+    {
+        if (! Cache::has(PartyVibeSummary::cacheKey($party))) {
+            RefreshPartyVibeSummary::debounced($party);
+        }
+    }
 
     public function onDisable(Party $party): void {}
 }
