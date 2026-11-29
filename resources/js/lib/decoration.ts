@@ -35,9 +35,6 @@ export const isWhamageddon = (track: Decorated | null | undefined): boolean => {
 
 export const whamageddonName = (track: Decorated): string => track.decoration?.displayName ?? 'Whamageddon';
 
-const QUIET_FROM_HOUR = 2;
-const QUIET_UNTIL_HOUR = 10;
-
 const hourIn = (timezone: string | undefined, now: Date): number => {
     const format = (zone: string | undefined): number =>
         Number(
@@ -53,11 +50,28 @@ const hourIn = (timezone: string | undefined, now: Date): number => {
     }
 };
 
-export const nextWhamageddonBumpHour = (timezone?: string, now: Date = new Date()): number => {
-    const next = (hourIn(timezone, now) + 1) % 24;
+const inQuietHours = (hour: number, from: number, until: number): boolean => {
+    if (from === until) {
+        return false;
+    }
 
-    return next >= QUIET_FROM_HOUR && next < QUIET_UNTIL_HOUR ? QUIET_UNTIL_HOUR : next;
+    return from < until ? hour >= from && hour < until : hour >= from || hour < until;
 };
 
-export const nextWhamageddonBump = (timezone?: string, now: Date = new Date()): string =>
-    `${String(nextWhamageddonBumpHour(timezone, now)).padStart(2, '0')}:00`;
+export const nextWhamageddonBumpHour = (
+    timezone?: string,
+    now: Date = new Date(),
+    decoration?: TrackDecoration | null,
+): number => {
+    const next = (hourIn(timezone, now) + 1) % 24;
+    const from = decoration?.quietFrom;
+    const until = decoration?.quietUntil;
+
+    return from !== undefined && until !== undefined && inQuietHours(next, from, until) ? until : next;
+};
+
+export const nextWhamageddonBump = (
+    timezone?: string,
+    now: Date = new Date(),
+    decoration?: TrackDecoration | null,
+): string => `${String(nextWhamageddonBumpHour(timezone, now, decoration)).padStart(2, '0')}:00`;

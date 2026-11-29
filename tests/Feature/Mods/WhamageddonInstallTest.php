@@ -15,6 +15,9 @@ it('creates the whamageddon mod with its settings and defaults', function () {
     $expected = [
         'track' => [SettingType::stTrack, '2FRnf9qhLbvw8fu4IBXx78', false],
         'score_per_hour' => [SettingType::stInteger, 1, false],
+        'quiet_hours' => [SettingType::stBoolean, true, false],
+        'quiet_from_hour' => [SettingType::stInteger, 2, false],
+        'quiet_until_hour' => [SettingType::stInteger, 10, false],
         'fallback_name' => [SettingType::stString, 'Whamageddon', false],
         'css_classes' => [SettingType::stString, 'whamageddon', false],
         'upcoming_song_id' => [SettingType::stInteger, 0, true],
@@ -56,7 +59,7 @@ it('is idempotent and restores edited names and defaults on re-run', function ()
 
     expect(Mod::whereCode('whamageddon')->count())->toBe(1)
         ->and(Mod::whereCode('whamageddon')->first()->name)->toBe('Whamageddon')
-        ->and(ModSetting::whereMod_id(Mod::whereCode('whamageddon')->value('id'))->count())->toBe(5);
+        ->and(ModSetting::whereMod_id(Mod::whereCode('whamageddon')->value('id'))->count())->toBe(8);
     $setting->refresh();
     expect($setting->name)->toBe('Fallback Name Override')
         ->and($setting->default)->toBe('Whamageddon');

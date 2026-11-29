@@ -127,8 +127,8 @@ it('decorates its request through the decoration contract and not other parties'
 
     $decoration = app(ModExtensions::class)->decorationFor($party, $upcoming->song, $upcoming);
 
-    expect($decoration->toArray())->toBe(['displayName' => 'Wham', 'class' => 'a b'])
-        ->and($upcoming->toApi())->toMatchArray(['fallback_name' => 'Wham', 'css_classes' => 'a b', 'decoration' => ['displayName' => 'Wham', 'class' => 'a b']])
+    expect($decoration->toArray())->toBe(['displayName' => 'Wham', 'class' => 'a b', 'quietFrom' => 2, 'quietUntil' => 10])
+        ->and($upcoming->toApi())->toMatchArray(['fallback_name' => 'Wham', 'css_classes' => 'a b', 'decoration' => ['displayName' => 'Wham', 'class' => 'a b', 'quietFrom' => 2, 'quietUntil' => 10]])
         ->and(app(ModExtensions::class)->decorationFor($other, $upcoming->song, $upcoming))->toBeNull();
 });
 
@@ -149,7 +149,7 @@ it('decorates the now-playing payload while the decorated request plays and leav
     PlayedSong::factory()->for($party)->create(['song_id' => $upcoming->song_id, 'upcoming_song_id' => $upcoming->id, 'played_at' => now()]);
     $playing = $party->fresh()->getState()->now;
 
-    expect($playing['decoration'])->toBe(['displayName' => 'Whamageddon', 'class' => 'whamageddon'])
+    expect($playing['decoration'])->toBe(['displayName' => 'Whamageddon', 'class' => 'whamageddon', 'quietFrom' => 2, 'quietUntil' => 10])
         ->and($playing['css_classes'])->toBe('whamageddon')
         ->and($playing['fallback_name'])->toBe('Whamageddon');
 

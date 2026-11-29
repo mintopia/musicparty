@@ -41,7 +41,7 @@ it('marks a mod whose directory is gone as removed, clears party_mods and keeps 
     $mod = Mod::whereCode('whamageddon')->firstOrFail();
     expect($mod->removed_at)->not->toBeNull()
         ->and($party->mods()->count())->toBe(0)
-        ->and(ModSetting::whereMod_id($mod->id)->count())->toBe(5)
+        ->and(ModSetting::whereMod_id($mod->id)->count())->toBe(8)
         ->and(ModSetting::count())->toBe($settingRows + 2)
         ->and($party->modsettings()->count())->toBe(1)
         ->and(Mod::whereCode('foo')->firstOrFail()->removed_at)->toBeNull();

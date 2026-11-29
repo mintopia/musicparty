@@ -61,12 +61,33 @@ describe('nextWhamageddonBump', () => {
         expect(nextWhamageddonBump('UTC', new Date('2030-01-02T00:59:00Z'))).toBe('01:00');
     });
 
-    it('skips the 02:00 to 09:59 quiet hours straight to 10:00', () => {
-        expect(nextWhamageddonBump('UTC', new Date('2030-01-02T01:30:00Z'))).toBe('10:00');
-        expect(nextWhamageddonBump('UTC', new Date('2030-01-02T05:00:00Z'))).toBe('10:00');
-        expect(nextWhamageddonBump('UTC', new Date('2030-01-02T08:59:00Z'))).toBe('10:00');
-        expect(nextWhamageddonBump('UTC', new Date('2030-01-02T09:00:00Z'))).toBe('10:00');
-        expect(nextWhamageddonBump('UTC', new Date('2030-01-02T10:00:00Z'))).toBe('11:00');
+    const quiet = (quietFrom: number, quietUntil: number) => ({quietFrom, quietUntil});
+
+    it('skips the configured quiet hours straight to their end', () => {
+        const defaults = quiet(2, 10);
+
+        expect(nextWhamageddonBump('UTC', new Date('2030-01-02T01:30:00Z'), defaults)).toBe('10:00');
+        expect(nextWhamageddonBump('UTC', new Date('2030-01-02T05:00:00Z'), defaults)).toBe('10:00');
+        expect(nextWhamageddonBump('UTC', new Date('2030-01-02T09:00:00Z'), defaults)).toBe('10:00');
+        expect(nextWhamageddonBump('UTC', new Date('2030-01-02T10:00:00Z'), defaults)).toBe('11:00');
+        expect(nextWhamageddonBump('UTC', new Date('2030-01-02T01:00:00Z'), quiet(4, 8))).toBe('02:00');
+        expect(nextWhamageddonBump('UTC', new Date('2030-01-02T03:30:00Z'), quiet(4, 8))).toBe('08:00');
+    });
+
+    it('handles quiet hours that wrap midnight', () => {
+        const wrapping = quiet(22, 6);
+
+        expect(nextWhamageddonBump('UTC', new Date('2030-01-01T20:30:00Z'), wrapping)).toBe('21:00');
+        expect(nextWhamageddonBump('UTC', new Date('2030-01-01T21:30:00Z'), wrapping)).toBe('06:00');
+        expect(nextWhamageddonBump('UTC', new Date('2030-01-01T23:30:00Z'), wrapping)).toBe('06:00');
+        expect(nextWhamageddonBump('UTC', new Date('2030-01-02T03:00:00Z'), wrapping)).toBe('06:00');
+        expect(nextWhamageddonBump('UTC', new Date('2030-01-02T06:00:00Z'), wrapping)).toBe('07:00');
+    });
+
+    it('never skips when quiet hours are absent or empty', () => {
+        expect(nextWhamageddonBump('UTC', new Date('2030-01-02T04:30:00Z'))).toBe('05:00');
+        expect(nextWhamageddonBump('UTC', new Date('2030-01-02T04:30:00Z'), {})).toBe('05:00');
+        expect(nextWhamageddonBump('UTC', new Date('2030-01-02T04:30:00Z'), quiet(5, 5))).toBe('05:00');
     });
 
     it('reads the hour in the party timezone', () => {
@@ -100,6 +121,14 @@ describe('Whamageddon queue row', () => {
         expect(rows[1].classes()).not.toContain('wham-row');
         expect(rows[1].find('[data-test="wham-word"]').exists()).toBe(false);
         expect(rows[1].find('[data-test="vote-down-text"]').exists()).toBe(false);
+    });
+
+    it('computes the next bump from the quiet hours on the decoration', async () => {
+        vi.setSystemTime(new Date('2030-01-01T21:30:00Z'));
+        const wrapper = mountQueue([queueRow({decoration: {...wham, quietFrom: 22, quietUntil: 6}})]);
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.get('[data-test="wham-info"]').text()).toBe('Climbs every hour · next at 06:00');
     });
 
     it('keeps the same info line when downvotes are off', async () => {

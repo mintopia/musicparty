@@ -13,6 +13,7 @@ use App\Mods\ScheduledAction;
 use App\Mods\SettingDefinition;
 use App\Mods\TrackDecoration;
 use App\Services\ModDataStore;
+use App\Services\ModSettingsStore;
 use Illuminate\Support\Facades\Log;
 
 class WhamageddonMod implements DecoratesTracks, Mod
@@ -31,14 +32,17 @@ class WhamageddonMod implements DecoratesTracks, Mod
 
     public function description(): string
     {
-        return 'Last Christmas will be added to the queue. Every hour except between 2AM and 10AM, the Score will be bumped. Will the party be able to avoid it?';
+        return 'Last Christmas will be added to the queue. Every hour except during quiet hours, the Score will be bumped. Will the party be able to avoid it?';
     }
 
     public function settings(): array
     {
         return [
             new SettingDefinition('track', 'Track', SettingType::stTrack, '2FRnf9qhLbvw8fu4IBXx78'),
-            new SettingDefinition('score_per_hour', 'Score per Hour', SettingType::stInteger, 1),
+            new SettingDefinition('score_per_hour', 'Score per hour', SettingType::stInteger, 1, 'Score added each hour', validation: ['min:1', 'max:100']),
+            new SettingDefinition('quiet_hours', 'Quiet hours', SettingType::stBoolean, true, 'No climbing between the quiet hours below'),
+            new SettingDefinition('quiet_from_hour', 'Quiet from', SettingType::stInteger, 2, 'First quiet hour, 0 to 23 (party time)', validation: ['min:0', 'max:23']),
+            new SettingDefinition('quiet_until_hour', 'Quiet until', SettingType::stInteger, 10, 'Climbing resumes at this hour, 0 to 23 (party time). Ranges can wrap midnight, such as 22 to 6', validation: ['min:0', 'max:23']),
             new SettingDefinition('fallback_name', 'Fallback Name Override', SettingType::stString, 'Whamageddon'),
             new SettingDefinition('css_classes', 'CSS Classes', SettingType::stString, 'whamageddon'),
             new SettingDefinition('upcoming_song_id', 'Upcoming Song ID', SettingType::stInteger, private: true),
@@ -57,7 +61,14 @@ class WhamageddonMod implements DecoratesTracks, Mod
             return null;
         }
 
-        return new TrackDecoration(displayName: $displayName, cssClass: $cssClass);
+        $quiet = QuietHours::forParty($party, app(ModSettingsStore::class));
+
+        return new TrackDecoration(
+            displayName: $displayName,
+            cssClass: $cssClass,
+            quietFrom: $quiet->isActive() ? $quiet->from : null,
+            quietUntil: $quiet->isActive() ? $quiet->until : null,
+        );
     }
 
     public function scheduledActions(): array

@@ -98,6 +98,26 @@ describe('Mods pages', () => {
         expect(w.html()).not.toContain('LEAKED');
     });
 
+    it('edits the whamageddon bump amount and quiet hours as number and checkbox fields', async () => {
+        const wham = [
+            setting('score_per_hour', 'integer', {value: 1, has_value: true}),
+            setting('quiet_hours', 'boolean', {value: true, has_value: true}),
+            setting('quiet_from_hour', 'integer', {value: 2, has_value: true}),
+            setting('quiet_until_hour', 'integer', {value: 10, has_value: true}),
+        ];
+        const {wrapper: w, drafts} = mountTab([
+            {code: 'whamageddon', name: 'Whamageddon', description: '', enabled: true, settings: wham},
+        ]);
+
+        expect(w.find('[data-setting="score_per_hour"] input').attributes('type')).toBe('number');
+        expect(w.find('[data-setting="quiet_hours"] input').attributes('type')).toBe('checkbox');
+        await w.find('[data-setting="quiet_from_hour"] input').setValue('22');
+        await w.find('[data-setting="quiet_hours"] input').setValue(false);
+
+        expect(Number(drafts.whamageddon.settings.quiet_from_hour)).toBe(22);
+        expect(drafts.whamageddon.settings.quiet_hours).toBe(false);
+    });
+
     it('warns on the AI review mod only when it is enabled and flagged requests are not held', async () => {
         const mods = [
             {code: 'ai-request-review', name: 'AI', description: '', enabled: true, settings: []},

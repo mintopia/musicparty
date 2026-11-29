@@ -50,7 +50,7 @@ class ModExtensions
 
     public function decorationFor(Party $party, Song $song, ?UpcomingSong $request = null): ?TrackDecoration
     {
-        /** @var array<string, string> $merged */
+        /** @var array<string, string|int> $merged */
         $merged = [];
         foreach ($this->for($party, DecoratesTracks::class) as $mod) {
             try {
@@ -69,6 +69,6 @@ class ModExtensions
             return null;
         }
 
-        return new TrackDecoration($merged['displayName'] ?? null, $merged['label'] ?? null, $merged['class'] ?? null, $merged['accent'] ?? null);
+        return new TrackDecoration($merged['displayName'] ?? null, $merged['label'] ?? null, $merged['class'] ?? null, $merged['accent'] ?? null, $merged['quietFrom'] ?? null, $merged['quietUntil'] ?? null);
     }
 }

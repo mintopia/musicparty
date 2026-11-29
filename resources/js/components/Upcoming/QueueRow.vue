@@ -34,7 +34,7 @@ const emit = defineEmits<{
 }>();
 
 const wham = computed(() => isWhamageddon(props.song));
-const nextBump = computed(() => nextWhamageddonBump(props.timezone));
+const nextBump = computed(() => nextWhamageddonBump(props.timezone, new Date(), props.song.decoration));
 
 const name = legacyFallbackName(props.song);
 const customFallbackName =

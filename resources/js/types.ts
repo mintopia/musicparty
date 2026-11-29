@@ -91,6 +91,8 @@ export interface TrackDecoration {
     label?: string;
     class?: string;
     accent?: string;
+    quietFrom?: number;
+    quietUntil?: number;
 }
 
 export type LinkTarget = string | {url: string};

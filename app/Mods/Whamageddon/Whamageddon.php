@@ -42,8 +42,8 @@ class Whamageddon
             return;
         }
         $hour = $this->partyNow()->hour;
-        if ($hour >= 2 && $hour < 10) {
-            Log::info("{$this->party} Whamageddon: Skipping upvote because it's between 2AM and 10AM");
+        if ($this->quietHours()->contains($hour)) {
+            Log::info("{$this->party} Whamageddon: Skipping upvote because it's during quiet hours");
 
             return;
         }
@@ -74,15 +74,29 @@ class Whamageddon
     {
         $now = $this->partyNow();
         $hour = $now->hour;
+        $quiet = $this->quietHours();
+        if (! $quiet->isActive()) {
+            if ($upcoming->not_before) {
+                $upcoming->not_before = null;
+                $upcoming->save();
+            }
+
+            return;
+        }
         if ($hour >= 23) {
-            $upcoming->not_before = Carbon::instance($now->startOfDay()->addDay()->hour(10))->utc();
-            Log::info("{$this->party} Whamageddon: Delaying Playback until 10AM tomorrow");
+            $upcoming->not_before = Carbon::instance($now->startOfDay()->addDay()->hour($quiet->until))->utc();
+            Log::info("{$this->party} Whamageddon: Delaying Playback until {$quiet->until}:00 tomorrow");
             $upcoming->save();
-        } elseif ($upcoming->not_before && $hour >= 10) {
+        } elseif ($upcoming->not_before && $hour >= $quiet->until) {
             $upcoming->not_before = null;
             $upcoming->save();
-            Log::info("{$this->party} Whamageddon: After 10AM, allowing playback");
+            Log::info("{$this->party} Whamageddon: Quiet hours are over, allowing playback");
         }
+    }
+
+    protected function quietHours(): QuietHours
+    {
+        return QuietHours::forParty($this->party, $this->settings);
     }
 
     protected function partyNow(): CarbonImmutable
@@ -166,7 +180,7 @@ class Whamageddon
         if ($upcoming->queued_at !== null) {
             Log::info("{$this->party} Whamageddon: The song has already been played");
         }
-        $upcoming->increment('score_adjustment', $this->settings->value($this->party, self::CODE, 'score_per_hour', 1));
+        $upcoming->increment('score_adjustment', (int) $this->settings->value($this->party, self::CODE, 'score_per_hour', 1));
         $upcoming->updateScore();
         $sign = '';
         if ($upcoming->score_adjustment > 0) {
