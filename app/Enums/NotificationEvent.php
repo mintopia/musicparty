@@ -8,6 +8,9 @@ use App\Services\Notifications\Messages\NotificationMessage;
 use App\Services\Notifications\Messages\ProblemMessage;
 use App\Services\Notifications\Messages\RequestAddedMessage;
 use App\Services\Notifications\Messages\RequestFlaggedMessage;
+use App\Services\Notifications\Messages\SampleFlaggedMessage;
+use App\Services\Notifications\Messages\SampleProblemMessage;
+use App\Services\Notifications\Messages\SampleTrackMessage;
 use App\Services\Notifications\Messages\TrackPlayingMessage;
 
 /**
@@ -69,6 +72,25 @@ enum NotificationEvent: string
             self::RequestFlagged => new RequestFlaggedMessage($party, $subjectId),
             self::FlagResolved => new FlagResolvedMessage($party, $context),
             self::RequestAdded => new RequestAddedMessage($party, $subjectId),
+        };
+    }
+
+    /**
+     * A made-up message for Send test, in the same shape as the real one.
+     */
+    public function sampleMessage(Party $party): NotificationMessage
+    {
+        return match ($this) {
+            self::TrackPlaying => new SampleTrackMessage($party, includeSource: true),
+            self::RequestAdded => new SampleTrackMessage($party),
+            self::Problems => new SampleProblemMessage($party),
+            self::RequestFlagged => new SampleFlaggedMessage($party),
+            self::FlagResolved => new FlagResolvedMessage($party, [
+                'track' => ['id' => 'sample-track', 'name' => 'Sample Track', 'url' => null, 'artists' => ['Sample Artist']],
+                'requested_by' => 'Sample Guest',
+                'outcome' => FlagResolvedMessage::APPROVED,
+                'resolved_by' => 'Sample Moderator',
+            ]),
         };
     }
 }

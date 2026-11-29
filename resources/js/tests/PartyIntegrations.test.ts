@@ -1,7 +1,16 @@
 import {flushPromises, mount} from '@vue/test-utils';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
+import axios from 'axios';
 import Edit from '@/pages/Parties/Edit.vue';
 import type {NotificationRow} from '@/lib/notifications';
+
+const http = vi.hoisted(() => ({post: vi.fn(), failWith: null as unknown}));
+vi.mock('axios', () => ({
+    default: {
+        post: (...args: unknown[]) => (http.failWith ? Promise.reject(http.failWith) : http.post(...args)),
+        isAxiosError: (e: unknown) => (e as {isAxiosError?: boolean})?.isAxiosError === true,
+    },
+}));
 
 const inertia = vi.hoisted(() => ({
     put: vi.fn(),
@@ -75,7 +84,10 @@ function notification(extra: Partial<NotificationRow> = {}): NotificationRow {
     };
 }
 
-function render(notifications: NotificationRow[] = [notification()], notificationSecret = {exists: false, revealed: null as string | null}) {
+function render(
+    notifications: NotificationRow[] = [notification()],
+    notificationSecret = {exists: false, revealed: null as string | null},
+) {
     return mount(Edit, {
         props: {
             party,
@@ -195,6 +207,67 @@ describe('Integrations tab', () => {
         expect(failed.find('[data-test="notification-status"]').text()).toContain('Last error');
         expect(failed.find('[data-test="notification-status"]').text()).toContain('HTTP 500');
         expect(failed.find('[data-test="notification-status"]').classes()).toContain('is-error');
+    });
+
+    describe('Send test', () => {
+        const post = http.post;
+
+        beforeEach(() => {
+            post.mockReset();
+            http.failWith = null;
+        });
+
+        it('is disabled until the address is an HTTPS address', async () => {
+            const w = render();
+            const row = w.find('[data-test="notification-track.playing"]');
+            expect(row.find('[data-test="notification-send-test"]').attributes('disabled')).toBeDefined();
+
+            await row.find('[data-test="notification-url"]').setValue('https://hooks.example.com/x');
+
+            expect(row.find('[data-test="notification-send-test"]').attributes('disabled')).toBeUndefined();
+        });
+
+        it('posts the typed, unsaved address and shows success inline', async () => {
+            post.mockResolvedValue({data: {ok: true, status: 204, message: 'Test sent.'}});
+            const w = render();
+            const row = w.find('[data-test="notification-track.playing"]');
+            await row.find('[data-test="notification-url"]').setValue('https://hooks.example.com/x');
+
+            await row.find('[data-test="notification-send-test"]').trigger('click');
+            await flushPromises();
+
+            expect(post).toHaveBeenCalledWith('/parties/abc/notifications/track.playing/test', {
+                url: 'https://hooks.example.com/x',
+            });
+            expect(row.find('[data-test="notification-test-result"]').text()).toContain('Test sent');
+            expect(row.find('[data-test="notification-test-result"]').classes()).not.toContain('is-error');
+        });
+
+        it('shows the HTTP status and message on failure', async () => {
+            post.mockResolvedValue({data: {ok: false, status: 404, message: 'HTTP 404'}});
+            const w = render();
+            const row = w.find('[data-test="notification-track.playing"]');
+            await row.find('[data-test="notification-url"]').setValue('https://hooks.example.com/x');
+
+            await row.find('[data-test="notification-send-test"]').trigger('click');
+            await flushPromises();
+
+            expect(row.find('[data-test="notification-test-result"]').text()).toContain('HTTP 404');
+            expect(row.find('[data-test="notification-test-result"]').classes()).toContain('is-error');
+        });
+
+        it('shows a message when the request itself fails', async () => {
+            const failure = {isAxiosError: true, response: {status: 429, data: {message: 'Too Many Attempts.'}}};
+            http.failWith = failure;
+            const w = render();
+            const row = w.find('[data-test="notification-track.playing"]');
+            await row.find('[data-test="notification-url"]').setValue('https://hooks.example.com/x');
+
+            await row.find('[data-test="notification-send-test"]').trigger('click');
+            await flushPromises();
+
+            expect(row.find('[data-test="notification-test-result"]').text()).toContain('Too Many Attempts.');
+        });
     });
 
     it('shows why a Notification was switched off until the Owner switches it back on', async () => {

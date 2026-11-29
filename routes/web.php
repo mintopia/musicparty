@@ -69,6 +69,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('parties/{party}/mods/users', [ModUserSearchController::class, 'party'])->name('parties.mods.users');
             Route::match(['PUT', 'PATCH'], 'parties/{party}/mods/{mod}', [PartyModsController::class, 'updateMod'])->name('parties.mods.updateMod');
             Route::match(['PUT', 'PATCH'], 'parties/{party}/notifications/{event}', [PartyNotificationController::class, 'update'])->name('parties.notifications.update');
+            Route::post('parties/{party}/notifications/{event}/test', [PartyNotificationController::class, 'test'])->middleware('throttle:notification-test')->name('parties.notifications.test');
             Route::resource('parties.users', PartyMemberController::class)->only(['edit', 'update'])->scoped();
             Route::resource('parties.moderation', PartyModerationController::class)->except(['index', 'show'])->scoped();
         });

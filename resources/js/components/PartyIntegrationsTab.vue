@@ -34,6 +34,7 @@ defineProps<{
             v-model:url="drafts[row.event]!.url"
             v-model:enabled="drafts[row.event]!.enabled"
             :row="row"
+            :party-code="partyCode"
             :error="errors[row.event]"
         />
         <NotificationSecretPanel :party-code="partyCode" :secret="secret" />
