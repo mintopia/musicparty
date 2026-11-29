@@ -4,6 +4,7 @@ import NowPlayingBackdrop from '@/components/NowPlayingBackdrop.vue';
 import PlayerUnit from '@/components/Dashboard/PlayerUnit.vue';
 import StartPlaybackPanel from '@/components/Dashboard/StartPlaybackPanel.vue';
 import UpNextDeck from '@/components/Dashboard/UpNextDeck.vue';
+import {isWhamageddon} from '@/lib/decoration';
 import type {PlaybackStatus} from '@/lib/playbackStatus';
 import type {DashboardControl, DashboardProps, DashboardRequest, LegacyPartyState, MyRating} from '@/types';
 
@@ -35,11 +36,12 @@ const showDeck = computed(
         !['relink_required', 'premium_required'].includes(props.control.start.state),
 );
 const bannerImage = computed(() => props.state.now?.album?.image_url ?? null);
+const wham = computed(() => isWhamageddon(props.state.now));
 </script>
 
 <template>
     <div data-test="control-room">
-        <NowPlayingBackdrop :image="bannerImage" class="py-4 border-bottom border-primary">
+        <NowPlayingBackdrop :image="bannerImage" :wham="wham" class="py-4 border-bottom border-primary">
             <div class="container-fluid px-4">
                 <div class="band-head" data-test="band-head">
                     <h1><b>Dashboard</b> &middot; {{ partyName }}</h1>
