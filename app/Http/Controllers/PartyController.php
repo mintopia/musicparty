@@ -94,9 +94,7 @@ class PartyController extends Controller
         $upcomingSongs = $listing['items'];
 
         $augmentData = $augmentService->augmentCollection($upcomingSongs, $this->resolveAuthenticatedUser($request));
-        $upcoming = $upcomingSongs->map(function (UpcomingSong $song) use ($request, $augmentData, $listing) {
-            return UpcomingSongResource::forQueue($song, $listing['placements'][$song->id] ?? null, $augmentData[$song->id] ?? null)->toArray($request);
-        });
+        $upcoming = $upcomingSongs->map(fn (UpcomingSong $song) => UpcomingSongResource::forQueue($song, $listing['placements'][$song->id] ?? null, $augmentData[$song->id] ?? null)->toArray($request));
 
         $header = $headerProps->for($party, $request->user());
         $canManage = $header['canManage'];

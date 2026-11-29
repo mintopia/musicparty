@@ -25,9 +25,7 @@ class UpcomingSongResourceCollection extends ResourceCollection
     public function toArray(Request $request): array
     {
         return [
-            'data' => $this->collection->map(function (UpcomingSong $item) {
-                return UpcomingSongResource::forQueue($item, $this->placements[$item->id] ?? null, $this->augmentedData[$item->id] ?? null);
-            }),
+            'data' => $this->collection->map(fn (UpcomingSong $item) => UpcomingSongResource::forQueue($item, $this->placements[$item->id] ?? null, $this->augmentedData[$item->id] ?? null)),
         ];
     }
 

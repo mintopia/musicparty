@@ -71,8 +71,6 @@ class PartyRequestQueue
     {
         $augmented = $this->augment->augmentCollection($requests, $viewer);
 
-        return array_values($requests->map(function (UpcomingSong $request) use ($augmented, $placements, $sent): array {
-            return UpcomingSongResource::forQueue($request, $placements[$request->id] ?? null, $augmented[$request->id] ?? null)->toArray(request()) + ['sent' => $sent];
-        })->all());
+        return array_values($requests->map(fn (UpcomingSong $request): array => UpcomingSongResource::forQueue($request, $placements[$request->id] ?? null, $augmented[$request->id] ?? null)->toArray(request()) + ['sent' => $sent])->all());
     }
 }
