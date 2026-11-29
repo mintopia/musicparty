@@ -157,7 +157,7 @@ class PartyMemberController extends Controller
                 'requestCount' => $requests->count(),
                 'voteCount' => $votes->count(),
                 'flaggedCount' => $flags->count(),
-                'canBan' => $canManage && $user->role->code !== 'owner',
+                'canBan' => $canManage && ! $user->isOwner(),
             ],
             'requests' => $requests,
             'votes' => $votes,

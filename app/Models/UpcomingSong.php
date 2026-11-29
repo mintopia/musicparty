@@ -147,7 +147,7 @@ class UpcomingSong extends Model
             throw new VoteException('This request is awaiting approval and cannot be voted on');
         }
         $member = $this->party->getMember($user);
-        if ($member->role->code === 'banned') {
+        if ($member->isBanned()) {
             throw new VoteException('You are banned from voting for songs');
         }
 

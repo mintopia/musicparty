@@ -371,7 +371,7 @@ class Party extends Model
         }
         $member = $this->members()->whereUserId($user->id)->with('role')->first();
 
-        return $member !== null && $member->role->code !== 'banned';
+        return $member !== null && ! $member->isBanned();
     }
 
     public function hasFreshPushedPlayback(): bool
@@ -388,6 +388,10 @@ class Party extends Model
         }
         if ($user->id === $this->user_id) {
             return 'owner';
+        }
+
+        if ($this->relationLoaded('members')) {
+            return $this->members->firstWhere('user_id', $user->id)?->role?->code;
         }
 
         return $this->members()->whereUserId($user->id)->first()?->role?->code;

@@ -56,4 +56,14 @@ class PartyMember extends Model
     {
         return $this->belongsTo(Party::class);
     }
+
+    public function isBanned(): bool
+    {
+        return $this->role->code === 'banned';
+    }
+
+    public function isOwner(): bool
+    {
+        return $this->role->code === 'owner';
+    }
 }

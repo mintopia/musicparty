@@ -17,7 +17,7 @@ class VoteController extends Controller
     {
         $user = $this->resolveAuthenticatedUser($request);
         $input = (int) $request->input('vote');
-        if ($input !== 0 && $party->getMember($user)->role->code === 'banned') {
+        if ($input !== 0 && $party->getMember($user)->isBanned()) {
             abort(403, 'You are banned from voting for songs');
         }
 

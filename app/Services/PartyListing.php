@@ -18,8 +18,6 @@ class PartyListing
      */
     public function forMember(User $user): Collection
     {
-        $isAdmin = $user->hasRole('admin');
-
         return Party::query()
             ->where(fn ($query) => $query
                 ->where('user_id', $user->id)
@@ -27,12 +25,11 @@ class PartyListing
             ->with(['song.album', 'members' => fn ($members) => $members->where('user_id', $user->id)->with('role')])
             ->orderBy('name')
             ->get()
-            ->map(function (Party $party) use ($user, $isAdmin) {
+            ->map(function (Party $party) use ($user) {
                 $member = $party->members->first();
                 $isOwner = $party->user_id === $user->id;
-                $memberRoleCode = $isOwner ? 'owner' : $member?->role->code;
-                $canManage = $isAdmin || $memberRoleCode === 'owner';
-                $canModerate = $isAdmin || in_array($memberRoleCode, ['owner', 'moderator'], true);
+                $canManage = $user->can('update', $party);
+                $canModerate = $user->can('moderate', $party);
 
                 return [
                     'code' => $party->code,

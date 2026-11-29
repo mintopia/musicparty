@@ -20,16 +20,16 @@ class PartyMemberUpdateRequest extends FormRequest
         $member = $this->route('user');
         $user = $this->resolveAuthenticatedUser($this);
 
-        if ($this->input('role') === 'banned' && ($member->role->code === 'owner' || $member->user_id === $party->user_id)) {
+        if ($this->input('role') === 'banned' && ($member->isOwner() || $member->user_id === $party->user_id)) {
             return false;
         }
 
-        $touchesOwnerRole = $this->input('role') === 'owner' || $member->role->code === 'owner';
+        $touchesOwnerRole = $this->input('role') === 'owner' || $member->isOwner();
         if (! $touchesOwnerRole) {
             return true;
         }
 
-        return $user->id === $party->user_id || $user->hasRole('admin');
+        return $user->id === $party->user_id || $user->can('admin');
     }
 
     /**

@@ -183,7 +183,7 @@ class UpcomingSongController extends Controller
         if (! $party->allow_requests) {
             return 'Party is not accepting requests';
         }
-        if ($member->role->code === 'banned') {
+        if ($member->isBanned()) {
             return 'You are not allowed to request any more songs';
         }
 

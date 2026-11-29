@@ -11,6 +11,6 @@ final class BannedMemberRule implements RequestRule
 {
     public function decide(RequestContext $context, Track $track): RequestDecision
     {
-        return $context->member->role->code === 'banned' ? RequestDecision::reject('You are not allowed to make requests') : RequestDecision::allow();
+        return $context->member->isBanned() ? RequestDecision::reject('You are not allowed to make requests') : RequestDecision::allow();
     }
 }
