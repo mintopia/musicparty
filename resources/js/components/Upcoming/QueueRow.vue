@@ -84,11 +84,16 @@ function formatPlaysAt(iso: string): string {
             <div class="q-title">
                 <span v-if="wham" class="wham-word" data-test="wham-word">{{ whamageddonName(song) }}</span>
                 <span v-else>{{ song.name }}</span>
-                <span v-if="song.held" class="badge bg-yellow-lt" data-test="held-request">Held</span>
-                <span v-if="isMine" class="badge bg-blue-lt" data-test="your-request">You</span>
-                <span v-if="song.decoration?.label" class="badge bg-azure-lt" data-test="decoration-label">{{
-                    song.decoration.label
-                }}</span>
+                <span v-if="song.held" :class="wham ? 'wham-tag' : 'badge bg-yellow-lt'" data-test="held-request"
+                    >Held</span
+                >
+                <span v-if="isMine" :class="wham ? 'wham-tag' : 'badge bg-blue-lt'" data-test="your-request">You</span>
+                <span
+                    v-if="song.decoration?.label"
+                    :class="wham ? 'wham-tag' : 'badge bg-azure-lt'"
+                    data-test="decoration-label"
+                    >{{ song.decoration.label }}</span
+                >
                 <span
                     v-if="song.scheduled_for"
                     class="plays-at"
@@ -246,7 +251,6 @@ function formatPlaysAt(iso: string): string {
     white-space: nowrap;
 }
 
-.wham-row .badge,
 .wham-row .plays-at {
     background: rgba(255, 255, 255, 0.2);
     color: #fff;
