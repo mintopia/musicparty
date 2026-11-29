@@ -12,7 +12,7 @@ import {partyCrumbs} from '@/lib/breadcrumbs';
 import {buildSettings, cloneDraft, initialModDraft, isModDirty, partyModUrl, partyModUsersUrl} from '@/lib/mods';
 import type {ModDraft} from '@/lib/mods';
 import {initialNotificationDraft, isNotificationDirty, partyNotificationUrl} from '@/lib/notifications';
-import type {NotificationDraft, NotificationRow} from '@/lib/notifications';
+import type {NotificationDraft, NotificationRow, NotificationSecret} from '@/lib/notifications';
 import {initialPartyForm} from '@/lib/partyForm';
 import type {NamedOption, PartyFormValues, PlaylistOption} from '@/lib/partyForm';
 import {update} from '@/routes/parties';
@@ -74,6 +74,7 @@ const props = defineProps<{
     encore: {host: string; key: string | null; channel: string; secret: string | null};
     mods?: PartyMod[];
     notifications?: NotificationRow[];
+    notificationSecret?: NotificationSecret;
     tab?: string;
 }>();
 
@@ -362,10 +363,11 @@ function holdFlagged(): void {
                     />
                     <PartyIntegrationsTab
                         v-else-if="activeTab === 'integrations'"
-                        :party-code="party.code"
                         :notifications="notificationList"
                         :drafts="notificationDrafts"
                         :errors="notificationErrors"
+                        :party-code="party.code"
+                        :secret="notificationSecret ?? {exists: false, revealed: null}"
                     />
                     <PartySettingsFields
                         v-else

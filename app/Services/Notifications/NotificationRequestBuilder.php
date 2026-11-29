@@ -13,6 +13,8 @@ class NotificationRequestBuilder
 {
     public const int ENVELOPE_VERSION = 1;
 
+    public function __construct(private readonly NotificationSigner $signer) {}
+
     public function build(PartyNotification $notification, NotificationMessage $message, bool $test = false): OutgoingNotification
     {
         $url = (string) $notification->url;
@@ -20,8 +22,19 @@ class NotificationRequestBuilder
 
         return match ($destination) {
             NotificationDestination::Discord => new OutgoingNotification($url, $destination, $this->discord($message, $test)),
-            NotificationDestination::Json => new OutgoingNotification($url, $destination, $this->envelope($notification, $message, $test)),
+            NotificationDestination::Json => $this->signed($notification, $url, $destination, $this->envelope($notification, $message, $test)),
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $body
+     */
+    private function signed(PartyNotification $notification, string $url, NotificationDestination $destination, array $body): OutgoingNotification
+    {
+        $unsigned = new OutgoingNotification($url, $destination, $body);
+        $signature = $this->signer->sign($notification->party, $unsigned->json());
+
+        return new OutgoingNotification($url, $destination, $body, [NotificationSigner::HEADER => $signature]);
     }
 
     /**

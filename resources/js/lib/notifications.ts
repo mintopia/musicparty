@@ -6,6 +6,7 @@ export interface NotificationRow {
     description: string;
     url: string | null;
     enabled: boolean;
+    disabled_reason: string | null;
     destination: NotificationDestination | null;
     last_sent_at: string | null;
     last_error: string | null;
@@ -16,6 +17,13 @@ export interface NotificationDraft {
     url: string;
     enabled: boolean;
 }
+
+export interface NotificationSecret {
+    exists: boolean;
+    revealed: string | null;
+}
+
+export const partyNotificationSecretUrl = (code: string): string => `/parties/${code}/notifications-secret`;
 
 export const partyNotificationUrl = (code: string, event: string): string => `/parties/${code}/notifications/${event}`;
 

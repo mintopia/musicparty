@@ -112,6 +112,14 @@ const when = (iso: string | null): string => (iso === null ? '' : new Date(iso).
                 <i class="ti" :class="testResult.ok ? 'ti-check' : 'ti-alert-triangle'" aria-hidden="true"></i>
                 {{ testResult.message }}
             </p>
+            <p
+                v-if="row.disabled_reason && !enabled"
+                class="notification-status is-error"
+                data-test="notification-disabled-reason"
+            >
+                <i class="ti ti-plug-off" aria-hidden="true"></i>
+                Switched off: {{ row.disabled_reason }}. Fix the address and switch it back on.
+            </p>
             <p v-if="row.last_error" class="notification-status is-error" data-test="notification-status">
                 <i class="ti ti-alert-triangle" aria-hidden="true"></i>
                 Last error {{ when(row.last_error_at) }}: {{ row.last_error }}

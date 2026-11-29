@@ -4,7 +4,8 @@ namespace App\Enums;
 
 use App\Models\Party;
 use App\Services\Notifications\Messages\NotificationMessage;
-use App\Services\Notifications\Messages\SampleTrackPlayingMessage;
+use App\Services\Notifications\Messages\RequestAddedMessage;
+use App\Services\Notifications\Messages\SampleTrackMessage;
 use App\Services\Notifications\Messages\TrackPlayingMessage;
 
 /**
@@ -13,11 +14,13 @@ use App\Services\Notifications\Messages\TrackPlayingMessage;
 enum NotificationEvent: string
 {
     case TrackPlaying = 'track.playing';
+    case RequestAdded = 'request.added';
 
     public function label(): string
     {
         return match ($this) {
             self::TrackPlaying => 'Track Playing',
+            self::RequestAdded => 'Request Added',
         };
     }
 
@@ -25,6 +28,7 @@ enum NotificationEvent: string
     {
         return match ($this) {
             self::TrackPlaying => 'Posted when the playing track changes.',
+            self::RequestAdded => 'Posted when a Request joins the Queue.',
         };
     }
 
@@ -35,6 +39,7 @@ enum NotificationEvent: string
     {
         return match ($this) {
             self::TrackPlaying => 5,
+            self::RequestAdded => 0,
         };
     }
 
@@ -45,6 +50,7 @@ enum NotificationEvent: string
     {
         return match ($this) {
             self::TrackPlaying => new TrackPlayingMessage($party, $subjectId),
+            self::RequestAdded => new RequestAddedMessage($party, $subjectId),
         };
     }
 
@@ -54,7 +60,8 @@ enum NotificationEvent: string
     public function sampleMessage(Party $party): NotificationMessage
     {
         return match ($this) {
-            self::TrackPlaying => new SampleTrackPlayingMessage($party),
+            self::TrackPlaying => new SampleTrackMessage($party, includeSource: true),
+            self::RequestAdded => new SampleTrackMessage($party),
         };
     }
 }

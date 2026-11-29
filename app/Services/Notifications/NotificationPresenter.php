@@ -12,7 +12,7 @@ use App\Models\PartyNotification;
 class NotificationPresenter
 {
     /**
-     * @return list<array{event: string, label: string, description: string, url: string|null, enabled: bool, destination: string|null, last_sent_at: string|null, last_error: string|null, last_error_at: string|null}>
+     * @return list<array{event: string, label: string, description: string, url: string|null, enabled: bool, disabled_reason: string|null, destination: string|null, last_sent_at: string|null, last_error: string|null, last_error_at: string|null}>
      */
     public function for(Party $party): array
     {
@@ -31,6 +31,7 @@ class NotificationPresenter
                 'description' => $event->description(),
                 'url' => $notification?->url,
                 'enabled' => (bool) $notification?->enabled,
+                'disabled_reason' => $notification?->disabled_reason,
                 'destination' => $notification?->destination()?->value,
                 'last_sent_at' => $notification?->last_sent_at?->toIso8601String(),
                 'last_error' => $notification?->last_error,

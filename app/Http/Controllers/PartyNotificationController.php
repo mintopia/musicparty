@@ -8,6 +8,7 @@ use App\Models\PartyNotification;
 use App\Services\Notifications\NotificationOutcomes;
 use App\Services\Notifications\NotificationRequestBuilder;
 use App\Services\Notifications\NotificationSender;
+use App\Services\Notifications\NotificationSigner;
 use App\Support\Outbound\UnsafeEndpointException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
@@ -35,7 +36,11 @@ class PartyNotificationController extends Controller
         if ($notification->url !== $url) {
             $notification->fill(['last_sent_at' => null, 'last_error' => null, 'last_error_at' => null]);
         }
-        $notification->fill(['url' => $url, 'enabled' => (bool) $validated['enabled']])->save();
+        $enabled = (bool) $validated['enabled'];
+        if ($enabled || $notification->url !== $url) {
+            $notification->disabled_reason = null;
+        }
+        $notification->fill(['url' => $url, 'enabled' => $enabled])->save();
 
         return redirect()->to(url()->previous(route('parties.edit', ['party' => $party->code, 'tab' => 'integrations'])));
     }
@@ -63,5 +68,14 @@ class PartyNotificationController extends Controller
         $message = $response->successful() ? 'Test sent.' : $outcomes->describe($response);
 
         return response()->json(['ok' => $response->successful(), 'status' => $response->status(), 'message' => $message]);
+    }
+
+    public function regenerateSecret(Request $request, Party $party, NotificationSigner $signer): RedirectResponse
+    {
+        $this->authorize('update', $party);
+
+        $request->session()->flash('notificationSecret', $signer->regenerate($party));
+
+        return redirect()->route('parties.edit', ['party' => $party->code, 'tab' => 'integrations']);
     }
 }

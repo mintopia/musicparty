@@ -5,11 +5,11 @@ namespace App\Services\Notifications\Messages;
 use App\Models\Party;
 
 /**
- * A made-up Track Playing message for Send test: same shape as the real one, no database record behind it.
+ * A made-up track message for Send test: same shape as the real Track Playing and Request Added ones, no database record behind it.
  */
-class SampleTrackPlayingMessage implements NotificationMessage
+class SampleTrackMessage implements NotificationMessage
 {
-    public function __construct(private readonly Party $party) {}
+    public function __construct(private readonly Party $party, private readonly bool $includeSource = false) {}
 
     public function isCurrent(): bool
     {
@@ -41,7 +41,6 @@ class SampleTrackPlayingMessage implements NotificationMessage
                 'length_ms' => 180000,
             ],
             'requested_by' => 'Sample Guest',
-            'source' => 'request',
-        ];
+        ] + ($this->includeSource ? ['source' => 'request'] : []);
     }
 }

@@ -14,6 +14,7 @@ vi.mock('axios', () => ({
 
 const inertia = vi.hoisted(() => ({
     put: vi.fn(),
+    post: vi.fn(),
     errors: {} as Record<string, string>,
 }));
 
@@ -23,6 +24,7 @@ vi.mock('@inertiajs/vue3', async () => {
     return {
         Head: {render: () => null},
         router: {
+            post: (url: string) => inertia.post(url),
             put: (
                 url: string,
                 data: unknown,
@@ -73,6 +75,7 @@ function notification(extra: Partial<NotificationRow> = {}): NotificationRow {
         description: 'Posted when the playing track changes.',
         url: null,
         enabled: false,
+        disabled_reason: null,
         destination: null,
         last_sent_at: null,
         last_error: null,
@@ -81,7 +84,10 @@ function notification(extra: Partial<NotificationRow> = {}): NotificationRow {
     };
 }
 
-function render(notifications: NotificationRow[] = [notification()]) {
+function render(
+    notifications: NotificationRow[] = [notification()],
+    notificationSecret = {exists: false, revealed: null as string | null},
+) {
     return mount(Edit, {
         props: {
             party,
@@ -95,6 +101,7 @@ function render(notifications: NotificationRow[] = [notification()]) {
             encore: {host: 'mp.test', key: 'k1', channel: 'party.abc', secret: null},
             mods: [],
             notifications,
+            notificationSecret,
             tab: 'integrations',
         } as never,
     });
@@ -102,6 +109,7 @@ function render(notifications: NotificationRow[] = [notification()]) {
 
 beforeEach(() => {
     inertia.put.mockClear();
+    inertia.post.mockClear();
     inertia.errors = {};
     window.history.replaceState({}, '', '/parties/abc/edit');
 });
@@ -260,5 +268,42 @@ describe('Integrations tab', () => {
 
             expect(row.find('[data-test="notification-test-result"]').text()).toContain('Too Many Attempts.');
         });
+    });
+
+    it('shows why a Notification was switched off until the Owner switches it back on', async () => {
+        const w = render([
+            notification({
+                url: 'https://discord.com/api/webhooks/1/abc',
+                destination: 'discord',
+                disabled_reason: 'Discord says this webhook was deleted',
+            }),
+        ]);
+        const row = w.find('[data-test="notification-track.playing"]');
+        expect(row.find('[data-test="notification-disabled-reason"]').text()).toContain(
+            'Discord says this webhook was deleted',
+        );
+
+        await row.find('[data-test="notification-enabled"]').setValue(true);
+
+        expect(row.find('[data-test="notification-disabled-reason"]').exists()).toBe(false);
+    });
+});
+
+describe('Notification signing secret', () => {
+    it('shows a freshly generated secret once with a verification note', () => {
+        const w = render([notification()], {exists: true, revealed: 's3cret-value'});
+
+        expect(w.find('[data-test="notification-secret-value"]').text()).toContain('s3cret-value');
+        expect(w.find('[data-test="notification-secret"]').text()).toContain('X-MusicParty-Signature');
+    });
+
+    it('hides an existing secret and posts to regenerate it', async () => {
+        vi.spyOn(window, 'confirm').mockReturnValue(true);
+        const w = render([notification()], {exists: true, revealed: null});
+
+        expect(w.find('[data-test="notification-secret-value"]').exists()).toBe(false);
+        await w.find('[data-test="notification-secret-regenerate"]').trigger('click');
+
+        expect(inertia.post).toHaveBeenCalledWith('/parties/abc/notifications-secret');
     });
 });
