@@ -407,6 +407,7 @@ jobs:
 
       - name: Validate example production compose
         env:
+          APP_URL: https://music.example.com
           DB_DATABASE: musicparty
           DB_USERNAME: musicparty
           DB_PASSWORD: ci-compose-db-password
@@ -415,8 +416,7 @@ jobs:
           REVERB_APP_KEY: ci-compose-key
           REVERB_APP_SECRET: ci-compose-secret
         run: |
-          touch .env
-          docker compose -f docker-compose.production.example.yml config --quiet
+          docker compose -f example/docker-compose.yml config --quiet
 
   ci-gate:
     name: CI gate

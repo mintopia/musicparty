@@ -65,7 +65,7 @@ it('bakes no secret into the production image inputs', function () {
 });
 
 it('requires every secret in the production compose file', function () {
-    $compose = File::get(base_path('docker-compose.production.example.yml'));
+    $compose = File::get(base_path('example/docker-compose.yml'));
 
     foreach (['APP_KEY', 'DB_PASSWORD', 'REVERB_APP_ID', 'REVERB_APP_KEY', 'REVERB_APP_SECRET'] as $variable) {
         expect($compose)->toContain('${'.$variable.':?set '.$variable.'}');

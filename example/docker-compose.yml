@@ -1,6 +1,5 @@
-# Single-host Music Party deployment. Copy .env.example to .env and fill it in; see README.md.
-# Keep in step with ../docker-compose.production.example.yml.
-
+# Single-host Music Party. Copy this file and .env.example (as .env) to a directory
+# on the host and fill in .env. See the README for the full walkthrough.
 name: musicparty
 
 x-app: &app
@@ -12,8 +11,18 @@ x-app: &app
   environment:
     PUID: "${PUID:-1000}"
     PGID: "${PGID:-1000}"
+    # Trusts X-Forwarded-* from any proxy. Narrow it to your proxy's address range
+    # if the web port is reachable by anything else. Not read from .env.
     TRUSTED_PROXIES: "*"
+    # Required here so compose fails early instead of the app failing at boot.
+    APP_URL: "${APP_URL:?set APP_URL}"
+    APP_KEY: "${APP_KEY:?set APP_KEY}"
+    DB_PASSWORD: "${DB_PASSWORD:?set DB_PASSWORD}"
+    REVERB_APP_ID: "${REVERB_APP_ID:?set REVERB_APP_ID}"
+    REVERB_APP_KEY: "${REVERB_APP_KEY:?set REVERB_APP_KEY}"
+    REVERB_APP_SECRET: "${REVERB_APP_SECRET:?set REVERB_APP_SECRET}"
   volumes:
+    # Only the file-based AI review log; everything else logs to stderr.
     - ./logs:/app/storage/logs
   depends_on:
     database:
@@ -24,7 +33,7 @@ x-app: &app
       condition: service_completed_successfully
 
 services:
-  # Web role: the image's default command. Also proxies websocket upgrades to reverb (ADR 0004).
+  # The image's default command. Also proxies websocket upgrades to reverb (ADR 0004).
   web:
     <<: *app
     ports:
@@ -49,7 +58,7 @@ services:
     healthcheck:
       disable: true
 
-  # One-off: applies migrations and idempotent seeders, then exits. Also used for ad-hoc artisan commands:
+  # Applies migrations and seeders, then exits. Also runs ad-hoc artisan commands:
   #   docker compose run --rm migrate php artisan <command>
   migrate:
     <<: *app
@@ -67,11 +76,11 @@ services:
     image: mariadb:11.4
     restart: unless-stopped
     environment:
-      MARIADB_RANDOM_ROOT_PASSWORD: "1"
       MARIADB_AUTO_UPGRADE: "1"
-      MARIADB_DATABASE: "${DB_DATABASE:?set DB_DATABASE in .env}"
-      MARIADB_USER: "${DB_USERNAME:?set DB_USERNAME in .env}"
-      MARIADB_PASSWORD: "${DB_PASSWORD:?set DB_PASSWORD in .env}"
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: "${DB_DATABASE:?set DB_DATABASE}"
+      MARIADB_USER: "${DB_USERNAME:?set DB_USERNAME}"
+      MARIADB_PASSWORD: "${DB_PASSWORD:?set DB_PASSWORD}"
     volumes:
       - dbdata:/var/lib/mysql
     healthcheck:
@@ -83,13 +92,14 @@ services:
   redis:
     image: redis:7.4
     restart: unless-stopped
+    command: [ "redis-server", "--appendonly", "yes" ]
     volumes:
       - redisdata:/data
     healthcheck:
       test: [ "CMD", "redis-cli", "ping" ]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 20
 
 volumes:
   dbdata:
