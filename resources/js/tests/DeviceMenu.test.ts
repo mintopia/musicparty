@@ -69,16 +69,20 @@ describe('DeviceMenu', () => {
         const wrapper = mountMenu();
 
         expect(wrapper.get('[data-test="device-name"]').text()).toBe('Music Party ABC');
-        expect(wrapper.get('[data-test="device-sub"]').text()).toBe('Web Player');
-        expect(wrapper.get('[data-test="device-chip"]').classes()).not.toContain('live');
+        expect(wrapper.get('[data-test="device-sub"]').text()).toBe('Paused · Speaker');
         wrapper.unmount();
     });
 
-    it('turns green and says where it is playing while playing', () => {
-        const wrapper = mountMenu({playing: true});
+    it('says the device type, never the playback source, while playing', () => {
+        const wrapper = mountMenu({
+            playing: true,
+            playerLabel: 'Polling',
+            device: {id: 'pc', name: 'Desk'},
+            devices: [device('pc', {name: 'Desk', type: 'Computer'})],
+        });
 
-        expect(wrapper.get('[data-test="device-chip"]').classes()).toContain('live');
-        expect(wrapper.get('[data-test="device-sub"]').text()).toBe('Playing on Web Player');
+        expect(wrapper.get('[data-test="device-sub"]').text()).toBe('Playing · Computer');
+        expect(wrapper.text()).not.toContain('Polling');
         wrapper.unmount();
     });
 

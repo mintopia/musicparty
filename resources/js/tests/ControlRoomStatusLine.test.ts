@@ -45,32 +45,16 @@ const mountRoom = (options: Options) =>
     });
 
 describe('ControlRoom status line', () => {
-    it('reads state, freshness, Spotify link and polling in one line', () => {
+    it('shows only the freshness and the refresh button', () => {
         const line = mountRoom({}).get('[data-test="status-line"]');
 
-        expect(line.text()).toBe('PlayingUpdated liveSpotify connectedPolling on');
-        expect(line.get('.mini-dot').classes()).toContain('is-success');
+        expect(line.text()).toBe('Updated live');
+        expect(line.find('[data-test="status-refresh"]').exists()).toBe(true);
     });
 
-    it.each([
-        ['paused', 'Paused', 'is-warning'],
-        ['stale', 'Player stale', 'is-danger'],
-        ['error', 'Re-link needed', 'is-danger'],
-        ['idle', 'Nothing playing', 'is-secondary'],
-    ])('colours the dot for the %s tone', (tone, headline, expected) => {
-        const line = mountRoom({tone, headline}).get('[data-test="status-line"]');
-
-        expect(line.get('.mini-dot').classes()).toContain(expected);
-        expect(line.get('[data-test="status-state"]').text()).toBe(headline);
-    });
-
-    it('shows the age when the player is not live and flags a link that needs renewing', () => {
-        const line = mountRoom({connected: null, link: 'relink_required', polling: 'backup'}).get(
-            '[data-test="status-line"]',
-        );
+    it('shows the age when the player is not live', () => {
+        const line = mountRoom({connected: null}).get('[data-test="status-line"]');
 
         expect(line.get('[data-test="status-updated"]').text()).toBe('Updated 8 seconds ago');
-        expect(line.get('[data-test="status-link"]').text()).toBe('Re-link needed');
-        expect(line.get('[data-test="status-polling"]').text()).toBe('Polling backup');
     });
 });

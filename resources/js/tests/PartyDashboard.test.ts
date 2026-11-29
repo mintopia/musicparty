@@ -516,7 +516,6 @@ describe('health grid and upcoming list', () => {
         const wrapper = mountPage({connected: null, receivedAt: new Date(Date.now() - 600000).toISOString()});
 
         expect(wrapper.get('[data-test="status-updated"]').text()).toBe('Updated 10 minutes ago');
-        expect(wrapper.get('[data-test="status-state"]').text()).toBe('Player stale');
     });
 
     it('shows a sent upcoming row with a badge instead of voting and delete', () => {
@@ -783,14 +782,14 @@ describe('one playback status', () => {
 
     it('follows the player as it reports over the websocket', async () => {
         const wrapper = mountPage();
-        expect(wrapper.get('[data-test="status-state"]').text()).toBe('Playing');
+        expect(wrapper.get('[data-test="device-sub"]').text()).toContain('Playing');
 
         const next = {...makeProps().playerState};
         next.status = {...next.status!, isPlaying: false};
         echo.handlers['Party\\UpdatedEvent'](next as never);
         await wrapper.vm.$nextTick();
 
-        expect(wrapper.get('[data-test="status-state"]').text()).toBe('Paused');
+        expect(wrapper.get('[data-test="device-sub"]').text()).toContain('Paused');
     });
 });
 
@@ -815,7 +814,6 @@ describe('Spotify re-link prompts', () => {
         const wrapper = mountPage(relinking);
 
         expect(wrapper.find('[data-test="relink-button"]').exists()).toBe(true);
-        expect(wrapper.get('[data-test="status-link"]').text()).toBe('Re-link needed');
     });
 });
 

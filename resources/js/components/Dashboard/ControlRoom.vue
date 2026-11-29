@@ -36,15 +36,7 @@ const showDeck = computed(
         ['playing', 'paused'].includes(props.status.kind) &&
         !['relink_required', 'premium_required'].includes(props.control.start.state),
 );
-const dotTone = computed(
-    () =>
-        ({playing: 'success', paused: 'warning', warn: 'warning', stale: 'danger', error: 'danger', idle: 'secondary'})[
-            props.status.tone
-        ],
-);
-const needsRelink = computed(() => props.control.health.link === 'relink_required' || props.status.kind === 'relink');
 const updated = computed(() => (props.control.health.player.connected === true ? 'live' : props.status.age.words));
-const polling = computed(() => ({off: 'off', on: 'on', backup: 'backup'})[props.control.health.polling]);
 const notify = inject(notifyKey, () => undefined);
 const checking = ref(false);
 const timers: ReturnType<typeof setTimeout>[] = [];
@@ -77,16 +69,8 @@ const wham = computed(() => isWhamageddon(props.state.now));
                 <div class="band-head" data-test="band-head">
                     <h1><b>Dashboard</b> &middot; {{ partyName }}</h1>
                     <div class="mini" role="status" aria-live="polite" data-test="status-line">
-                        <span class="mini-state sepd" data-test="status-state"
-                            ><span class="mini-dot" :class="`is-${dotTone}`" aria-hidden="true"></span
-                            ><b>{{ status.headline }}</b></span
-                        >
-                        <span class="sepd" data-test="status-updated">Updated {{ updated }}</span>
-                        <span class="sepd" :class="{warn: needsRelink}" data-test="status-link">{{
-                            needsRelink ? 'Re-link needed' : 'Spotify connected'
-                        }}</span>
+                        <span data-test="status-updated">Updated {{ updated }}</span>
                         <span class="tail"
-                            ><span data-test="status-polling">Polling {{ polling }}</span
                             ><span v-if="checking" class="visually-hidden" data-test="status-checking"
                                 >Checking&hellip;</span
                             ><button
@@ -170,33 +154,6 @@ const wham = computed(() => isWhamageddon(props.state.now));
     font-size: 0.75rem;
     color: var(--mp-deck-muted);
 }
-.mini b {
-    color: var(--mp-deck-text);
-    font-weight: 600;
-}
-.mini-dot {
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    margin-inline-end: 5px;
-    border-radius: 50%;
-    vertical-align: 1px;
-    background: var(--mp-deck-muted);
-}
-.mini-dot.is-success {
-    background: var(--tblr-success);
-}
-.mini-dot.is-warning {
-    background: var(--tblr-warning);
-}
-.mini-dot.is-danger {
-    background: var(--tblr-danger);
-}
-.mini .sepd::after {
-    content: '\00b7';
-    margin-inline-start: 8px;
-    opacity: 0.6;
-}
 .mini .tail {
     display: inline-flex;
     align-items: center;
@@ -240,9 +197,6 @@ const wham = computed(() => isWhamageddon(props.state.now));
         animation: none;
         opacity: 0.6;
     }
-}
-.mini .warn {
-    color: var(--mp-deck-accent-warn);
 }
 .band-head h1 {
     margin: 0;

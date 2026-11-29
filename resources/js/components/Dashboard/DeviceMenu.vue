@@ -43,7 +43,12 @@ const currentIcon = computed(
     () => currentDevice.value?.icon ?? (props.playerLabel === 'Web Player' ? 'ti-device-laptop' : 'ti-device-speaker'),
 );
 const others = computed(() => devices.value.filter((candidate) => candidate !== currentDevice.value));
-const chipSub = computed(() => (props.playing ? `Playing on ${props.playerLabel}` : props.playerLabel));
+const deviceType = computed(
+    () => currentDevice.value?.type ?? (props.playerLabel === 'Web Player' ? 'Web Player' : null),
+);
+const chipSub = computed(
+    () => `${props.playing ? 'Playing' : 'Paused'}${deviceType.value ? ` · ${deviceType.value}` : ''}`,
+);
 const hint = computed(() =>
     props.playing
         ? 'Playback moves to the device you pick.'
@@ -167,7 +172,6 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick));
             ref="toggle"
             type="button"
             class="devchip"
-            :class="{live: playing}"
             aria-haspopup="menu"
             :aria-expanded="open"
             :aria-controls="open ? menuId : undefined"
@@ -181,7 +185,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick));
             </span>
             <i class="ti ti-chevron-up chev" aria-hidden="true"></i>
         </button>
-        <div v-else class="devchip is-static" :class="{live: playing}" data-test="device-chip-static">
+        <div v-else class="devchip is-static" data-test="device-chip-static">
             <i class="ti" :class="currentIcon" aria-hidden="true"></i>
             <span class="devchip-text">
                 <span class="nm" data-test="device-name">{{ currentName }}</span>
@@ -207,7 +211,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick));
                     <span class="nm">{{ currentName }}</span>
                     <span class="sub">
                         <span v-if="playing" class="mp-eq" aria-hidden="true"><i></i><i></i><i></i></span>
-                        {{ playing ? 'Playing' : 'Paused' }} &middot; {{ playerLabel }}
+                        {{ chipSub }}
                     </span>
                 </span>
             </div>
@@ -297,13 +301,6 @@ button.devchip:hover {
     font-size: 1.3rem;
     color: var(--mp-deck-muted);
 }
-.devchip.live {
-    border-color: var(--mp-deck-live-border);
-    background: var(--mp-deck-live-bg);
-}
-.devchip.live > .ti:first-child {
-    color: var(--mp-deck-accent-live);
-}
 .devchip-text {
     display: grid;
     flex: 0 1 auto;
@@ -327,9 +324,6 @@ button.devchip:hover {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-.devchip.live .sub {
-    color: var(--mp-deck-live-text);
 }
 .chev {
     font-size: 0.8rem;
