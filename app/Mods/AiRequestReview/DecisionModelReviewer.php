@@ -4,6 +4,8 @@ namespace App\Mods\AiRequestReview;
 
 use App\Enums\AiReviewCriterion;
 use App\Services\Requests\RequestDecision;
+use App\Support\Outbound\EndpointGuard;
+use App\Support\Outbound\UnsafeEndpointException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Response;
@@ -42,7 +44,11 @@ class DecisionModelReviewer
      */
     public function review(string $endpoint, string $apiKey, string $model, ?string $guidelines, array $state, int $timeout, float $confidenceThreshold, array $log = [], ?AiReviewTrace $trace = null, bool $allowInternal = false): RequestDecision
     {
-        $addresses = $this->guard->assertSafe($endpoint, $allowInternal);
+        try {
+            $addresses = $this->guard->assertSafe($endpoint, $allowInternal);
+        } catch (UnsafeEndpointException $e) {
+            throw new DecisionModelException($e->getMessage(), previous: $e);
+        }
 
         $payload = $this->payload($model, $guidelines, $state);
         $log += ['model' => $model, 'endpoint_host' => parse_url($endpoint, PHP_URL_HOST), 'timeout' => $timeout, 'confidence_threshold' => $confidenceThreshold];

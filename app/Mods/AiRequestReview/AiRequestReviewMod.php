@@ -9,6 +9,8 @@ use App\Mods\Contracts\Mod;
 use App\Mods\Contracts\ValidatesSettings;
 use App\Mods\SettingDefinition;
 use App\Services\ModSettingsStore;
+use App\Support\Outbound\EndpointGuard;
+use App\Support\Outbound\UnsafeEndpointException;
 
 class AiRequestReviewMod implements ContributesRequestRules, Mod, ValidatesSettings
 {
@@ -58,7 +60,7 @@ class AiRequestReviewMod implements ContributesRequestRules, Mod, ValidatesSetti
             }
             try {
                 $guard->assertSafe($value, $allowInternal);
-            } catch (DecisionModelException $e) {
+            } catch (UnsafeEndpointException $e) {
                 $errors[$code] = $e->getMessage().($allowInternal ? '.' : '. Self-hosted endpoints on private addresses need a site admin to enable Allow internal endpoints.');
             }
         }
