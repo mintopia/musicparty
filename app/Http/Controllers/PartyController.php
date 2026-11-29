@@ -14,7 +14,6 @@ use App\Models\User;
 use App\Services\ModSettingsStore;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\PartyHeaderProps;
-use App\Services\PartyListing;
 use App\Services\PartyProviderOptions;
 use App\Services\PartyTimezone;
 use App\Services\Playback\ContextPlaylist;
@@ -38,11 +37,9 @@ class PartyController extends Controller
         $this->authorizeResource(Party::class, 'party');
     }
 
-    public function index(Request $request, PartyListing $listing): Response
+    public function index(): RedirectResponse
     {
-        return Inertia::render('Parties/Index', [
-            'parties' => $listing->forMember($this->resolveAuthenticatedUser($request)),
-        ]);
+        return response()->redirectToRoute('home');
     }
 
     public function create(Request $request, PartyProviderOptions $options): RedirectResponse|Response
