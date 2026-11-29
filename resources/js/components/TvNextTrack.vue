@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed} from 'vue';
-import {formatClock} from '@/composables/useProgress';
+import {formatMs} from '@/lib/dashboard';
 import {combineArtists} from '@/lib/artists';
 import {isWhamageddon, legacyFallbackName, whamageddonName} from '@/lib/decoration';
 import type {LegacyTvTrack} from '@/types';
@@ -44,7 +44,7 @@ const accent = computed(() =>
                 · {{ legacyFallbackName(track) }}
             </template>
         </span>
-        <span class="tv-time end">{{ formatClock(track.length) }}</span>
+        <span class="tv-time end">{{ formatMs(track.length) }}</span>
     </section>
 </template>
 

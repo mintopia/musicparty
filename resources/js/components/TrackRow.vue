@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue';
 import VoteControl from '@/components/VoteControl.vue';
+import {formatMs} from '@/lib/dashboard';
 import type {LinkTarget, TrackAnnotation, TrackDecoration} from '@/types';
 
 const props = withDefaults(
@@ -45,12 +46,7 @@ const emit = defineEmits<{
 
 const href = (target: LinkTarget): string => (typeof target === 'string' ? target : target.url);
 
-const duration = computed(() => {
-    const totalSeconds = Math.floor(props.track.duration_ms / 1000);
-    const seconds = totalSeconds % 60;
-
-    return `${Math.floor(totalSeconds / 60)}:${seconds < 10 ? '0' : ''}${seconds}`;
-});
+const duration = computed(() => formatMs(props.track.duration_ms));
 
 const isAwaiting = computed(() => props.awaitingApproval || props.track.awaiting_approval === true);
 const vote = computed(() => props.track.queue.vote ?? 0);

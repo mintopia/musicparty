@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed} from 'vue';
-import {formatClock} from '@/composables/useProgress';
+import {formatMs} from '@/lib/dashboard';
 import {combineArtists} from '@/lib/artists';
 import {isWhamageddon, whamageddonName} from '@/lib/decoration';
 import type {LegacyTrack} from '@/types';
@@ -43,7 +43,7 @@ const nextArtists = computed(() => combineArtists(props.next?.artists));
                 >
                 <span class="next-artists">{{ ` · ${nextArtists}` }}</span>
             </span>
-            <span class="player-time end">{{ formatClock(next.length) }}</span>
+            <span class="player-time end">{{ formatMs(next.length) }}</span>
         </template>
         <span v-else class="player-next-meta" data-test="nothing-queued"> Nothing queued, search to add a track </span>
     </div>

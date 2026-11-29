@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {formatClock} from '@/composables/useProgress';
+import {formatMs} from '@/lib/dashboard';
 
 defineProps<{
     autoplayBlocked: boolean;
@@ -25,7 +25,7 @@ defineEmits<{
         </button>
     </div>
     <div class="wp-progress">
-        <span>{{ formatClock(livePosition) }}</span>
+        <span>{{ formatMs(livePosition) }}</span>
         <input
             type="range"
             class="wp-seek"
@@ -38,7 +38,7 @@ defineEmits<{
             data-test="seek"
             @change="$emit('seek', $event)"
         />
-        <span>{{ formatClock(duration) }}</span>
+        <span>{{ formatMs(duration) }}</span>
     </div>
     <div class="wp-transport">
         <button

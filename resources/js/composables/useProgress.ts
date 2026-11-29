@@ -1,4 +1,5 @@
 import {computed, onBeforeUnmount, ref, toValue, watch, type MaybeRefOrGetter} from 'vue';
+import {formatMs} from '@/lib/dashboard';
 import type {LegacyPlaybackStatus, PlaybackState} from '@/types';
 
 export function useTicker(active: MaybeRefOrGetter<boolean>, restartOn: MaybeRefOrGetter<unknown>) {
@@ -31,11 +32,6 @@ export function useTicker(active: MaybeRefOrGetter<boolean>, restartOn: MaybeRef
     return now;
 }
 
-export function formatClock(ms: number): string {
-    const total = Math.max(0, Math.floor(ms / 1000));
-    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-}
-
 export function useProgress(state: MaybeRefOrGetter<PlaybackState | null>) {
     const now = useTicker(
         () => toValue(state)?.isPlaying ?? false,
@@ -59,7 +55,7 @@ export function useProgress(state: MaybeRefOrGetter<PlaybackState | null>) {
         return duration ? Math.min(100, (progressMs.value / duration) * 100) : 0;
     });
 
-    const elapsedLabel = computed(() => formatClock(progressMs.value));
+    const elapsedLabel = computed(() => formatMs(progressMs.value));
 
     return {progressMs, progressPercent, elapsedLabel};
 }
@@ -93,8 +89,8 @@ export function useStatusProgress(status: MaybeRefOrGetter<LegacyPlaybackStatus 
         hasLength,
         paused: computed(() => playback.value !== null && !playback.value.isPlaying),
         progressPercent,
-        elapsedLabel: computed(() => (hasLength.value ? formatClock(progressMs.value) : '')),
-        totalLabel: computed(() => (hasLength.value ? formatClock(playback.value!.durationMs!) : '')),
+        elapsedLabel: computed(() => (hasLength.value ? formatMs(progressMs.value) : '')),
+        totalLabel: computed(() => (hasLength.value ? formatMs(playback.value!.durationMs!) : '')),
     };
 }
 
@@ -106,5 +102,5 @@ export function useCountdown(endsAt: MaybeRefOrGetter<number | null>) {
         return target === null ? 0 : Math.max(0, target - now.value);
     });
 
-    return {remainingMs, remainingLabel: computed(() => formatClock(remainingMs.value))};
+    return {remainingMs, remainingLabel: computed(() => formatMs(remainingMs.value))};
 }
