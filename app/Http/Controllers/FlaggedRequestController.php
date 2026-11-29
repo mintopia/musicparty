@@ -9,6 +9,7 @@ use App\Events\UpcomingSong\UpdatedEvent;
 use App\Models\Party;
 use App\Models\UpcomingSong;
 use App\Models\Vote;
+use App\Services\Notifications\Messages\FlagResolvedMessage;
 use App\Services\Notifications\NotificationDispatcher;
 use App\Services\Requests\DeleteRequest;
 use App\Services\Requests\FlaggedRequests;
@@ -121,6 +122,7 @@ class FlaggedRequestController extends Controller
 
     protected function resolveApproved(Party $party, UpcomingSong $upcomingSong): void
     {
+        $snapshot = FlagResolvedMessage::snapshot($upcomingSong, FlagResolvedMessage::APPROVED, auth()->user());
         DB::transaction(function () use ($upcomingSong): void {
             $cleared = UpcomingSong::query()
                 ->whereKey($upcomingSong->id)
@@ -140,6 +142,7 @@ class FlaggedRequestController extends Controller
 
         UpdatedEvent::dispatch($upcomingSong);
         FlaggedRequestResolved::dispatch($party, $upcomingSong->id);
+        app(NotificationDispatcher::class)->dispatch($party, NotificationEvent::FlagResolved, $upcomingSong->id, $snapshot);
         if ($upcomingSong->user_id !== null) {
             app(NotificationDispatcher::class)->dispatch($party, NotificationEvent::RequestAdded, $upcomingSong->id);
         }
@@ -151,7 +154,9 @@ class FlaggedRequestController extends Controller
         $userId = $upcomingSong->user_id;
         $id = $upcomingSong->id;
         $trackName = $upcomingSong->song->name;
+        $snapshot = FlagResolvedMessage::snapshot($upcomingSong, FlagResolvedMessage::REJECTED, auth()->user());
         $deleteRequest->handle($upcomingSong, requireFlagged: true);
+        app(NotificationDispatcher::class)->dispatch($party, NotificationEvent::FlagResolved, $id, $snapshot);
         if ($userId !== null) {
             FlaggedRequestRejected::dispatch($party, $userId, $id, $trackName, $message);
         }

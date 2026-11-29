@@ -41,7 +41,10 @@ class DeliverNotification implements ShouldQueue
         return now()->addMinutes(15);
     }
 
-    public function __construct(public PartyNotification $notification, public int $subjectId)
+    /**
+     * @param  array<string, mixed>  $context
+     */
+    public function __construct(public PartyNotification $notification, public int $subjectId, public array $context = [])
     {
         $this->onQueue('default');
     }
@@ -53,7 +56,7 @@ class DeliverNotification implements ShouldQueue
             return;
         }
 
-        $message = $notification->event->message($notification->party, $this->subjectId);
+        $message = $notification->event->message($notification->party, $this->subjectId, $this->context);
         if (! $message->isCurrent()) {
             return;
         }
