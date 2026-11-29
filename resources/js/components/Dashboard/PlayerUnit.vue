@@ -337,7 +337,7 @@ const {pressed, score, rate} = useRating({
     --rate-fg: var(--mp-deck-text);
     --rate-divider: var(--mp-deck-border-strong);
     --rate-pressed-bg: var(--mp-deck-text);
-    --rate-pressed-fg: var(--mp-deck-surface);
+    --rate-pressed-fg: #16181d;
 }
 .pu-hint {
     margin-top: 12px;
