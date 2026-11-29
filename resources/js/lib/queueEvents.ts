@@ -71,7 +71,11 @@ export function placeItem<T extends LegacyUpcomingSong>(list: T[], item: T): T[]
     return next;
 }
 
-export function isBeyondLoadedRows(list: LegacyUpcomingSong[], payload: LegacyUpcomingSong, complete: boolean): boolean {
+export function isBeyondLoadedRows(
+    list: LegacyUpcomingSong[],
+    payload: LegacyUpcomingSong,
+    complete: boolean,
+): boolean {
     return (
         !list.some((song) => song.id === payload.id) &&
         payload.position !== undefined &&

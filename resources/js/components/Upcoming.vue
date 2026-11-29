@@ -9,14 +9,7 @@ import QueueEmpty from '@/components/Upcoming/QueueEmpty.vue';
 import QueueLoader from '@/components/Upcoming/QueueLoader.vue';
 import QueueRow from '@/components/Upcoming/QueueRow.vue';
 import Toast from '@/components/Toast.vue';
-import {
-    applyQueueUpdate,
-    createVersionGuard,
-    placeItem,
-    sortQueue,
-    upsertItem,
-    withoutItem,
-} from '@/lib/queueEvents';
+import {applyQueueUpdate, createVersionGuard, placeItem, sortQueue, upsertItem, withoutItem} from '@/lib/queueEvents';
 import {destroy, index} from '@/routes/api/v1/parties/upcomingsongs';
 import {store as storeVote} from '@/routes/api/v1/parties/upcomingsongs/vote';
 import type {LegacyUpcomingSong, SharedProps} from '@/types';

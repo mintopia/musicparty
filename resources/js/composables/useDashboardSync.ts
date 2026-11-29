@@ -57,7 +57,8 @@ export function useDashboardSync(code: string, targets: DashboardSyncTargets): {
     const onParty = (payload: LegacyPartyState): void => {
         const previous = targets.state.value;
         targets.state.value = payload;
-        const changed = payload.current?.id !== previous.current?.id || payload.status?.isPlaying !== previous.status?.isPlaying;
+        const changed =
+            payload.current?.id !== previous.current?.id || payload.status?.isPlaying !== previous.status?.isPlaying;
         if (changed) {
             scheduleReload(['control', 'attention', 'upNext', 'upcoming']);
         }
@@ -76,7 +77,10 @@ export function useDashboardSync(code: string, targets: DashboardSyncTargets): {
 
         if (sentMatch !== undefined) {
             const merged = {...payload, vote: sentMatch.vote, sent: true} as DashboardRequest;
-            setQueue(items.map((item) => (item.id === payload.id ? merged : item)), total);
+            setQueue(
+                items.map((item) => (item.id === payload.id ? merged : item)),
+                total,
+            );
 
             return;
         }
