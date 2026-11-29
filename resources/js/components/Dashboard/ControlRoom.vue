@@ -77,7 +77,7 @@ const wham = computed(() => isWhamageddon(props.state.now));
                 <div class="band-head" data-test="band-head">
                     <h1><b>Dashboard</b> &middot; {{ partyName }}</h1>
                     <div class="mini" role="status" aria-live="polite" data-test="status-line">
-                        <span class="mini-state" data-test="status-state"
+                        <span class="mini-state sepd" data-test="status-state"
                             ><span class="mini-dot" :class="`is-${dotTone}`" aria-hidden="true"></span
                             ><b>{{ status.headline }}</b></span
                         >
@@ -85,11 +85,11 @@ const wham = computed(() => isWhamageddon(props.state.now));
                         <span class="sepd" :class="{warn: needsRelink}" data-test="status-link">{{
                             needsRelink ? 'Re-link needed' : 'Spotify connected'
                         }}</span>
-                        <span class="sepd" data-test="status-polling">Polling {{ polling }}</span>
-                        <span v-if="checking" class="visually-hidden" data-test="status-checking"
-                            >Checking&hellip;</span
-                        >
-                        <button
+                        <span class="tail"
+                            ><span data-test="status-polling">Polling {{ polling }}</span
+                            ><span v-if="checking" class="visually-hidden" data-test="status-checking"
+                                >Checking&hellip;</span
+                            ><button
                             v-if="canControl"
                             type="button"
                             class="mini-refresh"
@@ -99,8 +99,8 @@ const wham = computed(() => isWhamageddon(props.state.now));
                             data-test="status-refresh"
                             @click="checkNow"
                         >
-                            <i class="ti ti-refresh" :class="{'is-spinning': checking}" aria-hidden="true"></i>
-                        </button>
+                            <i class="ti ti-refresh" :class="{'is-spinning': checking}" aria-hidden="true"></i></button
+                        ></span>
                     </div>
                     <span class="code" data-test="band-code"
                         >Join code <b>{{ code }}</b></span
@@ -160,7 +160,7 @@ const wham = computed(() => isWhamageddon(props.state.now));
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 6px 12px;
+    gap: 6px 8px;
     margin-inline-start: auto;
     margin-inline-end: 4px;
     font-size: 0.75rem;
@@ -188,10 +188,16 @@ const wham = computed(() => isWhamageddon(props.state.now));
 .mini-dot.is-danger {
     background: var(--tblr-danger);
 }
-.mini .sepd::before {
+.mini .sepd::after {
     content: '\00b7';
-    margin-inline-end: 12px;
+    margin-inline-start: 8px;
     opacity: 0.6;
+}
+.mini .tail {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
 }
 .mini-refresh {
     display: inline-grid;

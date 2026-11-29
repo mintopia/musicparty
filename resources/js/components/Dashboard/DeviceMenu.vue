@@ -306,7 +306,11 @@ button.devchip:hover {
 }
 .devchip-text {
     display: grid;
+    flex: 0 1 auto;
     min-width: 0;
+}
+.devchip > .ti {
+    flex: none;
 }
 .devchip .nm {
     font-weight: 600;
@@ -321,6 +325,8 @@ button.devchip:hover {
     color: var(--mp-deck-muted);
     line-height: 1.15;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .devchip.live .sub {
     color: var(--mp-deck-live-text);
@@ -491,9 +497,6 @@ button.devchip:hover {
     color: var(--mp-deck-accent-danger);
 }
 @media (max-width: 700px) {
-    .dmenu {
-        max-width: 70%;
-    }
     .dm {
         inset-inline-start: -8px;
         width: calc(100cqw + 16px);
