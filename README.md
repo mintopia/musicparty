@@ -181,6 +181,12 @@ The image includes OpenTelemetry. See [`docs/observability.md`](docs/observabili
 The Web Player, in the party menu, is the easiest way to play. It registers the browser tab as a Spotify device, plays
 there and reports track changes back, so you can turn polling off.
 
+For an unattended player box, open the Web Player with `?autoplay` on the end of its address
+(`/parties/{code}/player?autoplay`) and it starts playing as soon as the device is ready, with no click. `autoplay=0`
+or `autoplay=false` turns it off. Browsers block audio without a click, so launch Chrome with
+`--autoplay-policy=no-user-gesture-required`, or allow autoplay for the site. If the browser still blocks it, the page
+says so and you press play by hand.
+
 Without the Web Player, turn on polling in the party settings and start playback yourself by playing a single track
 from Spotify search, or a playlist with one track in it. Spotify wants to play inside a context (album, artist or
 playlist) and its queue API is unreliable, so the desktop client can behave oddly and the first few tracks may take a

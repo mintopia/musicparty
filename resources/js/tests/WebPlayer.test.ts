@@ -157,6 +157,7 @@ describe('WebPlayer', () => {
 
     afterEach(() => {
         mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        window.history.replaceState(null, '', '/');
         document.querySelectorAll('script[src*="sdk.scdn.co"]').forEach((el) => el.remove());
     });
 
@@ -320,6 +321,63 @@ describe('WebPlayer', () => {
         await wrapper.get('[data-test="start"]').trigger('click');
         expect(spotify.togglePlay).toHaveBeenCalled();
         expect(axios.post).not.toHaveBeenCalled();
+    });
+
+    describe('autoplay', () => {
+        async function readyAt(search: string) {
+            window.history.replaceState(null, '', `/parties/ABC/player${search}`);
+            const wrapper = await mountPlayer();
+            spotify.listeners.ready({device_id: 'dev1'});
+            await flushPromises();
+
+            return wrapper;
+        }
+
+        it.each(['?autoplay', '?autoplay=1', '?autoplay=true'])('plays on ready with %s', async (search) => {
+            await readyAt(search);
+
+            expect(axios.post).toHaveBeenCalledWith('/activate', {device_id: 'dev1'});
+        });
+
+        it.each(['', '?autoplay=0', '?autoplay=false'])('does not play on ready with %j', async (search) => {
+            await readyAt(search);
+
+            expect(axios.post).not.toHaveBeenCalled();
+        });
+
+        it('plays only once across a re-ready', async () => {
+            await readyAt('?autoplay');
+            spotify.listeners.not_ready({});
+            spotify.listeners.ready({device_id: 'dev1'});
+            await flushPromises();
+
+            expect(axios.post).toHaveBeenCalledTimes(1);
+        });
+
+        it('shows a note and the play button when the browser blocks autoplay', async () => {
+            const wrapper = await readyAt('?autoplay');
+            expect(wrapper.find('[data-test="autoplay-note"]').exists()).toBe(false);
+
+            spotify.listeners.autoplay_failed({});
+            await flushPromises();
+
+            expect(wrapper.get('[data-test="autoplay-note"]').text()).toBe(
+                'Your browser blocked autoplay. Press play to start.',
+            );
+            expect(wrapper.find('[data-test="start"]').exists()).toBe(true);
+
+            spotify.listeners.player_state_changed(state());
+            await flushPromises();
+            expect(wrapper.find('[data-test="autoplay-note"]').exists()).toBe(false);
+        });
+
+        it('shows no note for a blocked resume without ?autoplay', async () => {
+            const wrapper = await readyAt('');
+            spotify.listeners.autoplay_failed({});
+            await flushPromises();
+
+            expect(wrapper.find('[data-test="autoplay-note"]').exists()).toBe(false);
+        });
     });
 
     describe('resuming a paused Player', () => {

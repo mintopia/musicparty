@@ -19,6 +19,12 @@ export type WebPlayerOptions = {
     leaveUrl: string;
 };
 
+function wantsAutoplay(): boolean {
+    const value = new URLSearchParams(window.location.search).get('autoplay');
+
+    return value !== null && !['0', 'false'].includes(value.toLowerCase());
+}
+
 export function useWebPlayer(props: WebPlayerOptions) {
     const status = ref('Connecting...');
     const error = ref<string | null>(null);
@@ -28,6 +34,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
     const position = ref(0);
     const duration = ref(0);
     const autoplayBlocked = ref(false);
+    const autoplayNote = ref(false);
     const takenOver = ref(false);
     const active = ref(false);
     const deviceReady = ref(false);
@@ -63,6 +70,8 @@ export function useWebPlayer(props: WebPlayerOptions) {
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let disposed = false;
     const attachedEvents: string[] = [];
+    const autoplayRequested = wantsAutoplay();
+    let autoplayAttempted = false;
 
     const channel = useEcho().privateChannel(`webplayer.${props.partyCode}`) as WhisperChannel;
 
@@ -207,6 +216,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
         lastUpdateAt.value = Date.now();
         if (!state.paused) {
             autoplayBlocked.value = false;
+            autoplayNote.value = false;
         }
         channel.whisper('state', {
             uri: current.uri,
@@ -244,6 +254,12 @@ export function useWebPlayer(props: WebPlayerOptions) {
             reconnectAttempts = 0;
             authFailures = 0;
             claim();
+            if (autoplayRequested && !autoplayAttempted) {
+                autoplayAttempted = true;
+                if (track.value === null || paused.value) {
+                    void startPlayback();
+                }
+            }
         });
         listen('not_ready', () => {
             deviceReady.value = false;
@@ -262,6 +278,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
         });
         listen('autoplay_failed', () => {
             autoplayBlocked.value = true;
+            autoplayNote.value = autoplayAttempted;
         });
         listen('account_error', ({message}: {message: string}) => fail(message, 'premium'));
         listen('initialization_error', ({message}: {message: string}) => fail(message));
@@ -471,6 +488,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
         paused,
         duration,
         autoplayBlocked,
+        autoplayNote,
         takenOver,
         active,
         deviceReady,

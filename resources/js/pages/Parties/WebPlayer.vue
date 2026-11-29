@@ -30,6 +30,7 @@ const {
     paused,
     duration,
     autoplayBlocked,
+    autoplayNote,
     takenOver,
     active,
     deviceReady,
@@ -134,6 +135,9 @@ const {errorTitle, errorCopy, errorIcon, spotifyCheck, checks, pillLabel, pillWa
                         </div>
                     </div>
                     <template v-if="showTransport">
+                        <p v-if="autoplayNote" class="wp-copy text-center" data-test="autoplay-note">
+                            Your browser blocked autoplay. Press play to start.
+                        </p>
                         <WebPlayerTransport
                             :autoplay-blocked="autoplayBlocked"
                             :paused="paused"
