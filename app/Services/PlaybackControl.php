@@ -14,6 +14,7 @@ use App\Services\Contracts\MusicProvider;
 use App\Services\Contracts\ProviderPlayback;
 use App\Services\Music\Data\Device;
 use App\Services\Music\Data\PlaybackSource;
+use App\Services\Music\Data\Track;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\Playback\ContextPlaylist;
 use App\Services\Playback\PartyDashboardCache;
@@ -196,7 +197,7 @@ class PlaybackControl
         $deviceId ??= $party->recent_device_id;
         $state = $provider->currentPlayback();
         if ($state?->trackId !== null) {
-            $provider->play($deviceId);
+            $this->resume($party, $provider, $deviceId, $state->trackId, $state->isPlaying ? 0 : $state->progressMs);
 
             return;
         }
@@ -219,9 +220,31 @@ class PlaybackControl
         $paused = $this->status->recall($party);
         $positionMs = $paused !== null && $paused->trackId === $track->id && ! $paused->isPlaying ? $paused->progressMs : 0;
 
-        $ran = $this->sync->withLock($party, fn () => $provider->playInContext($this->context->ensure($party, $provider), $track, $deviceId, $positionMs));
+        if ($positionMs > 0) {
+            $this->resume($party, $provider, $deviceId, $track->id, $positionMs, $track);
+
+            return;
+        }
+
+        $ran = $this->sync->withLock($party, fn () => $provider->playInContext($this->context->ensure($party, $provider), $track, $deviceId));
         if (! $ran) {
             throw new PlaybackBusyException;
         }
+    }
+
+    /**
+     * The party context playlist is emptied after a track starts, so resuming through it (or a bare resume that re-reads it) makes Spotify move on to the next track.
+     */
+    protected function resume(Party $party, MusicProvider&ProviderPlayback $provider, ?string $deviceId, string $trackId, int $positionMs, ?Track $track = null): void
+    {
+        $track ??= $positionMs > 0 ? $this->sync->trackFor($party, $provider, $trackId) : null;
+        if ($track === null) {
+            $provider->play($deviceId);
+
+            return;
+        }
+
+        $provider->play($deviceId, $track, $positionMs);
+        $this->context->markResumedWithoutContext($party);
     }
 }

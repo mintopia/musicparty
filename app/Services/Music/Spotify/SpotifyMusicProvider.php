@@ -449,9 +449,9 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
         $this->playerCommand(fn (SpotifyWebAPI $api): bool => $api->queue($track->id));
     }
 
-    public function play(?string $deviceId = null, ?Track $track = null): void
+    public function play(?string $deviceId = null, ?Track $track = null, int $positionMs = 0): void
     {
-        $options = $track === null ? [] : ['uris' => ["spotify:track:{$track->id}"]];
+        $options = $track === null ? [] : ['uris' => ["spotify:track:{$track->id}"], 'position_ms' => $positionMs];
         $this->playerCommand(fn (SpotifyWebAPI $api): bool => $api->play($deviceId ?? '', $options));
     }
 

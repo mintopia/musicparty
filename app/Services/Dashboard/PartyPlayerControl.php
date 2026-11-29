@@ -92,8 +92,13 @@ class PartyPlayerControl
 
         $provider = $this->providers->forParty($party, Purpose::Control);
         if ($state->contextUri === null) {
+            if ($state->isPlaying && $this->context->isResumedWithoutContext($party)) {
+                return ['kind' => 'party', 'label' => null];
+            }
+
             return ['kind' => $state->isPlaying ? 'unknown' : 'nothing', 'label' => null];
         }
+        $this->context->forgetResumedWithoutContext($party);
         if ($this->context->isPartyContext($party, $provider, $state->contextUri)) {
             return ['kind' => 'party', 'label' => null];
         }

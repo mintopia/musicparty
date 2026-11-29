@@ -60,11 +60,12 @@ it('resumes the paused track at its position when Spotify has nothing loaded', f
 
     $this->postJson(route('api.v1.parties.control', $party), ['action' => 'play', 'deviceId' => 'dev-2'])->assertOk();
 
-    $calls = $fake->callsTo('playInContext');
+    $calls = $fake->callsTo('play');
     expect($calls)->toHaveCount(1)
+        ->and($calls[0][0])->toBe('dev-2')
         ->and($calls[0][1]->id)->toBe('A')
-        ->and($calls[0][2])->toBe('dev-2')
-        ->and($calls[0][3])->toBe(72000);
+        ->and($calls[0][2])->toBe(72000)
+        ->and($fake->callsTo('playInContext'))->toBeEmpty();
 });
 
 it('offers to resume the paused track rather than the next request after the session drops', function () {
