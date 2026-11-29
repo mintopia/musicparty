@@ -111,6 +111,7 @@ describe('admin users', () => {
         const chips = wrapper.findAll('[data-test="search-chip"]');
         expect(chips.map((chip) => chip.text())).toEqual([
             'Admin',
+            'Create party',
             'Suspended',
             'Signup not finished',
             'Spotify needs re-link',
