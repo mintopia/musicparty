@@ -30,7 +30,12 @@ const inputType = computed(() => {
     }
 });
 
+const isEndpoint = computed(() => /(^|_)(endpoint|url)$/.test(props.setting.code) && props.setting.type === 'string');
+
 const widthClass = computed(() => {
+    if (isEndpoint.value) {
+        return 'mod-field-full';
+    }
     switch (props.setting.type) {
         case 'integer':
         case 'float':
@@ -47,7 +52,9 @@ const wrapperClass = computed(() => {
     if (!props.row) {
         return 'mb-3';
     }
-    return props.setting.type === 'choice' || props.setting.type === 'text' ? 'mod-setting-stack' : 'mod-setting-row';
+    return props.setting.type === 'choice' || props.setting.type === 'text' || isEndpoint.value
+        ? 'mod-setting-stack'
+        : 'mod-setting-row';
 });
 
 function onInput(event: Event): void {
@@ -213,6 +220,11 @@ function onInput(event: Event): void {
 
 .mod-field-wide {
     max-width: 28rem;
+}
+
+.mod-field-full {
+    width: 100%;
+    max-width: none;
 }
 
 .mod-field-textarea {

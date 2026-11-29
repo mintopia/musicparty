@@ -330,6 +330,14 @@ describe('Mods pages', () => {
             expect(drafts['ai-request-review']!.settings.api_key).toBe('sk-new');
         });
 
+        it('gives endpoint inputs the full width of the section', () => {
+            const {wrapper: w} = mountTab([ai()]);
+            const field = w.get('[data-setting="decision_endpoint"]');
+            expect(field.classes()).toContain('mod-setting-stack');
+            expect(field.get('input').classes()).toContain('mod-field-full');
+            expect(w.get('[data-setting="decision_model"] input').classes()).not.toContain('mod-field-full');
+        });
+
         it('shows the setup state and locks the dependent sections when no key is saved', async () => {
             const {wrapper: w, drafts} = mountTab([ai(false)]);
             expect(w.find('[data-test="ai-setup"]').text()).toContain('Add an API key to start reviewing');
