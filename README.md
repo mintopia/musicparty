@@ -1,33 +1,211 @@
 # Music Party
 
-## Introduction
+A collaborative playlist for LAN parties. Guests log in, search Spotify for tracks, request them and vote. Each party
+has a queue ordered by votes, and Music Party sends the top request to Spotify to play next.
 
-A collaborative party playlist for LAN parties. Guests log in with Discord (or another provider), search for tracks
-on Spotify, request them and vote. Each party has a queue ordered by votes, and Music Party sends the top request to
-Spotify to play next.
+- Login with Discord, Twitch, Steam or a Laravel Passport server. Spotify is linked for search and playback.
+- Per-party queue, voting, flagged requests held for a moderator, and a fallback playlist.
+- Live updates over websockets (Laravel Reverb), on the same hostname as the site.
+- Optional [mods](#mods), such as AI request review and Whamageddon.
 
-### Social providers
+Terms like Request, Queue and Party are defined in [`GLOSSARY.md`](GLOSSARY.md). Design decisions are in
+[`docs/adr`](docs/adr).
 
- - Discord
- - Twitch
- - Steam
- - Laravel Passport
- - Spotify, to link an account for search and playback
+## Run a party
 
-Providers use Laravel Socialite, and each is configured from the admin settings.
+You need Docker with Compose v2.24 or newer, a public hostname and a reverse proxy that terminates TLS.
 
-## Technology
+1. Copy `example/docker-compose.yml` and `example/.env.example` from this repository to an empty directory on the
+   host. Rename the second to `.env` and create the log directory:
 
-PHP 8.5 and Laravel 13, served by Laravel Octane on FrankenPHP. The frontend is Vue 3 with Inertia, built with Vite.
-MariaDB stores data, and Redis holds the cache, sessions, queues and request locks. Laravel Reverb handles websockets,
-Horizon runs the queue workers, and Pulse and Horizon are limited to the admin role.
+   ```bash
+   mv .env.example .env
+   mkdir logs
+   ```
 
-Tests use Pest and Vitest. PHPStan runs at level 8, with Pint, Rector, ESLint and Prettier for style. Architecture
-decisions are recorded in [`docs/adr`](docs/adr), and [`GLOSSARY.md`](GLOSSARY.md) defines the terms used in the app.
+2. Fill in `.env`. The generation commands are in the file's comments.
+3. Start it:
 
-## Development setup
+   ```bash
+   docker compose up -d
+   ```
 
-Create a Discord application first and keep its Client ID and Client Secret to hand.
+   The one-off `migrate` service waits for MariaDB and Redis, runs `php artisan migrate --force` and
+   `php artisan db:seed --force`, then exits. The other services start after it succeeds. The seeders are safe to
+   re-run.
+
+4. Point your reverse proxy at `127.0.0.1:8080` (see [Reverse proxy](#reverse-proxy)).
+5. [Set up Discord and Spotify](#login-and-spotify), then log in. The first user to log in becomes an admin, so do
+   that before you share the URL. Later admins are granted from the admin menu.
+
+### Services
+
+| Service     | Purpose                                                                      |
+|-------------|------------------------------------------------------------------------------|
+| `web`       | Laravel on Octane/FrankenPHP. Also proxies websocket upgrades to `reverb`.   |
+| `reverb`    | Websocket server. Not published; only `web` reaches it.                      |
+| `horizon`   | Queue workers.                                                               |
+| `scheduler` | Runs scheduled tasks (`schedule:work`).                                      |
+| `migrate`   | Migrations and seeders, then exits.                                          |
+| `database`  | MariaDB 11.4.                                                                |
+| `redis`     | Redis 7.4 for cache, sessions, queues and request locks.                     |
+
+All application services use the image `ghcr.io/mintopia/musicparty` and differ only in their command. Reverb and
+Horizon are required for a working party. Without the scheduler, scheduled requests and mod ticks do not run.
+
+## Configuration
+
+The image ships production defaults (`docker/production/production.env`). Set these in `.env`.
+
+| Variable                                       | Purpose                                                                       |
+|------------------------------------------------|-------------------------------------------------------------------------------|
+| `APP_URL`                                      | Public URL, no trailing slash. Required.                                      |
+| `APP_KEY`                                      | Laravel encryption key. Required.                                             |
+| `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`    | MariaDB credentials. The database container creates them on first start.      |
+| `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` | Websocket credentials. Required.                                      |
+| `PUID`, `PGID`                                 | User and group the containers run as. Default 1000.                           |
+| `MUSICPARTY_TAG`                               | Image tag. Defaults to `latest`; pin a release such as `4.0.0`.               |
+| `HTTP_PORT`                                    | Host port for `web`, bound to `127.0.0.1`. Default 8080.                      |
+| `REVERB_ALLOWED_ORIGINS`                       | Comma-separated origin hosts. Defaults to the `APP_URL` host. See Encore.     |
+| `SESSION_SECURE_COOKIE`                        | Defaults to on when `APP_URL` is `https://`. Set it only to override that.    |
+| `LOG_LEVEL`                                    | Defaults to `debug` in the image.                                             |
+
+`APP_URL` is the one trusted public URL. Links, OAuth redirects and the websocket host all derive from it, so Music
+Party answers on a single hostname. In production it refuses to start if `APP_URL` is empty or points at localhost.
+
+`TRUSTED_PROXIES` is set in the compose file's `environment`, not `.env`. It trusts `X-Forwarded-*` from any proxy;
+narrow it to your proxy's address range if the web port is reachable by anything else.
+
+Redis and database hosts are fixed by the image (`redis`, `database`), so the example needs no variables for them. The
+image runs on the [mintopia PHP base image](https://php.mintopia.net/usage/), so its tuning variables apply, for
+example `LARAVEL_OCTANE_WORKERS` and `PHP_MEMORY_LIMIT`.
+
+Other optional variables, all read from `config/musicparty.php`:
+
+- `MUSICPARTY_PREVENT_OVERLAPPING_UPDATES=false` allows party updates to run at the same time.
+- `MUSICPARTY_WEBHOOK_DISPATCH_AFTER_REQUEST=false` triggers the Web Player's party update before its request finishes.
+- `MUSICPARTY_WEBHOOK_SHOULD_QUEUE=false` runs a webhook-triggered party update inside the request instead of as a job.
+- `MUSICPARTY_AI_REVIEW_RETENTION_DAYS` (default 30) and `LOG_AI_REVIEW_LEVEL` control the AI review log.
+
+### Login and Spotify
+
+OAuth client IDs and secrets are stored in the database, not `.env`. Replace `https://music.example.com` below with
+your `APP_URL`.
+
+**Discord.** Create an application at <https://discord.com/developers/applications> and add these OAuth2 redirects:
+
+- `https://music.example.com/login/discord/return`
+- `https://music.example.com/profile/accounts/discord/return`
+
+Then enter the client ID and secret and enable the provider:
+
+```bash
+docker compose run --rm migrate php artisan setup:discord
+```
+
+**Spotify.** Create an app at <https://developer.spotify.com/dashboard> and add these redirect URIs:
+
+- `https://music.example.com/login/spotify/return`
+- `https://music.example.com/profile/accounts/spotify/return`
+- `https://music.example.com/profile/accounts/spotifysearch/return`
+
+Log in, open the admin menu, go to the Spotify and Spotify Search social providers, enter the same client ID and
+secret in both and enable them.
+
+**Twitch, Steam, Laravel Passport.** Configure them from the same admin screen. Each provider's page shows its redirect
+URLs, which follow the pattern `/login/<provider>/return` and `/profile/accounts/<provider>/return`.
+
+## Production notes
+
+### Reverse proxy
+
+Forward one hostname to `127.0.0.1:8080`. Websockets use the same hostname: `web` sends upgrade requests to `reverb`
+itself ([ADR 0004](docs/adr/0004-single-hostname-websockets-same-origin.md)), so there is no second hostname, port or
+certificate. The proxy must pass the `Upgrade` and `Connection` headers and allow long-lived connections, because a
+short idle timeout drops clients during the party.
+
+Caddy forwards upgrades automatically:
+
+```
+music.example.com {
+  reverse_proxy 127.0.0.1:8080
+}
+```
+
+For nginx set `proxy_http_version 1.1`, `proxy_set_header Upgrade $http_upgrade`,
+`proxy_set_header Connection "upgrade"` and a large `proxy_read_timeout`.
+
+### Encore
+
+Encore pushes playback state to Music Party over the instance's Pusher-compatible relay on the app hostname. Each
+party has a private channel, `private-encore.<party code>`.
+
+1. Open the party's settings page. The Encore relay card shows the relay URL, the channel and the app key. Admins also
+   see the app secret.
+2. Enter those values in Encore. The relay URL is `wss://<app host>/app/<REVERB_APP_KEY>`.
+3. Set `REVERB_ALLOWED_ORIGINS=*` in `.env`. Encore is a server-side client and sends no `Origin` header, so Reverb
+   rejects it with 4009 "Origin not allowed" otherwise.
+
+A key from another instance gives 4001 "Application does not exist". While Encore is pushing state, polling is
+suppressed. Polling resumes if the party's polling setting is on and Encore reports it is logged out, reports an
+`error`, or is silent for 30 seconds.
+
+### Upgrading and backups
+
+```bash
+docker compose exec database sh -c 'mariadb-dump -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" "$MARIADB_DATABASE"' > backup.sql
+docker compose pull
+docker compose up -d
+docker compose ps
+```
+
+`migrate` runs again on `up`, so migrations are applied before the other services restart. Back up first: some
+migrations are destructive, for example the linked-accounts migration deletes duplicate rows before adding a unique
+index. MariaDB runs with `MARIADB_AUTO_UPGRADE=1`, so a new MariaDB version upgrades an existing volume in place.
+
+Redis 7.4 reads the append-only data written by 6.2 but 6.2 cannot read it back, so keep a copy of the `redisdata`
+volume before upgrading an old deployment. Data lives in the `dbdata` and `redisdata` volumes, and
+`docker compose down -v` deletes both.
+
+### Logs
+
+Logs go to stderr, so read them with `docker compose logs`. `./logs` holds only the file-based AI review log
+(`ai-review.log`). The entrypoint hands `./logs` to `PUID:PGID` on start.
+
+### Observability
+
+The image includes OpenTelemetry. See [`docs/observability.md`](docs/observability.md).
+
+## Using it
+
+The Web Player, in the party menu, is the easiest way to play. It registers the browser tab as a Spotify device, plays
+there and reports track changes back, so you can turn polling off.
+
+Without the Web Player, turn on polling in the party settings and start playback yourself by playing a single track
+from Spotify search, or a playlist with one track in it. Spotify wants to play inside a context (album, artist or
+playlist) and its queue API is unreliable, so the desktop client can behave oddly and the first few tracks may take a
+while to settle.
+
+## Mods
+
+Mods live in `app/Mods/<Name>/` and are discovered automatically
+([ADR 0009](docs/adr/0009-mod-discovery-scans-app-mods-once-per-worker.md)). A mod has:
+
+- `<Name>Mod`, the manifest implementing `App\Mods\Contracts\Mod`: code, name, description, typed settings
+  (`SettingDefinition`), the extension points it implements, and `onEnable(Party)` / `onDisable(Party)` hooks.
+- `<Name>ServiceProvider`, registered automatically, for event listeners such as the hourly tick.
+
+`php artisan mods:sync` keeps the `mods` and `mod_settings` tables in line with the manifests. The `web` container runs
+it on start. A mod whose directory is removed is disabled for every party and its settings are kept. Each party
+enables mods individually (`App\Mods\PartyMods`), and settings are read with `ModSettingsStore`.
+
+Bundled mods are AI Request Review, Trust and Whamageddon. Whamageddon adds Last Christmas by Wham! to the queue and
+upvotes it every hour from 9AM to 1AM (party timezone).
+
+## Local development
+
+Development runs from `docker-compose.yml` with the checkout bind-mounted. Create a Discord application first and keep
+its client ID and secret to hand.
 
 ```bash
 cp .env.example .env
@@ -42,241 +220,46 @@ docker compose run --rm npm run build
 docker compose up -d
 ```
 
-Add the redirect URLs from the `setup:discord` step to your Discord OAuth2 configuration.
+Add the redirect URLs printed by `setup:discord` to your Discord OAuth2 settings, then log in. The first user gets the
+admin role. `docker compose up vite` runs the Vite dev server on port 5173.
 
-You can now log in. The first user to sign up gets the admin role.
+The compose project name is `musicparty`. In a git worktree, set a different project name (`docker compose -p <name>`)
+so stacks do not clash, and run `npm run build` once so the worktree has a Vite manifest.
 
-Run the tests and checks inside the containers:
+`docker compose exec` bypasses the entrypoint and runs as root, so files it writes (Wayfinder output, `storage/`,
+`public/build`) end up root-owned. Exec as the checkout owner:
+
+```bash
+docker compose exec --user "$(id -u):$(id -g)" musicparty php artisan about
+```
+
+`docker-compose.override.traefik.yml` adds Traefik labels for the `musicparty` service. Use it with
+`-f docker-compose.yml -f docker-compose.override.traefik.yml`. A local `docker-compose.override.yml` is git-ignored.
+
+Tests and checks:
 
 ```bash
 docker compose run --rm artisan test --parallel
 docker compose run --rm composer lint
 docker compose run --rm composer analyse
+docker compose run --rm composer rector
 docker compose run --rm npm test
 docker compose run --rm npm run typecheck
 docker compose run --rm npm run lint
 ```
-
-## Production deployment
-
-Music Party runs on a single host as one image (`ghcr.io/mintopia/musicparty`) started as several services. See
-[`docker-compose.production.example.yml`](docker-compose.production.example.yml) for a complete, maintained example,
-and [ADR 0004](docs/adr/0004-single-hostname-websockets-same-origin.md) for why everything shares one hostname.
-
-### Topology
-
-| Service     | Purpose                                                                  |
-|-------------|--------------------------------------------------------------------------|
-| `app`       | Web app (FrankenPHP/Octane). Also proxies websocket upgrades to `reverb` |
-| `reverb`    | Websocket server. Not published; reached only through `app`              |
-| `horizon`   | Queue workers                                                            |
-| `scheduler` | Runs scheduled tasks                                                     |
-| `database`  | MariaDB                                                                  |
-| `redis`     | Cache, queues and sessions                                               |
-
-Copy the compose file to `docker-compose.yml`, create a `.env` from `docker/production/production.env`, set your
-application key (a [random Laravel key](https://generate-random.org/laravel-key-generator) works) and `APP_URL`, then:
-
-```bash
-docker compose up -d database redis
-docker compose run --rm app php artisan migrate
-docker compose run --rm app php artisan db:seed
-docker compose run --rm app php artisan setup:discord
-docker compose up -d
-```
-
-Logs go to stderr, so `docker compose logs` shows them; the `logs` volume holds file-based logs such as the AI review
-log.
-
-Visit the site and log in. The first user to sign up gets the admin role; use the admin menu to configure the site.
-
-### Upgrading and backups
-
-MariaDB and Redis are pinned to `mariadb:11.4` and `redis:7.4`, and the `database` container runs with
-`MARIADB_AUTO_UPGRADE=1` so an existing data volume is upgraded in place when the version changes. Before changing
-either version or pulling a new image, back up the database and wait for the services to report healthy afterwards:
-
-```bash
-docker compose exec database sh -c 'mariadb-dump -uroot -p"$MYSQL_ROOT_PASSWORD" --all-databases' > backup.sql
-docker compose pull && docker compose up -d
-docker compose ps
-```
-
-Redis went from `6.2.6` to `7.4`. The append-only data in the `redisdata` volume is read by 7.4 without conversion,
-but it does not roll back to 6.2, so take the database backup and keep a copy of the `redisdata` volume before
-upgrading an existing deployment.
-
-### Reverse proxy
-
-Only the `app` container is exposed. Put your own reverse proxy (Caddy, Traefik, nginx...) in front of it and forward a
-single hostname to it. The proxy must:
-
- - Pass the `Upgrade` and `Connection` headers through, so websocket connections reach the app.
- - Allow long-lived connections. Websockets stay open for the whole party, so make sure read/idle timeouts are long
-   enough (or disabled); a short idle timeout will drop clients periodically and force them to reconnect.
-
-Caddy example:
-
-```
-musicparty.example.com {
-  reverse_proxy musicparty-app-1:8080
-}
-```
-
-Caddy forwards upgrade headers automatically. For nginx, set `proxy_http_version 1.1`, `proxy_set_header Upgrade
-$http_upgrade`, `proxy_set_header Connection "upgrade"` and a large `proxy_read_timeout`.
-
-### Encore
-
-Encore pushes playback state to Music Party over the instance's Pusher-compatible relay, on the same hostname as the
-app. Each party has its own private channel, `private-encore.<party code>`.
-
-1. Open the party's settings page. The "Encore relay" card shows the relay URL, that the Pusher protocol must be on,
-   the channel and the app key. Instance admins also see the app secret.
-2. Enter those values in Encore. The relay URL has the form `wss://<app host>/app/<REVERB_APP_KEY>`.
-3. When Encore connects, Music Party asks it for a snapshot of its current state.
-
-While Encore is pushing state, polling is suppressed. Polling takes over again (if the party's polling setting is on)
-when Encore reports it is logged out, reports an `error`, or goes silent for more than 30 seconds. Pushed state
-resumes once Encore reports `auth_state` logged in again or sends fresh state.
-
-## Usage tips
-
-The Web Player, in the party menu, is the easiest way to play. It registers the browser tab as a Spotify device through
-the Web Playback SDK, plays there, and reports track changes back to Music Party. You can turn polling off when you
-use it.
-
-Without the Web Player, turn on polling in the party settings and start playback yourself by playing a single track
-from Spotify search, or a playlist with one track in it. Spotify's queue API is unreliable and Spotify wants to play
-inside a context (album, artist or playlist), so the desktop client can behave oddly. The first few tracks may take
-a while to settle.
-
-## Troubleshooting
-
-Logs go to the normal Laravel logger. If they don't explain the problem, these `.env` options change how updates run.
-
-- `MUSICPARTY_PREVENT_OVERLAPPING_UPDATES=false` - Party updates normally never run at the same time. Set this to
-  false to allow it, if that causes problems in your deployment.
-- `MUSICPARTY_WEBHOOK_DISPATCH_AFTER_REQUEST=false` - The Web Player triggers a party update after its request
-  finishes. Set this to false to trigger it before the request finishes.
-- `MUSICPARTY_WEBHOOK_SHOULD_QUEUE=false` - A party update triggered by a webhook runs as a queued job. Set this to
-  false to run it inside the request.
-
-## Observability
-
-The Docker images include the OpenTelemetry PHP extension, and the project requires the OpenTelemetry libraries. Both
-Protobuf and gRPC transports work. Set environment variables and run a collector container, for example:
-
-```dotenv
-OTEL_PHP_AUTOLOAD_ENABLED=true
-OTEL_SERVICE_NAME=musicparty
-OTEL_EXPORTER_OTLP_ENDPOINT=http://collector:4317
-```
-
-The container sets `OTEL_PHP_EXCLUDED_URLS` to skip busy URLs that add nothing to monitoring:
-
-```dotenv
-OTEL_PHP_EXCLUDED_URLS="pulse,horizon/.*,api/v1/ping,_ignition/.*,_debugbar/.*"
-```
-
-For the container:
-
-```yaml
-  collector:
-    image: otel/opentelemetry-collector-contrib
-    volumes:
-      - ./collector.yml:/etc/otelcol-contrib/config.yaml
-```
-
-The collector config in `collector.yml`, to adapt as needed:
-
-```yaml
-receivers:
-  otlp:
-    protocols:
-      grpc:
-        endpoint: 0.0.0.0:4317
-      http:
-        endpoint: 0.0.0.0:4318
-
-processors:
-  batch:
-
-exporters:
-  debug:
-
-service:
-  pipelines:
-    traces:
-      receivers: [otlp]
-      processors: [batch]
-      exporters: [debug]
-    metrics:
-      receivers: [otlp]
-      processors: [batch]
-      exporters: [debug]
-    logs:
-      receivers: [otlp]
-      processors: [batch]
-      exporters: [debug]
-```
-
-## Mods
-
-Mods live in `app/Mods/<Name>/` and are discovered automatically (see
-[ADR 0009](docs/adr/0009-mod-discovery-scans-app-mods-once-per-worker.md)). A mod needs:
-
-- `<Name>Mod` - the manifest, implementing `App\Mods\Contracts\Mod`: code, name, description, typed settings
-  (`SettingDefinition`), the extension points it implements, and `onEnable(Party)` / `onDisable(Party)` hooks.
-- `<Name>ServiceProvider` - registered automatically; use it for event listeners such as the hourly tick.
-
-`php artisan mods:sync` (run by the container entrypoint) keeps the `mods` and `mod_settings` tables in line with the
-manifests. A mod whose directory is removed is disabled for every party and its settings are kept. Each party enables
-mods individually (`App\Mods\PartyMods`); settings values are read with `ModSettingsStore`.
-
-Bundled mods: AI Request Review, Trust and Whamageddon.
-
-### Whamageddon
-
-When enabled, adds Last Christmas by Wham! to the queue and upvotes it every hour from 9AM to 1AM (party timezone), so
-it keeps moving up.
-
-## Releasing
-
-Tag a release candidate or release only on a commit where the `CI gate` check is green. It requires every CI job, including the production-profile tests, the MariaDB tests and the `Production image smoke test`, which runs the built image end to end. See ADR 0018.
 
 ## Contributing
 
 Pull requests are welcome. Run the tests, Pint, PHPStan and the frontend lint before you open one, and use the terms in
 [`GLOSSARY.md`](GLOSSARY.md) in code and UI copy.
 
+Tag a release candidate or release only on a commit where the `CI gate` check is green (ADR 0018). The tag publishes
+`ghcr.io/mintopia/musicparty:<version>`; `latest` follows `master` and `develop` follows the `develop` branch.
+
 ## Thanks
 
-This would not exist without the support of the following:
+UK LAN Techs and Moogle.
 
-- UK LAN Techs
-- Moogle
+## Licence
 
-## License
-
-The MIT License (MIT)
-
-Copyright (c) 2024 Jessica Smith
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
+[MIT](LICENSE), copyright Jessica Smith.
