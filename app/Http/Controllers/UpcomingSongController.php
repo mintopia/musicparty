@@ -182,6 +182,7 @@ class UpcomingSongController extends Controller
 
         $voteRows = fn ($row): array => [
             'nickname' => $row->user->nickname,
+            'avatar' => $row->user->avatarUrl(),
             'userUrl' => $this->memberUrl($party, $row->user),
             'value' => (int) $row->value,
             'createdAt' => $this->when($row->created_at),
@@ -213,6 +214,7 @@ class UpcomingSongController extends Controller
                     : '',
                 'requestedBy' => $requester ? [
                     'nickname' => $requester->nickname,
+                    'avatar' => $requester->avatarUrl(),
                     'url' => $this->memberUrl($party, $requester),
                 ] : null,
                 'moderateUrl' => route('parties.moderation.create', ['party' => $party->code, 'track' => $song->song->provider_track_id]),

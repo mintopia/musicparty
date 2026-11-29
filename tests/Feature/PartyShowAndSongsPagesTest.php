@@ -138,6 +138,7 @@ it('shows a song detail page for a manager', function () {
         ->assertInertia(fn (Assert $page) => $page->component('Parties/Songs/Show')
             ->where('song.id', $this->upcoming->id)
             ->where('song.requestedBy.nickname', $this->member->user->nickname)
+            ->where('song.requestedBy.avatar', $this->member->user->avatarUrl())
             ->has('votes.data', 0)
             ->where('aiReview', null)
             ->where('song.removeUrl', route('parties.songs.destroy', [$this->party->code, $this->upcoming->id]))

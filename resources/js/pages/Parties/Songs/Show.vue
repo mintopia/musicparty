@@ -8,12 +8,14 @@ import RowMenu from '@/components/RowMenu.vue';
 import ScheduleRequestControl from '@/components/ScheduleRequestControl.vue';
 import PartyPlayer from '@/components/PartyPlayer.vue';
 import Pagination from '@/components/Pagination.vue';
+import UserAvatar from '@/components/UserAvatar.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import {index, update} from '@/routes/parties/songs';
 import type {LegacyPartyState, Paginator, When} from '@/types';
 
 interface Reaction {
     nickname: string;
+    avatar?: string | null;
     userUrl: string | null;
     value: number;
     createdAt: When;
@@ -38,7 +40,7 @@ const props = defineProps<{
         queuedAt: When | null;
         scheduledFor: When | null;
         scheduledForInput: string;
-        requestedBy: {nickname: string; url: string | null} | null;
+        requestedBy: {nickname: string; avatar?: string | null; url: string | null} | null;
         moderateUrl: string;
         removeUrl: string;
     };
@@ -75,10 +77,6 @@ function clearSchedule(): void {
 
 function removeRequest(): void {
     router.delete(props.song.removeUrl);
-}
-
-function initials(name: string): string {
-    return name.slice(0, 2).toUpperCase();
 }
 
 function signed(score: number): string {
@@ -159,9 +157,11 @@ function signed(score: number): string {
                                         <dt>Requested by</dt>
                                         <dd data-test="requested-by">
                                             <span v-if="song.requestedBy" class="mp-who">
-                                                <span class="avatar rounded-circle">{{
-                                                    initials(song.requestedBy.nickname)
-                                                }}</span>
+                                                <UserAvatar
+                                                    :name="song.requestedBy.nickname"
+                                                    :src="song.requestedBy.avatar"
+                                                    circle
+                                                />
                                                 <Link v-if="song.requestedBy.url" :href="song.requestedBy.url">{{
                                                     song.requestedBy.nickname
                                                 }}</Link>
@@ -309,7 +309,7 @@ function signed(score: number): string {
                                 ></i>
                                 <i v-else class="icon ti ti-arrow-big-down text-danger" aria-label="Down vote"></i>
                                 <span class="mp-who">
-                                    <span class="avatar rounded-circle">{{ initials(vote.nickname) }}</span>
+                                    <UserAvatar :name="vote.nickname" :src="vote.avatar" circle />
                                     <Link v-if="vote.userUrl" :href="vote.userUrl">{{ vote.nickname }}</Link>
                                     <template v-else>{{ vote.nickname }}</template>
                                 </span>
