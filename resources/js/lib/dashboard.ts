@@ -2,7 +2,7 @@ import axios from 'axios';
 import {router} from '@inertiajs/vue3';
 import {inject, type InjectionKey} from 'vue';
 import {activate, control, devices} from '@/routes/api/v1/parties';
-import {start} from '@/routes/api/v1/parties/playback';
+import {refresh, start} from '@/routes/api/v1/parties/playback';
 import {destroy, play} from '@/routes/api/v1/parties/upcomingsongs';
 import {flaggedApproveUrl, flaggedRejectUrl} from '@/lib/flagged';
 import type {DashboardDevice, DashboardStartState} from '@/types';
@@ -69,6 +69,11 @@ export async function startPlayback(
 ): Promise<void> {
     const route = start({party: code});
     await axios.request({url: route.url, method: route.method, data: {deviceId, mode}});
+}
+
+export async function refreshPlayback(code: string): Promise<void> {
+    const route = refresh({party: code});
+    await axios.request({url: route.url, method: route.method});
 }
 
 export async function fetchDevices(code: string): Promise<DashboardDevice[]> {

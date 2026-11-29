@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Concerns\RendersPlaybackErrors;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\StartPlaybackRequest;
 use App\Jobs\PartyUpdate;
+use App\Jobs\RefreshPartyPlayback;
 use App\Models\Party;
 use App\Models\UpcomingSong;
 use App\Services\Dashboard\PartyDevices;
@@ -51,6 +52,23 @@ class PlaybackController extends Controller
         } catch (Throwable $e) {
             return $this->playbackError($e, $party);
         }
+    }
+
+    public function refresh(Party $party, MusicProviderFactory $providers): JsonResponse
+    {
+        $this->authorize('moderate', $party);
+
+        try {
+            if ($providers->partyNeedsRelink($party)) {
+                throw new PartyRelinkRequiredException;
+            }
+        } catch (Throwable $e) {
+            return $this->playbackError($e, $party);
+        }
+
+        RefreshPartyPlayback::dispatch($party);
+
+        return response()->json(['status' => 'queued'], 202);
     }
 
     public function activate(Party $party): Response

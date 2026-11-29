@@ -47,17 +47,18 @@ class PlaybackSync
 
     /**
      * Polls the Music Provider for the Party's playback and applies it. Returns false when another sync holds the lock.
+     * A forced sync is an operator's manual refresh: it skips the fresh-pushed-playback and debounce guards and always applies the polled state, replacing a live pushed source. A pushed player that is really playing takes back over with its next frame, since a pushed frame from a different source than the current one is never stale-ordered once the current source is Polling.
      */
-    public function sync(Party $party, PlaybackSource $source = PlaybackSource::Polling): bool
+    public function sync(Party $party, PlaybackSource $source = PlaybackSource::Polling, bool $force = false): bool
     {
-        return $this->withLock($party, function () use ($party, $source): void {
+        return $this->withLock($party, function () use ($party, $source, $force): void {
             Log::info("{$party}: Updating state");
-            if ($party->hasFreshPushedPlayback()) {
+            if (! $force && $party->hasFreshPushedPlayback()) {
                 Log::debug("{$party}: Pushed playback state is fresh, not polling");
 
                 return;
             }
-            if ($party->poll && $party->updatedWithinDebounce()) {
+            if (! $force && $party->poll && $party->updatedWithinDebounce()) {
                 Log::debug("{$party}: Already updated state recently");
 
                 return;
