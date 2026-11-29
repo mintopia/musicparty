@@ -18,7 +18,6 @@ use App\Services\PartyTimezone;
 use App\Services\Requests\DeleteRequest;
 use App\Support\SearchTokens;
 use Carbon\Carbon;
-use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -105,8 +104,8 @@ class UpcomingSongController extends Controller
             'imageUrl' => $song->song->album->image_url,
             'votes' => (int) $song->votes_count,
             'score' => $song->score,
-            'createdAt' => $this->when($song->created_at),
-            'queuedAt' => $this->when($song->queued_at),
+            'createdAt' => format_moment($song->created_at),
+            'queuedAt' => format_moment($song->queued_at),
             'scheduledLabel' => $song->scheduled_for?->copy()->setTimezone($zone)->format('H:i'),
             'flagged' => $song->flagged_at !== null,
             'requestedBy' => $song->user ? [
@@ -185,7 +184,7 @@ class UpcomingSongController extends Controller
             'avatar' => $row->user->avatarUrl(),
             'userUrl' => $this->memberUrl($party, $row->user),
             'value' => (int) $row->value,
-            'createdAt' => $this->when($row->created_at),
+            'createdAt' => format_moment($row->created_at),
         ];
         $requester = $song->user;
 
@@ -206,9 +205,9 @@ class UpcomingSongController extends Controller
                 'duration' => format_ms($song->song->length),
                 'votes' => $song->votes()->count(),
                 'score' => $song->score,
-                'createdAt' => $this->when($song->created_at),
-                'queuedAt' => $this->when($song->queued_at),
-                'scheduledFor' => $this->when($song->scheduled_for),
+                'createdAt' => format_moment($song->created_at),
+                'queuedAt' => format_moment($song->queued_at),
+                'scheduledFor' => format_moment($song->scheduled_for),
                 'scheduledForInput' => $song->scheduled_for
                     ? $song->scheduled_for->copy()->setTimezone(app(PartyTimezone::class)->dateTimeZone($party))->format('Y-m-d\TH:i')
                     : '',
@@ -284,7 +283,7 @@ class UpcomingSongController extends Controller
         return array_map(fn (array $event): array => [
             'icon' => $event['icon'],
             'text' => $event['text'],
-            'at' => $this->when($event['moment']),
+            'at' => format_moment($event['moment']),
             'url' => $event['url'],
         ], $events);
     }
@@ -302,14 +301,6 @@ class UpcomingSongController extends Controller
             'canModerate' => true,
             'weighted' => (bool) $party->weighted,
         ];
-    }
-
-    /**
-     * @return array{iso: string, human: string}|null
-     */
-    private function when(?CarbonInterface $moment): ?array
-    {
-        return $moment ? ['iso' => $moment->format('Y-m-d H:i:s'), 'human' => $moment->diffForHumans()] : null;
     }
 
     private function memberUrl(Party $party, User $user): ?string

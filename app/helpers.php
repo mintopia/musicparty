@@ -10,3 +10,13 @@ if (! defined('format_ms')) {
         return "{$mins}:{$secs}";
     }
 }
+
+if (! defined('format_moment')) {
+    /**
+     * @return array{iso: string, human: string}|null
+     */
+    function format_moment(?Carbon\CarbonInterface $moment): ?array
+    {
+        return $moment ? ['iso' => $moment->format('Y-m-d H:i:s'), 'human' => $moment->diffForHumans()] : null;
+    }
+}
