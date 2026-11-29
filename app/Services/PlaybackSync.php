@@ -185,6 +185,8 @@ class PlaybackSync
             }
 
             return false;
+        } elseif ($state->source === PlaybackSource::Encore && $current !== null && $current !== $state->source && ! $state->isPlaying) {
+            return $party->recent_device_id !== null && $state->deviceId !== $party->recent_device_id;
         } elseif ($state->source === PlaybackSource::Encore || $current !== $state->source) {
             return false;
         }

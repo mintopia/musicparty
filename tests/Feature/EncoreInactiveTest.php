@@ -89,3 +89,19 @@ it('lets an active playing Encore take over and be treated as live', function ()
     expect($health['player']['label'])->toBe('Encore')
         ->and($health['polling'])->toBe('backup');
 });
+
+function pausedEncoreFrame(?string $deviceId): PlaybackState
+{
+    return new PlaybackState(false, 'A', null, 200000, 1000, CarbonImmutable::now(), false, 'off', $deviceId, null, PlaybackSource::Encore);
+}
+
+it('drops a paused Encore frame from a device other than the one Polling last saw', function () {
+    $party = inactiveEncoreParty(['playback_source' => PlaybackSource::Polling, 'playback_received_at' => now()->subSeconds(5), 'recent_device_id' => 'phone']);
+    app(FakeMusicProvider::class)->withTrack(new Track('fake', 'A', 'Name A', 200000, false, true, new AlbumRef('al', 'Album', null), [new ArtistRef('ar', 'Artist')]));
+
+    app(PlaybackSync::class)->apply($party, pausedEncoreFrame('encore-device'));
+    expect($party->fresh()->playback_source)->toBe(PlaybackSource::Polling);
+
+    app(PlaybackSync::class)->apply($party->fresh(), pausedEncoreFrame('phone'));
+    expect($party->fresh()->playback_source)->toBe(PlaybackSource::Encore);
+});
