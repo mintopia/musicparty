@@ -124,3 +124,13 @@ it('rejects case variants of role codes so a manager cannot grant owner', functi
 
     expect($target->fresh()->role->code)->toBe('user');
 })->with(['OWNER', 'Owner', 'oWNER', 'BANNED', 'Vip']);
+
+it('validates the role before authorizing so a non-canonical role never reaches the owner check', function () {
+    [$party] = partyWithOwner();
+    $otherOwner = joinParty($party, User::factory()->create(), 'owner');
+
+    assignRole(manager($party), $party, $otherOwner, 'Owner')->assertSessionHasErrors('role');
+    assignRole(manager($party), $party, $otherOwner, 'user')->assertForbidden();
+
+    expect($otherOwner->fresh()->role->code)->toBe('owner');
+});
