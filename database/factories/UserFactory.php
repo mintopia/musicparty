@@ -22,6 +22,7 @@ class UserFactory extends Factory
     {
         return [
             'nickname' => fake()->userName(),
+            'first_login' => false,
         ];
     }
 
