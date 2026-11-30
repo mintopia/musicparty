@@ -14,10 +14,10 @@ function bootRequiredSecrets(array $overrides = [], string $environment = 'produ
         'app.key' => 'base64:'.base64_encode(random_bytes(32)),
         'database.default' => 'secrets_probe',
         'database.connections.secrets_probe.driver' => 'mysql',
-        'database.connections.secrets_probe.password' => 'a-real-db-password',
+        'database.connections.secrets_probe.password' => 'a-real-db-password-1',
         'broadcasting.connections.reverb.app_id' => 'app-id-123',
-        'broadcasting.connections.reverb.key' => 'reverb-key-123',
-        'broadcasting.connections.reverb.secret' => 'reverb-secret-123',
+        'broadcasting.connections.reverb.key' => 'reverb-key-1234567',
+        'broadcasting.connections.reverb.secret' => 'reverb-secret-1234567',
     ], $overrides));
 
     app()['env'] = $environment;
@@ -50,6 +50,28 @@ it('names the variable when a secret is missing, empty or a default', function (
     'default db password' => ['database.connections.secrets_probe.password', 'DB_PASSWORD', 'musicparty'],
     'null-string db password' => ['database.connections.secrets_probe.password', 'DB_PASSWORD', 'null'],
 ]);
+
+it('names the variable when a secret is too short or repeats one character', function (string $configKey, string $variable, string $value) {
+    expect(fn () => bootRequiredSecrets([$configKey => $value]))
+        ->toThrow(RuntimeException::class, $variable);
+})->with([
+    'short reverb secret' => ['broadcasting.connections.reverb.secret', 'REVERB_APP_SECRET', 'abc123xyz'],
+    'short reverb key' => ['broadcasting.connections.reverb.key', 'REVERB_APP_KEY', 'smoke-key'],
+    'short db password' => ['database.connections.secrets_probe.password', 'DB_PASSWORD', 'hunter2hunter'],
+    'repeated db password' => ['database.connections.secrets_probe.password', 'DB_PASSWORD', str_repeat('x', 32)],
+    'zeroed app key' => ['app.key', 'APP_KEY', 'base64:'.base64_encode(str_repeat("\0", 32))],
+]);
+
+it('never prints a weak secret in the error', function () {
+    expect(fn () => bootRequiredSecrets(['broadcasting.connections.reverb.secret' => 'tooShort1']))
+        ->toThrow(fn (RuntimeException $e) => expect($e->getMessage())->not->toContain('tooShort1'));
+});
+
+it('accepts a short Reverb app id', function () {
+    bootRequiredSecrets(['broadcasting.connections.reverb.app_id' => '123456789']);
+
+    expect(true)->toBeTrue();
+});
 
 it('does not enforce secrets outside production', function () {
     bootRequiredSecrets(['broadcasting.connections.reverb.secret' => ''], 'local');
