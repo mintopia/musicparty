@@ -457,7 +457,7 @@ jobs:
           fetch-depth: 0
 
       - name: Require release tags to be on main
-        if: ${{ github.ref_type == 'tag' }}
+        if: ${{ github.ref_type == 'tag' && !contains(github.ref_name, '-') }}
         run: |
           git fetch --no-tags origin main:refs/remotes/origin/main
           if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
