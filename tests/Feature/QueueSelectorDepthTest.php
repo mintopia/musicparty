@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Party;
+use App\Models\PlayedSong;
 use App\Models\Song;
 use App\Models\UpcomingSong;
 use App\Services\FallbackPlaylist;
@@ -69,4 +70,16 @@ it('keeps rereading the queue while the last known depth was zero', function () 
     depthRun($this->party, depthState(PlaybackSource::Polling));
 
     expect($this->provider->callsTo('queueDepth'))->toHaveCount(2);
+});
+
+it('passes tracks the party already played, but not ones queued again, as padding to the provider', function () {
+    $played = Song::factory()->create(['provider_track_id' => 'PLAYED']);
+    $requeued = Song::factory()->create(['provider_track_id' => 'AGAIN']);
+    PlayedSong::factory()->for($this->party)->for($played)->create();
+    PlayedSong::factory()->for($this->party)->for($requeued)->create();
+    UpcomingSong::factory()->for($this->party)->for($requeued)->create(['queued_at' => now()]);
+
+    depthRun($this->party, depthState(PlaybackSource::Polling));
+
+    expect($this->provider->callsTo('queueDepth')[0])->toBe([['PLAYED']]);
 });

@@ -61,7 +61,7 @@ class QueueSelector
         $current = $party->fresh() ?? $party;
         $provider = $this->providers->forParty($party, Purpose::Control);
         $state = app(PlaybackStatus::class)->recall($party);
-        $depth = $this->knownDepth($party, $state) ?? $provider->queueDepth();
+        $depth = $this->knownDepth($party, $state) ?? $provider->queueDepth($this->playedTrackIds($party));
         $this->rememberDepth($party, $state, $depth);
         Log::debug("{$party}: Queue contains {$depth} tracks after the current one");
         $toAdd = self::QUEUE_LENGTH - $depth;
@@ -122,6 +122,19 @@ class QueueSelector
         }
 
         return null;
+    }
+
+    /**
+     * Tracks this party played since they were last queued: providers pad an empty queue with the previous track.
+     *
+     * @return list<string>
+     */
+    protected function playedTrackIds(Party $party): array
+    {
+        $queued = UpcomingSong::query()->where('party_id', $party->id)->whereNotNull('queued_at')->doesntHave('played')->select('song_id');
+        $playedIds = $party->history()->latest('played_at')->latest('id')->limit(10)->pluck('song_id')->all();
+
+        return array_values(Song::query()->whereIn('id', $playedIds)->whereNotIn('id', $queued)->pluck('provider_track_id')->map(strval(...))->all());
     }
 
     protected function rememberDepth(Party $party, ?PlaybackState $state, int $depth): void

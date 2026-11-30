@@ -469,7 +469,10 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
         return $trackId === self::CONTEXT_PLAYLIST_TRACK_ID;
     }
 
-    public function queueDepth(): int
+    /**
+     * @param  list<string>  $playedTrackIds
+     */
+    public function queueDepth(array $playedTrackIds = []): int
     {
         $queue = SpotifyPayload::object($this->control()->getMyQueue());
         $ids = collect((array) $queue->queue)->map(fn (mixed $item): mixed => SpotifyPayload::object($item)->id)->unique();
@@ -480,8 +483,8 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
             return $ids->count() - 1;
         }
 
-        // The queue excludes the playing track, but Spotify pads an empty queue with copies of it.
-        return $ids->reject(fn (mixed $id): bool => $id === $playingId)->count();
+        // The queue excludes the playing track, but Spotify pads an empty queue with copies of the playing or previous track.
+        return $ids->reject(fn (mixed $id): bool => $id === $playingId || in_array($id, $playedTrackIds, true))->count();
     }
 
     public function currentPlayback(): ?PlaybackState
