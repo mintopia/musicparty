@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('theme/{code}.css', ThemeStylesheetController::class)->where('code', '[a-z0-9-]+')->name('theme.css');
 
 Route::get('/', [HomeController::class, 'home'])->name('home');
-Route::post('parties/join', [PartyJoinController::class, 'store'])->name('parties.join');
+Route::post('parties/join', [PartyJoinController::class, 'store'])->middleware('throttle:join')->name('parties.join');
 Route::post('logout', [UserController::class, 'logout'])->name('logout');
 Route::get('parties/{party}/tv', [PartyController::class, 'tv'])->name('parties.tv');
 
