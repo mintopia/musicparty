@@ -56,10 +56,6 @@ class PartyUpdate implements ShouldQueue
 
     public function handle(): void
     {
-        if ($this->source === PlaybackSource::Webhook) {
-            Cache::forget($this->party->webhookPendingKey());
-        }
-
         try {
             $this->update(app(PlaybackSync::class));
         } catch (ProviderBackoffException $e) {
@@ -77,6 +73,17 @@ class PartyUpdate implements ShouldQueue
             return;
         }
 
+        if ($this->source === PlaybackSource::Webhook && $this->party->updatedWithinDebounce()) {
+            Log::debug("{$this->party}: Webhook update inside debounce, releasing for ".self::WEBHOOK_DEBOUNCE_RELEASE_SECONDS.'s');
+            $this->release(self::WEBHOOK_DEBOUNCE_RELEASE_SECONDS);
+
+            return;
+        }
+
+        if ($this->source === PlaybackSource::Webhook) {
+            Cache::forget($this->party->webhookPendingKey());
+        }
+
         if (! $this->party->poll) {
             Log::debug("{$this->party}: Updating from PartyUpdate job");
             if (! $sync->sync($this->party, $this->source)) {
@@ -87,13 +94,6 @@ class PartyUpdate implements ShouldQueue
         }
 
         if ($this->party->updatedWithinDebounce()) {
-            if ($this->source === PlaybackSource::Webhook) {
-                Log::debug("{$this->party}: Webhook update inside debounce, releasing for ".self::WEBHOOK_DEBOUNCE_RELEASE_SECONDS.'s');
-                $this->release(self::WEBHOOK_DEBOUNCE_RELEASE_SECONDS);
-
-                return;
-            }
-
             Log::debug("{$this->party}: No further processing");
 
             return;

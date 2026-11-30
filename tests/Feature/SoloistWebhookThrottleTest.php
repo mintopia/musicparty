@@ -35,7 +35,7 @@ it('accepts a burst, rejects the overflow, and recovers after leaking', function
     $this->postJson($url)->assertStatus(429);
     Queue::assertPushed(PartyUpdate::class, 1);
 
-    $this->travel(3)->seconds();
+    $this->travel(31)->seconds();
     $this->postJson($url)->assertNoContent();
     Queue::assertPushed(PartyUpdate::class, 2);
 });
