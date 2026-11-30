@@ -6,6 +6,9 @@ use App\Models\Party;
 use App\Models\PartyMember;
 use App\Models\SocialProvider;
 use App\Models\User;
+use App\Services\Music\Data\AlbumRef;
+use App\Services\Music\Data\Page;
+use App\Services\Music\Data\Track;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\Music\Spotify\SpotifyMusicProvider;
 use App\Services\Spotify\SpotifyGateway;
@@ -71,10 +74,11 @@ it('refuses malformed ids inside the provider before calling the library', funct
         ->and($provider->getAlbum('../me'))->toBeNull()
         ->and($provider->getArtist('../me'))->toBeNull()
         ->and($provider->ownedPlaylist('../me'))->toBeNull()
-        ->and(fn () => $provider->getArtistTopTracks('../me'))->toThrow(InvalidArgumentException::class)
-        ->and(fn () => $provider->getArtistAlbums('../me', 1, 10))->toThrow(InvalidArgumentException::class)
-        ->and(fn () => $provider->getPlaylistTracks('../me'))->toThrow(InvalidArgumentException::class)
-        ->and(fn () => $provider->clearPlaylist('../me'))->toThrow(InvalidArgumentException::class);
+        ->and($provider->getArtistTopTracks('../me'))->toBe([])
+        ->and($provider->getArtistAlbums('../me', 2, 10))->toEqual(new Page([], 0, 2, 10))
+        ->and($provider->getPlaylistTracks('../me'))->toBe([])
+        ->and(fn () => $provider->clearPlaylist('../me'))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => $provider->appendToPlaylist(VALID_SPOTIFY_ID, [new Track('spotify', '../me', 'Bad', 1000, false, true, new AlbumRef(VALID_SPOTIFY_ID, 'Album', null), [])]))->toThrow(InvalidArgumentException::class);
 
     expect($this->spotify->calls)->toBe([]);
 });
