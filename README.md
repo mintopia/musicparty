@@ -263,7 +263,8 @@ Pull requests are welcome. Run the tests, Pint, PHPStan and the frontend lint be
 [`GLOSSARY.md`](GLOSSARY.md) in code and UI copy.
 
 Tag a release candidate or release only on a commit where the `CI gate` check is green (ADR 0018). The tag publishes
-`ghcr.io/mintopia/musicparty:<version>`; `latest` follows `main` and `develop` follows the `develop` branch.
+`ghcr.io/mintopia/musicparty:<version>`, and only if the tagged commit is an ancestor of `main`: the publish job fails before
+pushing otherwise. `latest` follows `main` and `develop` follows the `develop` branch.
 
 ## Thanks
 

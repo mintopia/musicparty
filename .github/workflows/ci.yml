@@ -453,6 +453,17 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Require release tags to be on main
+        if: ${{ github.ref_type == 'tag' }}
+        run: |
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
+            echo "::error::$GITHUB_SHA is not an ancestor of main; refusing to publish a versioned image."
+            exit 1
+          fi
 
       - uses: docker/setup-buildx-action@v3
 
