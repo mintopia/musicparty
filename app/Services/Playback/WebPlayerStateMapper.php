@@ -22,7 +22,7 @@ class WebPlayerStateMapper implements PushedStateMapper
 
     public function map(Party $party, string $event, array $data): ?PlaybackState
     {
-        if ($event !== self::EVENT) {
+        if ($event !== self::EVENT || ! $party->active) {
             return null;
         }
 
