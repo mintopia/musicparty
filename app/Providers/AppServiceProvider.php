@@ -39,13 +39,11 @@ use App\Services\Playback\PushedStateRouter;
 use App\Services\Playback\WebPlayerStateMapper;
 use App\Services\PlaybackSync;
 use App\Services\Requests\RequestLocks;
-use App\Support\Outbound\PinnedClientOptions;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Octane\Events\RequestReceived;
@@ -70,7 +68,6 @@ class AppServiceProvider extends ServiceProvider
         $this->app->tag(EncoreStateMapper::class, 'pushed-state-mappers');
         $this->app->scoped(ModSettingsStore::class);
         $this->app->scoped(ModDataStore::class);
-        $this->app->scoped(PinnedClientOptions::class);
         $this->app->scoped(PartyMods::class);
         $this->app->scoped(TrustScores::class);
         $this->app->scoped(RequestLocks::class);
@@ -100,8 +97,6 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        Http::globalOptions(fn (): array => $this->app->make(PinnedClientOptions::class)->current());
-
         if (! $this->app->environment('production')) {
             $this->commands([ReviewSeed::class]);
         }
