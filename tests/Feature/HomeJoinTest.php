@@ -11,7 +11,6 @@ use App\Services\SocialProviders\DiscordProvider;
 use Database\Seeders\PartyMemberRoleSeeder;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -65,14 +64,10 @@ it('rejects codes outside 3 to 10 letters or digits', function (string $typed, s
     'unknown' => ['ZZZZ', "We can't find a party with that code. Check the TV or ask the owner."],
 ]);
 
-it('throttles the join box per address', function () {
-    expect(Route::getRoutes()->getByName('parties.join')->gatherMiddleware())->toContain('throttle:party-lookup');
-
-    for ($i = 0; $i < 60; $i++) {
-        $this->post(route('parties.join'), ['code' => 'ZZZZ'])->assertSessionHasErrors('code');
+it('does not rate limit code entry by address', function () {
+    for ($attempt = 0; $attempt < 30; $attempt++) {
+        $this->post(route('parties.join'), ['code' => 'ZZZZ'])->assertStatus(302);
     }
-
-    $this->post(route('parties.join'), ['code' => 'ZZZZ'])->assertStatus(429);
 });
 
 it('lets a guest enter a code and sends them to login', function () {

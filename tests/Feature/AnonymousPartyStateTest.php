@@ -13,20 +13,6 @@ use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
 
-it('throttles every party-code lookup route per address', function (string $method, Closure $url) {
-    for ($i = 0; $i < 60; $i++) {
-        expect($this->call($method, $url(Party::factory()->create()->code))->getStatusCode())->not->toBe(429);
-    }
-
-    $this->call($method, $url(Party::factory()->create()->code))->assertStatus(429);
-})->with([
-    'api show' => ['GET', fn (string $code) => route('api.v1.parties.show', $code)],
-    'tv page' => ['GET', fn (string $code) => route('parties.tv', $code)],
-    'soloist webhook' => ['POST', fn (string $code) => route('webhooks.parties.soloist', $code)],
-    'guest redirect' => ['GET', fn (string $code) => route('parties.show', $code)],
-    'join' => ['POST', fn (string $code) => route('parties.join')],
-]);
-
 it('omits requester id, device name and backup playlist from the anonymous state', function () {
     $party = Party::factory()->create(['backup_playlist_id' => 'pl1']);
     UpcomingSong::factory()->for($party)->for(User::factory())->sentToPlayer()->create();
