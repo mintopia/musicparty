@@ -195,6 +195,17 @@ it('clears the pending key when a webhook job syncs', function () {
     expect(Cache::has($party->webhookPendingKey()))->toBeFalse();
 });
 
+it('takes the global cap from the admin setting', function () {
+    Queue::fake();
+    Cache::flush();
+    tuning(['webhook-burst' => 1000, 'webhook-global-per-minute' => 2]);
+    $party = pollingParty();
+
+    $this->postJson(route('webhooks.parties.soloist', $party))->assertNoContent();
+    $this->postJson(route('webhooks.parties.soloist', $party))->assertNoContent();
+    $this->postJson(route('webhooks.parties.soloist', $party))->assertStatus(429);
+});
+
 it('is capped globally across addresses', function () {
     Queue::fake();
     Cache::flush();

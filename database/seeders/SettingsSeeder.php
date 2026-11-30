@@ -92,6 +92,12 @@ class SettingsSeeder extends Seeder
                 'validation' => 'required|numeric|min:0.1|max:1000',
                 'description' => 'Sustained playback webhook calls per second allowed for one Party',
             ],
+            TuningSetting::WEBHOOK_GLOBAL_PER_MINUTE => (object) [
+                'name' => 'Playback webhook global rate',
+                'type' => SettingType::stInteger,
+                'validation' => 'required|integer|min:1|max:100000',
+                'description' => 'Playback webhook calls per minute accepted across all Parties and addresses before further calls are throttled',
+            ],
             TuningSetting::SEARCH_BURST => (object) [
                 'name' => 'Search burst',
                 'type' => SettingType::stInteger,

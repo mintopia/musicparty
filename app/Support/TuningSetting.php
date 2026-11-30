@@ -12,6 +12,8 @@ final class TuningSetting
 
     public const string WEBHOOK_LEAK_PER_SECOND = 'webhook-leak-per-second';
 
+    public const string WEBHOOK_GLOBAL_PER_MINUTE = 'webhook-global-per-minute';
+
     public const string SEARCH_BURST = 'search-burst';
 
     public const string SEARCH_LEAK_PER_SECOND = 'search-leak-per-second';
@@ -27,6 +29,7 @@ final class TuningSetting
         self::REQUEST_LOCK_WAIT_SECONDS => 10,
         self::WEBHOOK_BURST => 20,
         self::WEBHOOK_LEAK_PER_SECOND => 5.0,
+        self::WEBHOOK_GLOBAL_PER_MINUTE => 300,
         self::SEARCH_BURST => 10,
         self::SEARCH_LEAK_PER_SECOND => 1.0,
         self::SPOTIFY_TIMEOUT_SECONDS => 8,
