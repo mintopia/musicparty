@@ -11,10 +11,10 @@ class EnsureSignupComplete
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $user = $request->user();
+        $user = $request->user('sanctum');
 
         if ($user instanceof User && $user->first_login) {
-            abort(403, 'Complete signup before using the API');
+            return response()->json(['message' => 'Complete signup before using the API'], 403);
         }
 
         return $next($request);

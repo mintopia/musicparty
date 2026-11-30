@@ -19,7 +19,7 @@ class PartyResource extends JsonResource
         return [
             'code' => $this->code,
             'name' => $this->name,
-            'status' => auth('sanctum')->user() === null ? $this->getPublicState() : $this->getState(),
+            'status' => $this->stateFor($request->user('sanctum')),
         ];
     }
 }
