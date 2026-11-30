@@ -8,6 +8,7 @@ use App\Models\Party;
 use App\Models\User;
 use App\Services\Playback\EncoreConnection;
 use App\Services\Playback\PushedStateRouter;
+use App\Services\Playback\WebPlayerGrants;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -40,18 +41,6 @@ class DispatchPushedPlaybackState
     {
         self::$partyCodeByConnectionId = [];
         self::$lastTouch = [];
-    }
-
-    public static function grantKey(string $socketId, string $channel): string
-    {
-        return "webplayer-grant:{$socketId}:{$channel}";
-    }
-
-    public static function recordGrant(string $socketId, string $channel, User $user): void
-    {
-        if ($socketId !== '') {
-            Cache::put(self::grantKey($socketId, $channel), $user->id, now()->addDay());
-        }
     }
 
     public function handleChannelRemoved(ChannelRemoved $event): void
@@ -144,8 +133,8 @@ class DispatchPushedPlaybackState
             return true;
         }
 
-        $userId = Cache::get(self::grantKey($connection->id(), $channel));
-        $user = is_int($userId) ? User::query()->find($userId) : null;
+        $userId = app(WebPlayerGrants::class)->userIdFor($connection->id(), $channel);
+        $user = $userId === null ? null : User::query()->find($userId);
 
         return $user !== null && Gate::forUser($user)->allows('player', $party);
     }

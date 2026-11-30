@@ -10,9 +10,9 @@ use App\Services\Music\Data\PlaybackSource;
 use App\Services\Music\Data\PlaybackState;
 use App\Services\Playback\PushedStateMapper;
 use App\Services\Playback\PushedStateRouter;
+use App\Services\Playback\WebPlayerGrants;
 use App\Services\PlaybackSync;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
@@ -224,7 +224,7 @@ it('drops a frame the mapper cannot turn into state', function () {
 function grantWebPlayerChannel(User $user, Party $party, string $socketId = '123.456'): string
 {
     $channel = "private-webplayer.{$party->code}";
-    Cache::put(DispatchPushedPlaybackState::grantKey($socketId, $channel), $user->id, 60);
+    app(WebPlayerGrants::class)->record($socketId, $channel, $user);
 
     return $channel;
 }
