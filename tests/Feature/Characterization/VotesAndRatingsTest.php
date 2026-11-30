@@ -135,7 +135,7 @@ describe('votes', function () {
             ->and($song->fresh()->score)->toBe(-1);
     });
 
-    it('refuses a vote on a Sent request with the same status and message shape as a held one', function () {
+    it('refuses a vote on a Sent request and hides a held one from a non-manager', function () {
         $party = voteParty();
         $user = voteMember($party);
         $sent = UpcomingSong::factory()->for($party)->sentToPlayer()->create();
@@ -144,7 +144,8 @@ describe('votes', function () {
         $sentResponse = castVote($party, $sent, $user, 1);
         $heldResponse = castVote($party, $held, $user, 1);
 
-        expect($sentResponse->status())->toBe($heldResponse->status())
+        expect($sentResponse->status())->toBe(400)
+            ->and($heldResponse->status())->toBe(403)
             ->and(array_keys($sentResponse->json()))->toBe(array_keys($heldResponse->json()));
     });
 
