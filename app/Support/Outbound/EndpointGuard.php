@@ -71,10 +71,56 @@ class EndpointGuard
         return ['allow_redirects' => false, 'curl' => [CURLOPT_RESOLVE => ["{$parts['host']}:{$port}:{$ip}"]]];
     }
 
+    protected const DENIED_RANGES = [
+        '100.64.0.0/10',
+        '192.0.0.0/24',
+        '198.18.0.0/15',
+        '64:ff9b::/96',
+        '64:ff9b:1::/48',
+        '2002::/16',
+    ];
+
     protected function isInternal(string $ip): bool
     {
+        $packed = inet_pton($ip);
+        if ($packed === false) {
+            return true;
+        }
+        if (strlen($packed) === 16 && str_starts_with($packed, str_repeat("\0", 10)."\xff\xff")) {
+            $mapped = inet_ntop(substr($packed, 12));
+
+            return $mapped === false || $this->isInternal($mapped);
+        }
+
         return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false
-            || $this->isLinkLocal($ip);
+            || $this->isLinkLocal($ip)
+            || $this->inDeniedRange($packed);
+    }
+
+    protected function inDeniedRange(string $packed): bool
+    {
+        foreach (self::DENIED_RANGES as $range) {
+            [$network, $bits] = explode('/', $range);
+            $networkPacked = (string) inet_pton($network);
+            if (strlen($networkPacked) !== strlen($packed)) {
+                continue;
+            }
+            $bits = (int) $bits;
+            $bytes = intdiv($bits, 8);
+            $remainder = $bits % 8;
+            if (substr($packed, 0, $bytes) !== substr($networkPacked, 0, $bytes)) {
+                continue;
+            }
+            if ($remainder === 0) {
+                return true;
+            }
+            $mask = (0xFF << (8 - $remainder)) & 0xFF;
+            if ((ord($packed[$bytes]) & $mask) === (ord($networkPacked[$bytes]) & $mask)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function isLinkLocal(string $ip): bool

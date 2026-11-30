@@ -63,3 +63,33 @@ it('pins ipv6 addresses in brackets on the explicit port', function () {
 it('never follows redirects even when there is nothing to pin', function () {
     expect(guardWith()->pinnedOptions('https://93.184.216.34/x', []))->toBe(['allow_redirects' => false]);
 });
+
+dataset('reservedRangeAddresses', [
+    'cgnat' => '100.64.0.1',
+    'alibaba metadata' => '100.100.100.200',
+    'cgnat top' => '100.127.255.254',
+    'ietf protocol' => '192.0.0.8',
+    'benchmarking' => '198.19.0.1',
+    'nat64 loopback' => '64:ff9b::7f00:1',
+    'nat64 public' => '64:ff9b::5db8:d822',
+    'nat64 local-use' => '64:ff9b:1::1',
+    '6to4 loopback' => '2002:7f00:1::1',
+    '6to4 link-local' => '2002:a9fe:a9fe::1',
+    '6to4 public' => '2002:5db8:d822::1',
+    'mapped loopback' => '::ffff:127.0.0.1',
+    'mapped cgnat' => '::ffff:100.64.0.1',
+]);
+
+it('refuses reserved ranges that the php filter flags miss', function (string $ip) {
+    $literal = str_contains($ip, ':') ? "[{$ip}]" : $ip;
+
+    expect(fn () => guardWith()->assertSafe("https://{$literal}/x"))->toThrow(UnsafeEndpointException::class)
+        ->and(fn () => guardWith(['hook.example.com' => [$ip]])->assertSafe('https://hook.example.com/x'))->toThrow(UnsafeEndpointException::class);
+})->with('reservedRangeAddresses');
+
+it('still allows public addresses next to the denied ranges', function (string $ip) {
+    $literal = str_contains($ip, ':') ? "[{$ip}]" : $ip;
+
+    expect(guardWith()->assertSafe("https://{$literal}/x"))->toBe([])
+        ->and(guardWith(['hook.example.com' => [$ip]])->assertSafe('https://hook.example.com/x'))->toBe([$ip]);
+})->with(['93.184.216.34', '100.63.255.255', '100.128.0.1', '198.20.0.1', '2001:4860:4860::8888', '2003::1']);
