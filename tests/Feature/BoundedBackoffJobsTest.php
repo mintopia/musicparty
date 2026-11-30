@@ -143,3 +143,80 @@ it('runs partyupdates on its own Horizon supervisor with a wait threshold', func
         ->and($supervisors['supervisor-1']['queue'])->not->toContain('partyupdates')
         ->and(config('horizon.waits'))->toHaveKey('redis:partyupdates');
 });
+
+it('keeps the pending key while a webhook job releases itself so later hits stay deduplicated', function () {
+    Queue::fake();
+    Cache::flush();
+    $party = pollingParty(['poll' => false, 'last_updated_at' => now()->subSecond()]);
+
+    $this->postJson(route('webhooks.parties.soloist', $party))->assertNoContent();
+
+    $sync = Mockery::mock(PlaybackSync::class);
+    $sync->shouldNotReceive('sync');
+    app()->instance(PlaybackSync::class, $sync);
+    $queueJob = queueJobMock();
+    $queueJob->shouldReceive('release')->once()->with(6);
+    $job = new PartyUpdate($party, PlaybackSource::Webhook);
+    $job->setJob($queueJob);
+    $job->handle();
+
+    expect(Cache::has($party->webhookPendingKey()))->toBeTrue();
+    $this->postJson(route('webhooks.parties.soloist', $party))->assertNoContent();
+    Queue::assertPushed(PartyUpdate::class, 1);
+});
+
+it('refreshes the pending key each time a webhook job releases itself so a long debounce cannot outlive it', function () {
+    Cache::flush();
+    $party = pollingParty(['poll' => false, 'last_updated_at' => now()->subSecond()]);
+    Cache::put($party->webhookPendingKey(), true, 3);
+
+    $queueJob = queueJobMock();
+    $queueJob->shouldReceive('release')->once()->with(6);
+    $job = new PartyUpdate($party, PlaybackSource::Webhook);
+    $job->setJob($queueJob);
+    $job->handle();
+
+    $this->travel(20)->seconds();
+    expect(Cache::has($party->webhookPendingKey()))->toBeTrue();
+});
+
+it('clears the pending key when a webhook job syncs', function () {
+    Cache::flush();
+    $party = pollingParty(['poll' => false, 'last_updated_at' => now()->subMinute()]);
+    Cache::put($party->webhookPendingKey(), true, 30);
+
+    $sync = Mockery::mock(PlaybackSync::class);
+    $sync->shouldReceive('sync')->once()->andReturnTrue();
+    app()->instance(PlaybackSync::class, $sync);
+    $job = new PartyUpdate($party, PlaybackSource::Webhook);
+    $job->setJob(queueJobMock());
+    $job->handle();
+
+    expect(Cache::has($party->webhookPendingKey()))->toBeFalse();
+});
+
+it('takes the global cap from the admin setting', function () {
+    Queue::fake();
+    Cache::flush();
+    tuning(['webhook-burst' => 1000, 'webhook-global-per-minute' => 2]);
+    $party = pollingParty();
+
+    $this->postJson(route('webhooks.parties.soloist', $party))->assertNoContent();
+    $this->postJson(route('webhooks.parties.soloist', $party))->assertNoContent();
+    $this->postJson(route('webhooks.parties.soloist', $party))->assertStatus(429);
+});
+
+it('is capped globally across addresses', function () {
+    Queue::fake();
+    Cache::flush();
+    tuning(['webhook-burst' => 1000]);
+    $party = pollingParty();
+
+    foreach (range(0, 299) as $i) {
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.'.intdiv($i, 250).'.'.($i % 250 + 1)])
+            ->postJson(route('webhooks.parties.soloist', $party))->assertNoContent();
+    }
+
+    $this->withServerVariables(['REMOTE_ADDR' => '10.9.9.9'])
+        ->postJson(route('webhooks.parties.soloist', $party))->assertStatus(429);
+});

@@ -15,6 +15,7 @@ class VoteController extends Controller
 {
     public function store(VoteRequest $request, Party $party, UpcomingSong $upcomingsong, QueueListing $queue): UpcomingSongResource
     {
+        $this->authorize('view', $upcomingsong);
         $user = $this->resolveAuthenticatedUser($request);
         $input = (int) $request->input('vote');
         if ($input !== 0 && $party->getMember($user)->isBanned()) {

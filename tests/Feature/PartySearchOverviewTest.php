@@ -120,7 +120,7 @@ it('maps album and artist results', function () {
             'name' => 'Closing Time',
             'image_url' => 'https://i.scdn.co/image/a1',
             'album_type' => 'Single',
-            'artists' => [['id' => 'artist1', 'name' => 'Test Artist']],
+            'artists' => [['id' => 'artist1XXXXXXXXXXXXXXX', 'name' => 'Test Artist']],
             'release_year' => '2003',
         ])
         ->where('results.artists.0', ['id' => 'x1', 'name' => 'No Image', 'image_url' => null])

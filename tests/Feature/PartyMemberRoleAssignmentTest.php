@@ -115,3 +115,22 @@ it('lets a manager set vip, user and banned', function (string $role) {
 
     expect($target->fresh()->role->code)->toBe($role);
 })->with(['vip', 'user', 'banned']);
+
+it('rejects case variants of role codes so a manager cannot grant owner', function (string $role) {
+    [$party] = partyWithOwner();
+    $target = joinParty($party, User::factory()->create(), 'user');
+
+    assignRole(manager($party), $party, $target, $role)->assertSessionHasErrors('role');
+
+    expect($target->fresh()->role->code)->toBe('user');
+})->with(['OWNER', 'Owner', 'oWNER', 'BANNED', 'Vip']);
+
+it('validates the role before authorizing so a non-canonical role never reaches the owner check', function () {
+    [$party] = partyWithOwner();
+    $otherOwner = joinParty($party, User::factory()->create(), 'owner');
+
+    assignRole(manager($party), $party, $otherOwner, 'Owner')->assertSessionHasErrors('role');
+    assignRole(manager($party), $party, $otherOwner, 'user')->assertForbidden();
+
+    expect($otherOwner->fresh()->role->code)->toBe('owner');
+});

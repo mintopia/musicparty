@@ -5,8 +5,13 @@ namespace App\Http\Requests;
 use App\Http\Concerns\ResolvesAuthenticatedUser;
 use App\Models\Party;
 use App\Models\PartyMember;
+use App\Models\PartyMemberRole;
+use Closure;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class PartyMemberUpdateRequest extends FormRequest
 {
@@ -14,17 +19,34 @@ class PartyMemberUpdateRequest extends FormRequest
 
     public function authorize(): bool
     {
+        return true;
+    }
+
+    /**
+     * @return array<int, Closure(Validator): void>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            if ($validator->errors()->isEmpty()) {
+                throw_unless($this->mayAssign((string) $validator->getData()['role']), AuthorizationException::class);
+            }
+        }];
+    }
+
+    private function mayAssign(string $role): bool
+    {
         /** @var Party $party */
         $party = $this->route('party');
         /** @var PartyMember $member */
         $member = $this->route('user');
         $user = $this->resolveAuthenticatedUser($this);
 
-        if ($this->input('role') === 'banned' && ($member->isOwner() || $member->user_id === $party->user_id)) {
+        if ($role === 'banned' && ($member->isOwner() || $member->user_id === $party->user_id)) {
             return false;
         }
 
-        $touchesOwnerRole = $this->input('role') === 'owner' || $member->isOwner();
+        $touchesOwnerRole = $role === 'owner' || $member->isOwner();
         if (! $touchesOwnerRole) {
             return true;
         }
@@ -38,7 +60,7 @@ class PartyMemberUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'role' => 'required|string|exists:party_member_roles,code',
+            'role' => ['required', 'string', Rule::in(PartyMemberRole::pluck('code')->all())],
         ];
     }
 }

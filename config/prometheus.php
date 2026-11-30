@@ -1,10 +1,10 @@
 <?php
 
+use App\Http\Middleware\AllowListedIps;
 use Spatie\Prometheus\Actions\RenderCollectorsAction;
-use Spatie\Prometheus\Http\Middleware\AllowIps;
 
 return [
-    'enabled' => env('PROMETHEUS_ENABLED', true),
+    'enabled' => env('PROMETHEUS_ENABLED', false),
     /*
      * The urls that will return metrics.
      */
@@ -14,7 +14,6 @@ return [
 
     /*
      * Only these IP's will be allowed to visit the above urls.
-     * All IP's are allowed when empty.
      */
     'allowed_ips' => array_filter(explode(',', (string) env('PROMETHEUS_ALLOWED_IPS', ''))),
 
@@ -28,7 +27,7 @@ return [
      * The middleware that will be applied to the urls above
      */
     'middleware' => [
-        AllowIps::class,
+        AllowListedIps::class,
     ],
 
     /*

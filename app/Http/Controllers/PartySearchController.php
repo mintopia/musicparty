@@ -82,7 +82,7 @@ class PartySearchController extends Controller
                 'nowPlaying' => $suggestions->nowPlaying($party),
                 'artists' => $suggestions->topArtists($party, self::SUGGESTED_ARTISTS),
             ],
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
         ]);
     }
 
@@ -244,7 +244,7 @@ class PartySearchController extends Controller
             'album' => null,
             'tracks' => null,
             'retry' => false,
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
         ];
 
         if (! $this->withinSearchLimit($party, $member)) {
@@ -294,7 +294,7 @@ class PartySearchController extends Controller
             'tracks' => null,
             'albums' => null,
             'retry' => false,
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
         ];
 
         if (! $this->withinSearchLimit($party, $member)) {

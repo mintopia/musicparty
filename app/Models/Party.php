@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
@@ -119,6 +120,10 @@ class Party extends Model
     const PUSHED_PLAYBACK_FRESH_SECONDS = 30;
 
     const int UPDATE_DEBOUNCE_SECONDS = 5;
+
+    private const array PUBLIC_STATE_KEYS = ['code', 'name', 'status', 'now', 'current', 'next', 'show_qrcode', 'created_at', 'updated_at'];
+
+    private const array PUBLIC_STATUS_KEYS = ['repeat', 'shuffle', 'active', 'isPlaying', 'progress', 'progressMs', 'length', 'updatedAt', 'sampledAt'];
 
     protected $attributes = [
         'allow_requests' => true,
@@ -319,6 +324,25 @@ class Party extends Model
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
+    }
+
+    public function stateFor(?User $viewer): object
+    {
+        return $this->canBeManagedBy($viewer) ? $this->getState() : $this->getPublicState();
+    }
+
+    public function getPublicState(): object
+    {
+        $state = Arr::only((array) $this->getState(), self::PUBLIC_STATE_KEYS);
+        $state['status'] = (object) [...Arr::only((array) $state['status'], self::PUBLIC_STATUS_KEYS), 'device' => null];
+
+        foreach (['current', 'next'] as $key) {
+            if (is_array($state[$key])) {
+                unset($state[$key]['user_id']);
+            }
+        }
+
+        return (object) $state;
     }
 
     /**

@@ -39,13 +39,14 @@ use App\Services\Playback\PushedStateRouter;
 use App\Services\Playback\WebPlayerStateMapper;
 use App\Services\PlaybackSync;
 use App\Services\Requests\RequestLocks;
-use App\Support\Outbound\PinnedClientOptions;
+use App\Support\Impersonation;
+use App\Support\TuningSetting;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Octane\Events\RequestReceived;
@@ -70,7 +71,6 @@ class AppServiceProvider extends ServiceProvider
         $this->app->tag(EncoreStateMapper::class, 'pushed-state-mappers');
         $this->app->scoped(ModSettingsStore::class);
         $this->app->scoped(ModDataStore::class);
-        $this->app->scoped(PinnedClientOptions::class);
         $this->app->scoped(PartyMods::class);
         $this->app->scoped(TrustScores::class);
         $this->app->scoped(RequestLocks::class);
@@ -100,11 +100,15 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        Http::globalOptions(fn (): array => $this->app->make(PinnedClientOptions::class)->current());
-
         if (! $this->app->environment('production')) {
             $this->commands([ReviewSeed::class]);
         }
+
+        Event::listen(Login::class, function (Login $event): void {
+            if (app()->bound('session.store')) {
+                Impersonation::forget(app('session.store'));
+            }
+        });
 
         User::observe(UserObserver::class);
         Setting::observe(SettingObserver::class);
@@ -131,6 +135,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('requests', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('notification-test', fn (Request $request) => Limit::perMinute(6)->by(($request->user()?->id ?: $request->ip()).':'.($request->route('party') instanceof Party ? $request->route('party')->code : '')));
         RateLimiter::for('join', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
+        RateLimiter::for('webhook-global', fn () => Limit::perMinute(TuningSetting::int(TuningSetting::WEBHOOK_GLOBAL_PER_MINUTE))->by('webhook-global'));
         RateLimiter::for('playback', fn (Request $request) => Limit::perMinute(30)->by(($request->user()?->id ?: $request->ip()).':'.($request->route('party') instanceof Party ? $request->route('party')->code : '')));
 
         view()->composer('app', function ($view) {

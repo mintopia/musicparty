@@ -13,12 +13,14 @@ use App\Models\User;
 use App\Services\Music\Data\AlbumRef;
 use App\Services\Music\Data\ArtistRef;
 use App\Services\Music\Data\PlaybackSource;
+use App\Services\Music\Data\PlaybackState;
 use App\Services\Music\Data\Track;
 use App\Services\Music\Fake\FakeMusicProvider;
 use App\Services\Playback\PushedStateRouter;
 use App\Services\Playback\WebPlayerStateMapper;
 use App\Services\PlaybackStatus;
 use App\Services\PlaybackSync;
+use Carbon\CarbonImmutable;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -46,7 +48,7 @@ function webPlayerParty(): array
     Cache::flush();
     $fake = app(FakeMusicProvider::class);
     foreach (['A', 'B'] as $id) {
-        $fake->withTrack(new Track('fake', $id, "Name {$id}", 200000, false, true, new AlbumRef("album-{$id}", 'Album', null), [new ArtistRef('artist1', 'Artist')]));
+        $fake->withTrack(new Track('fake', $id, "Name {$id}", 200000, false, true, new AlbumRef("album-{$id}", 'Album', null), [new ArtistRef('artist1XXXXXXXXXXXXXXX', 'Artist')]));
     }
 
     return [$party, $fake];
@@ -113,7 +115,7 @@ it('broadcasts a refreshed token on the private webplayer channel of each Party 
 
         return $channel instanceof PrivateChannel
             && $channel->name === "private-webplayer.{$mine->code}"
-            && $event->broadcastWith() === ['accessToken' => 'fresh-token'];
+            && $event->broadcastWith() === [];
     });
 });
 
@@ -310,3 +312,34 @@ it('drops a paused Web Player frame from another device after playback moved to 
     'paused from the transferred device' => [true, 'speaker', PlaybackSource::WebPlayer],
     'playing from the web player' => [false, 'dev-1', PlaybackSource::WebPlayer],
 ]);
+
+it('calls the provider once for a repeated unknown track id', function () {
+    [$party, $fake] = webPlayerParty();
+    $channel = "private-webplayer.{$party->code}";
+
+    foreach (range(1, 3) as $i) {
+        new ApplyPushedPlaybackState($channel, 'client-state', json_encode(webPlayerFrame(['uri' => 'fake:track:UNKNOWN', 'timestamp' => 1_760_000_000_000 + $i])), 1_760_000_000_000 + $i)
+            ->handle(app(PushedStateRouter::class), app(PlaybackSync::class));
+    }
+
+    expect($fake->callsTo('getTrack'))->toHaveCount(1);
+});
+
+it('does not look tracks up for frames of an inactive party', function () {
+    [$party, $fake] = webPlayerParty();
+    $party->forceFill(['active' => false])->save();
+
+    new ApplyPushedPlaybackState("private-webplayer.{$party->code}", 'client-state', json_encode(webPlayerFrame(['uri' => 'fake:track:UNSEEN'])))
+        ->handle(app(PushedStateRouter::class), app(PlaybackSync::class));
+
+    expect($fake->callsTo('getTrack'))->toBe([]);
+});
+
+it('does not let the unknown-track negative cache mask polling or webhook syncs', function (PlaybackSource $source) {
+    [$party, $fake] = webPlayerParty();
+    Cache::put("unknown-track:{$party->provider_id}:UNKNOWN", true, 600);
+
+    app(PlaybackSync::class)->apply($party, new PlaybackState(true, 'UNKNOWN', null, 200000, 1000, CarbonImmutable::now(), false, 'off', 'dev-1', null, $source));
+
+    expect($fake->callsTo('getTrack'))->toHaveCount(1);
+})->with([PlaybackSource::Polling, PlaybackSource::Webhook]);

@@ -5,6 +5,7 @@ use App\Models\PartyMember;
 use App\Models\PartyMemberRole;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Playback\WebPlayerGrants;
 use App\Services\Spotify\SpotifyGateway;
 use App\Services\Spotify\SpotifyRelinkRequiredException;
 use Illuminate\Support\Facades\Broadcast;
@@ -120,4 +121,14 @@ it('reports a missing Spotify link or a needed re-link from the token endpoint',
 
     $gateway->shouldReceive('accessToken')->once()->andThrow(new SpotifyRelinkRequiredException);
     $this->actingAs($member)->getJson(route('parties.player.token', $party))->assertStatus(409);
+});
+
+it('records which user was granted the channel for the socket that asked', function () {
+    [$party] = partyWithMember('user');
+    $owner = $party->user;
+    request()->merge(['socket_id' => '9.9']);
+
+    expect(webPlayerChannelAllows($owner, $party))->toBeTrue();
+
+    expect(app(WebPlayerGrants::class)->userIdFor('9.9', "private-webplayer.{$party->code}"))->toBe($owner->id);
 });

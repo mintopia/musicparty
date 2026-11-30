@@ -27,6 +27,7 @@ use App\Support\SpotifyPayload;
 use Closure;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
 use SpotifyWebAPI\SpotifyWebAPI;
 use SpotifyWebAPI\SpotifyWebAPIException;
 use stdClass;
@@ -102,6 +103,25 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
     public function trackUrl(string $trackId): ?string
     {
         return "https://open.spotify.com/track/{$trackId}";
+    }
+
+    public function normalizeTrackId(string $reference): ?string
+    {
+        if (preg_match('#^(?:spotify:track:|https://open\.spotify\.com/(?:intl-[a-z]{2,}/)?track/)([A-Za-z0-9]{22})(?:\?[^\s]*)?$#D', $reference, $matches) === 1) {
+            return $matches[1];
+        }
+
+        return $this->isValidId($reference) ? $reference : null;
+    }
+
+    protected function isValidId(string $id): bool
+    {
+        return preg_match('/^[A-Za-z0-9]{22}$/D', $id) === 1;
+    }
+
+    protected function requireValidId(string $id): string
+    {
+        return $this->isValidId($id) ? $id : throw new InvalidArgumentException('Malformed Spotify id.');
     }
 
     public function resolveTrackReference(string $reference): ?string
@@ -222,6 +242,10 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
 
     public function getTrack(string $id): ?Track
     {
+        if (! $this->isValidId($id)) {
+            return null;
+        }
+
         $payload = SpotifyPayload::object($this->reader()->getTrack($id, ['market' => $this->market()]));
 
         return isset($payload->id) ? SpotifyMapper::track($payload) : null;
@@ -241,6 +265,10 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
 
     public function getAlbum(string $id): ?Album
     {
+        if (! $this->isValidId($id)) {
+            return null;
+        }
+
         return Cache::remember("music.spotify.album.{$id}.{$this->market()}", self::BROWSE_CACHE_SECONDS, function () use ($id): ?Album {
             try {
                 $payload = SpotifyPayload::object($this->reader()->getAlbum($id, ['market' => $this->market()]));
@@ -257,6 +285,10 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
 
     public function getArtist(string $id): ?Artist
     {
+        if (! $this->isValidId($id)) {
+            return null;
+        }
+
         return Cache::remember("music.spotify.artist.{$id}", self::BROWSE_CACHE_SECONDS, function () use ($id): ?Artist {
             try {
                 $payload = SpotifyPayload::object($this->reader()->getArtist($id));
@@ -273,6 +305,10 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
 
     public function getArtistTopTracks(string $id): array
     {
+        if (! $this->isValidId($id)) {
+            return [];
+        }
+
         return Cache::remember("music.spotify.artist.{$id}.top-tracks.{$this->market()}", self::BROWSE_CACHE_SECONDS, function () use ($id): array {
             $result = SpotifyPayload::object($this->reader()->getArtistTopTracks($id, ['market' => $this->market()]));
 
@@ -282,6 +318,10 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
 
     public function getArtistAlbums(string $id, int $page, int $perPage): Page
     {
+        if (! $this->isValidId($id)) {
+            return new Page([], 0, $page, $perPage);
+        }
+
         return Cache::remember("music.spotify.artist.{$id}.albums.{$this->market()}.{$page}.{$perPage}", self::BROWSE_CACHE_SECONDS, function () use ($id, $page, $perPage): Page {
             $result = SpotifyPayload::object($this->reader()->getArtistAlbums($id, [
                 'market' => $this->market(),
@@ -297,6 +337,10 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
 
     public function getPlaylistTracks(string $playlistId): array
     {
+        if (! $this->isValidId($playlistId)) {
+            return [];
+        }
+
         $tracks = [];
         $offset = 0;
         do {
@@ -319,7 +363,8 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
 
     public function appendToPlaylist(string $playlistId, array $tracks): void
     {
-        $ids = array_map(fn (Track $track): string => $track->id, $tracks);
+        $this->requireValidId($playlistId);
+        $ids = array_map(fn (Track $track): string => $this->requireValidId($track->id), $tracks);
         if ($ids !== []) {
             $this->control()->addPlaylistTracks($playlistId, $ids);
         }
@@ -342,6 +387,10 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
 
     public function ownedPlaylist(string $playlistId): ?Playlist
     {
+        if (! $this->isValidId($playlistId)) {
+            return null;
+        }
+
         try {
             $payload = SpotifyPayload::object($this->control()->getPlaylist($playlistId, ['fields' => 'id,name,owner(id,display_name),tracks(total)']));
         } catch (SpotifyWebAPIException $exception) {
@@ -383,6 +432,7 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
 
     public function clearPlaylist(string $playlistId): void
     {
+        $this->requireValidId($playlistId);
         $this->control()->replacePlaylistTracks($playlistId, []);
     }
 
@@ -446,6 +496,7 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
 
     public function sendToPlayer(Track $track): void
     {
+        $this->requireValidId($track->id);
         $this->playerCommand(fn (SpotifyWebAPI $api): bool => $api->queue($track->id));
     }
 
@@ -457,6 +508,8 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
 
     public function playInContext(string $playlistId, Track $track, ?string $deviceId = null, int $positionMs = 0): void
     {
+        $this->requireValidId($playlistId);
+        $this->requireValidId($track->id);
         // Spotify ignores an offset into an empty context, so the track sits in the playlist only while it starts.
         $this->control()->replacePlaylistTracks($playlistId, [$track->id]);
         try {

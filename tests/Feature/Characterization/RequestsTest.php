@@ -42,9 +42,9 @@ function reqMember(Party $party, string $role = 'user'): PartyMember
     };
 }
 
-function reqTrack(string $id = 'track1', array $overrides = []): object
+function reqTrack(string $id = 'track1XXXXXXXXXXXXXXXX', array $overrides = []): object
 {
-    $track = FakeSpotify::track($id, $overrides['name'] ?? 'Test Track');
+    $track = FakeSpotify::track(reqSpotifyId($id), $overrides['name'] ?? 'Test Track');
     foreach ($overrides as $key => $value) {
         $track->{$key} = $value;
     }
@@ -79,7 +79,7 @@ function reqModeration(Party $party, PartyModerationType $type, string $value, b
 
 function reqWaiting(Party $party, User $user, string $spotifyId = 'other', string $name = 'Other Track'): UpcomingSong
 {
-    $song = Song::fromTrack(SpotifyMapper::track(FakeSpotify::track($spotifyId, $name)));
+    $song = Song::fromTrack(SpotifyMapper::track(FakeSpotify::track(reqSpotifyId($spotifyId), $name)));
 
     return UpcomingSong::factory()->for($party)->for($song)->for($user)->waiting()->create();
 }
@@ -98,11 +98,16 @@ function reqThrowingSpotify(Throwable $exception): void
     app()->bind(SpotifyWebAPI::class, fn () => $fake);
 }
 
+function reqSpotifyId(string $id): string
+{
+    return str_pad($id, 22, 'X');
+}
+
 function reqPost(Party $party, User $user, string $spotifyId)
 {
     Sanctum::actingAs($user);
 
-    return test()->postJson(route('api.v1.parties.upcomingsongs.store', [$party]), ['provider_track_id' => $spotifyId]);
+    return test()->postJson(route('api.v1.parties.upcomingsongs.store', [$party]), ['provider_track_id' => reqSpotifyId($spotifyId)]);
 }
 
 beforeEach(fn () => reqUseSpotifyProvider());
@@ -353,11 +358,11 @@ describe('RequestRules', function () {
     describe('blocklist moderation', function () {
         $matching = [
             'track name' => [PartyModerationType::mtName, 'Test Track', 'Track is not allowed'],
-            'track id' => [PartyModerationType::mtId, 'track1', 'Track is not allowed'],
+            'track id' => [PartyModerationType::mtId, 'track1XXXXXXXXXXXXXXXX', 'Track is not allowed'],
             'artist name' => [PartyModerationType::mtArtist, 'Test Artist', 'Artist is not allowed'],
-            'artist id' => [PartyModerationType::mtArtistId, 'artist1', 'Artist is not allowed'],
+            'artist id' => [PartyModerationType::mtArtistId, 'artist1XXXXXXXXXXXXXXX', 'Artist is not allowed'],
             'album name' => [PartyModerationType::mtAlbum, 'Test Album', 'Album is not allowed'],
-            'album id' => [PartyModerationType::mtAlbumId, 'album-track1', 'Album is not allowed'],
+            'album id' => [PartyModerationType::mtAlbumId, 'album-track1XXXXXXXXXXXXXXXX', 'Album is not allowed'],
         ];
 
         it('rejects a matching track with the rule specific reason', function (PartyModerationType $type, string $value, string $reason) {
@@ -483,9 +488,9 @@ describe('RequestRules', function () {
                 reqSpotifyTrack(reqTrack('dirty', ['explicit' => true])),
             ]);
 
-            expect($result['clean']->allowed)->toBeTrue()
-                ->and($result['dirty']->allowed)->toBeFalse()
-                ->and($result['dirty']->reason)->toBe('Explicit songs are not allowed');
+            expect($result[reqSpotifyId('clean')]->allowed)->toBeTrue()
+                ->and($result[reqSpotifyId('dirty')]->allowed)->toBeFalse()
+                ->and($result[reqSpotifyId('dirty')]->reason)->toBe('Explicit songs are not allowed');
         });
     });
 
@@ -528,7 +533,7 @@ describe('UpcomingSongController::store', function () {
         $member = reqMember($party);
         FakeSpotify::install()->respond('getTrack', reqTrack());
 
-        reqPost($party, $member->user, 'track1')
+        reqPost($party, $member->user, 'track1XXXXXXXXXXXXXXXX')
             ->assertBadRequest()
             ->assertJsonPath('message', 'Party is not accepting requests');
     });
@@ -538,7 +543,7 @@ describe('UpcomingSongController::store', function () {
         $member = reqMember($party, 'banned');
         FakeSpotify::install()->respond('getTrack', reqTrack());
 
-        reqPost($party, $member->user, 'track1')
+        reqPost($party, $member->user, 'track1XXXXXXXXXXXXXXXX')
             ->assertBadRequest()
             ->assertJsonPath('message', 'You are not allowed to make requests');
     });
@@ -549,7 +554,7 @@ describe('UpcomingSongController::store', function () {
         reqWaiting($party, $member->user);
         FakeSpotify::install()->respond('getTrack', reqTrack());
 
-        reqPost($party, $member->user, 'track1')
+        reqPost($party, $member->user, 'track1XXXXXXXXXXXXXXXX')
             ->assertBadRequest()
             ->assertJsonPath('message', 'You are not allowed to request any more songs');
     });
@@ -560,7 +565,7 @@ describe('UpcomingSongController::store', function () {
         reqModeration($party, PartyModerationType::mtArtist, 'Test Artist');
         FakeSpotify::install()->respond('getTrack', reqTrack());
 
-        reqPost($party, $member->user, 'track1')
+        reqPost($party, $member->user, 'track1XXXXXXXXXXXXXXXX')
             ->assertBadRequest()
             ->assertJsonPath('message', 'Artist is not allowed');
     });
@@ -591,7 +596,7 @@ describe('UpcomingSongController::store', function () {
         $party = reqParty(['allow_requests' => true]);
         FakeSpotify::install()->respond('getTrack', reqTrack());
 
-        reqPost($party, User::factory()->create(), 'track1')->assertForbidden();
+        reqPost($party, User::factory()->create(), 'track1XXXXXXXXXXXXXXXX')->assertForbidden();
 
         expect(UpcomingSong::count())->toBe(0);
     });
@@ -609,7 +614,7 @@ describe('UpcomingSongController::store', function () {
     it('returns 401 for an unauthenticated post', function () {
         $party = reqParty(['allow_requests' => true]);
 
-        $this->postJson(route('api.v1.parties.upcomingsongs.store', [$party]), ['provider_track_id' => 'track1'])->assertUnauthorized();
+        $this->postJson(route('api.v1.parties.upcomingsongs.store', [$party]), ['provider_track_id' => 'track1XXXXXXXXXXXXXXXX'])->assertUnauthorized();
     });
 
     it('adds a vote to an existing waiting request without re-running checks or creating a second request', function () {

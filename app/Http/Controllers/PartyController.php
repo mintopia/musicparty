@@ -105,12 +105,12 @@ class PartyController extends Controller
             'spotifyNeedsRelink' => $canManage && $request->user()?->can('link-spotify') && app(MusicProviderFactory::class)->partyNeedsRelink($party),
             'relinkUrl' => route('linkedaccounts.create', 'spotify'),
             'searchUrl' => route('parties.search', $party->code),
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
             'myRating' => $party->ratingBy($this->resolveAuthenticatedUser($request)),
         ]);
     }
 
-    public function tv(Party $party): Response
+    public function tv(Request $request, Party $party): Response
     {
         return Inertia::render('Parties/Tv', [
             'party' => [
@@ -118,7 +118,7 @@ class PartyController extends Controller
                 'name' => $party->name,
                 'qrSvg' => QrCode::svg(route('parties.show', $party->code)),
             ],
-            'state' => $party->getState(...),
+            'state' => fn (): object => $party->stateFor($request->user()),
         ]);
     }
 
@@ -132,7 +132,7 @@ class PartyController extends Controller
             'canEditCode' => $isAdmin,
             'providerName' => ucfirst((string) $party->provider_id),
             'hostName' => $party->user->nickname,
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
             'tab' => $this->settingsTab($request->query('tab')),
             'mods' => fn () => $mods->presentFor($party),
             'notifications' => fn () => app(NotificationPresenter::class)->for($party),

@@ -81,7 +81,7 @@ it('does not grant admin or party creation to ordinary members', function () {
 
 it('flags an impersonated session', function () {
     $this->actingAs(User::factory()->create(), 'sanctum')
-        ->withSession(['impersonating' => true])
+        ->withSession(['impersonatedUserId' => 1])
         ->get(route('inertia.shell'))
         ->assertInertia(fn (Assert $page) => $page->where('auth.user.impersonating', true));
 });

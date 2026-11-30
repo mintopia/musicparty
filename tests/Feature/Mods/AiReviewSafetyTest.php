@@ -15,7 +15,6 @@ use App\Services\Music\Fake\FakeMusicProvider;
 use App\Services\Requests\RequestOutcome;
 use App\Services\Requests\RequestRules;
 use App\Support\Outbound\HostResolver;
-use App\Support\Outbound\PinnedClientOptions;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -93,7 +92,6 @@ it('does not leave pinned options behind when the provider call fails', function
     Http::fake(['llm.example.test/*' => Http::response('boom', 500)]);
 
     expect(($this->check)()->outcome)->toBe(RequestOutcome::Allow);
-    expect(app(PinnedClientOptions::class)->current())->toBe([]);
 
     $after = null;
     Http::fake(function ($request, $options) use (&$after) {

@@ -2,8 +2,22 @@
 
 namespace App\Support\Outbound;
 
+use Symfony\Component\HttpFoundation\IpUtils;
+
 class EndpointGuard
 {
+    private const array DENIED_RANGES = [
+        '169.254.0.0/16',
+        'fe80::/10',
+        'fc00::/7',
+        '100.64.0.0/10',
+        '192.0.0.0/24',
+        '198.18.0.0/15',
+        '64:ff9b::/96',
+        '64:ff9b:1::/48',
+        '2002::/16',
+    ];
+
     public function __construct(protected HostResolver $resolver) {}
 
     protected function internalAddress(): UnsafeEndpointException
@@ -73,20 +87,17 @@ class EndpointGuard
 
     protected function isInternal(string $ip): bool
     {
-        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false
-            || $this->isLinkLocal($ip);
-    }
-
-    protected function isLinkLocal(string $ip): bool
-    {
         $packed = inet_pton($ip);
         if ($packed === false) {
             return true;
         }
-        if (strlen($packed) === 4) {
-            return ord($packed[0]) === 169 && ord($packed[1]) === 254;
+        if (strlen($packed) === 16 && str_starts_with($packed, str_repeat("\0", 10)."\xff\xff")) {
+            $mapped = inet_ntop(substr($packed, 12));
+
+            return $mapped === false || $this->isInternal($mapped);
         }
 
-        return (ord($packed[0]) === 0xFE && (ord($packed[1]) & 0xC0) === 0x80) || (ord($packed[0]) & 0xFE) === 0xFC;
+        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false
+            || IpUtils::checkIp($ip, self::DENIED_RANGES);
     }
 }

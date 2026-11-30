@@ -411,10 +411,10 @@ jobs:
           DB_DATABASE: musicparty
           DB_USERNAME: musicparty
           DB_PASSWORD: ci-compose-db-password
-          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          APP_KEY: base64:Y2ktY29tcG9zZS1hcHAta2V5LTMyLWJ5dGVzLWxvbmc=
           REVERB_APP_ID: ci-compose
-          REVERB_APP_KEY: ci-compose-key
-          REVERB_APP_SECRET: ci-compose-secret
+          REVERB_APP_KEY: ci-compose-reverb-key
+          REVERB_APP_SECRET: ci-compose-reverb-secret
         run: |
           docker compose -f example/docker-compose.yml config --quiet
 
@@ -453,6 +453,17 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Require release tags to be on main
+        if: ${{ github.ref_type == 'tag' }}
+        run: |
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
+            echo "::error::$GITHUB_SHA is not an ancestor of main; refusing to publish a versioned image."
+            exit 1
+          fi
 
       - uses: docker/setup-buildx-action@v3
 

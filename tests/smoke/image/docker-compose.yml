@@ -12,8 +12,8 @@ x-app: &app
     DB_PASSWORD: smoke-db-password
     REDIS_HOST: redis
     REVERB_APP_ID: smoke
-    REVERB_APP_KEY: smoke-key
-    REVERB_APP_SECRET: smoke-secret
+    REVERB_APP_KEY: smoke-reverb-key-0123
+    REVERB_APP_SECRET: smoke-reverb-secret-0123
     REVERB_UPSTREAM_HOST: reverb
     REVERB_UPSTREAM_PORT: "8080"
     PUID: "1000"

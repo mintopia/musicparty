@@ -281,6 +281,11 @@ class FakeMusicProvider implements MusicProvider, ProviderPlayback
         return null;
     }
 
+    public function normalizeTrackId(string $reference): ?string
+    {
+        return $reference;
+    }
+
     public function resolveTrackReference(string $reference): ?string
     {
         return preg_match('/^fake:track:([A-Za-z0-9-]+)$/D', $reference, $matches) === 1 ? $matches[1] : null;

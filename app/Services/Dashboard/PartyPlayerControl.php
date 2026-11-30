@@ -43,7 +43,7 @@ class PartyPlayerControl
      * @param  UpcomingSong|false|null  $sent  The already-loaded Sent to Player Request (null for none); false to look it up.
      * @return array<string, mixed>
      */
-    public function control(Party $party, UpcomingSong|false|null $sent = false): array
+    public function control(Party $party, bool $revealDevices, UpcomingSong|false|null $sent = false): array
     {
         $needsRelink = $this->providers->partyNeedsRelink($party);
         $state = $needsRelink ? null : $this->playback($party);
@@ -54,8 +54,8 @@ class PartyPlayerControl
         return [
             'playingFrom' => $playingFrom,
             'nowPlaying' => $this->nowPlaying($party),
-            'health' => $this->health($party, $recalled, $needsRelink),
-            'start' => $this->start($party, $state, $playingFrom['kind'], $playing, $needsRelink, $sent),
+            'health' => $this->health($party, $recalled, $needsRelink, $revealDevices),
+            'start' => $this->start($party, $state, $playingFrom['kind'], $playing, $needsRelink, $sent, $revealDevices),
         ];
     }
 
@@ -130,7 +130,7 @@ class PartyPlayerControl
     /**
      * @return array<string, mixed>
      */
-    private function health(Party $party, ?PlaybackState $state, bool $needsRelink): array
+    private function health(Party $party, ?PlaybackState $state, bool $needsRelink, bool $revealDevice): array
     {
         $source = $party->playback_source;
         if ($source === PlaybackSource::Encore && ! $party->isEncoreActive()) {
@@ -156,7 +156,9 @@ class PartyPlayerControl
                 'connected' => $connected,
                 'staleAfterSeconds' => $staleAfter,
             ],
-            'device' => ['id' => $state->deviceId ?? $party->recent_device_id, 'name' => $state->deviceName ?? $party->device_name],
+            'device' => $revealDevice
+                ? ['id' => $state->deviceId ?? $party->recent_device_id, 'name' => $state->deviceName ?? $party->device_name]
+                : ['id' => null, 'name' => null],
             'receivedAt' => $party->playback_received_at?->toIso8601String(),
             'link' => $needsRelink ? 'relink_required' : 'connected',
             'polling' => ! $party->poll ? 'off' : ($connected === true || $party->hasFreshPushedPlayback() ? 'backup' : 'on'),
@@ -166,7 +168,7 @@ class PartyPlayerControl
     /**
      * @return array<string, mixed>
      */
-    private function start(Party $party, ?PlaybackState $state, string $playingFromKind, bool $playing, bool $needsRelink, UpcomingSong|false|null $sent): array
+    private function start(Party $party, ?PlaybackState $state, string $playingFromKind, bool $playing, bool $needsRelink, UpcomingSong|false|null $sent, bool $revealDevices): array
     {
         $empty = ['target' => null, 'devices' => [], 'selectedDeviceId' => null];
 
@@ -193,8 +195,8 @@ class PartyPlayerControl
         return [
             'state' => $kind,
             'target' => $target === null ? null : $this->targetPresentation($party, $target),
-            'devices' => array_map(fn (Device $device): array => $this->devices->devicePresentation($party, $device), $devices),
-            'selectedDeviceId' => $this->devices->selectedDeviceId($party, $usable),
+            'devices' => $revealDevices ? array_map(fn (Device $device): array => $this->devices->devicePresentation($party, $device), $devices) : [],
+            'selectedDeviceId' => $revealDevices ? $this->devices->selectedDeviceId($party, $usable) : null,
         ];
     }
 

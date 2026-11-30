@@ -12,7 +12,6 @@ use App\Services\Requests\RequestDecision;
 use App\Services\Requests\RequestMode;
 use App\Services\Requests\RequestRule;
 use App\Support\Outbound\EndpointGuard;
-use App\Support\Outbound\PinnedClientOptions;
 use App\Support\Outbound\UnsafeEndpointException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -29,7 +28,7 @@ class AiRequestReviewRule implements RequestRule
 
     public const VERDICT_TTL_SECONDS = 300;
 
-    public function __construct(protected ModSettingsStore $settings, protected PartyMods $partyMods, protected DecisionModelReviewer $decisionModel, protected AiReviewLog $log, protected PartyVibeSummary $vibe, protected AiReviewRecorder $recorder, protected EndpointGuard $guard, protected AiReviewBreaker $breaker, protected PinnedClientOptions $clientOptions) {}
+    public function __construct(protected ModSettingsStore $settings, protected PartyMods $partyMods, protected DecisionModelReviewer $decisionModel, protected AiReviewLog $log, protected PartyVibeSummary $vibe, protected AiReviewRecorder $recorder, protected EndpointGuard $guard, protected AiReviewBreaker $breaker) {}
 
     public function decide(RequestContext $context, Track $track): RequestDecision
     {
@@ -78,13 +77,13 @@ class AiRequestReviewRule implements RequestRule
             $timeout = $this->timeout($context->party);
             $endpoint = $this->setting($context->party, 'endpoint');
             $addresses = is_string($endpoint) && $endpoint !== '' ? $this->guard->assertSafe($endpoint, $this->allowsInternalEndpoints()) : [];
-            $provider = $this->providerName($context->party);
+            $options = $this->guard->pinnedOptions(is_string($endpoint) && $endpoint !== '' ? $endpoint : 'https://api.openai.com', $addresses);
+            $provider = $this->providerName($context->party, $options);
             $partyContext = $this->partyContext($context->party);
             $log += ['provider' => $provider, 'model' => $model, 'timeout' => $timeout, 'party_context_included' => $partyContext !== null];
             $trace->model = $model;
             $trace->endpointHost = is_string($endpoint) ? (parse_url($endpoint, PHP_URL_HOST) ?: null) : null;
-            $options = $this->guard->pinnedOptions(is_string($endpoint) && $endpoint !== '' ? $endpoint : 'https://api.openai.com', $addresses);
-            [$verdict, $reason] = $this->withClientOptions($options, fn (): array => $this->prompt($track, $guidelines, $provider, $model, $timeout, $partyContext, $log, $trace));
+            [$verdict, $reason] = $this->prompt($track, $guidelines, $provider, $model, $timeout, $partyContext, $log, $trace);
 
             $decision = $this->logged($this->interpret($verdict, $reason), $log, $startedAt, is_string($verdict) ? "verdict:{$verdict}" : 'no_verdict', $trace);
 
@@ -118,23 +117,6 @@ class AiRequestReviewRule implements RequestRule
         $values['allow_internal_endpoints'] = $this->allowsInternalEndpoints();
 
         return substr(hash('sha256', serialize($values)), 0, 16);
-    }
-
-    /**
-     * @template T
-     *
-     * @param  array<string, mixed>  $options
-     * @param  callable(): T  $callback
-     * @return T
-     */
-    protected function withClientOptions(array $options, callable $callback): mixed
-    {
-        $this->clientOptions->use($options);
-        try {
-            return $callback();
-        } finally {
-            $this->clientOptions->clear();
-        }
     }
 
     protected function timeout(Party $party): int
@@ -264,9 +246,12 @@ class AiRequestReviewRule implements RequestRule
         };
     }
 
-    protected function providerName(Party $party): string
+    /**
+     * @param  array<string, mixed>  $httpOptions
+     */
+    protected function providerName(Party $party, array $httpOptions): string
     {
-        $config = ['driver' => self::DRIVER_OPENAI_COMPATIBLE, 'key' => $this->setting($party, 'api_key')];
+        $config = ['driver' => PinnedOpenAiCompatibleProvider::DRIVER, 'key' => $this->setting($party, 'api_key'), 'http_options' => $httpOptions];
         $endpoint = $this->setting($party, 'endpoint');
         if (is_string($endpoint) && $endpoint !== '') {
             $config['url'] = $endpoint;

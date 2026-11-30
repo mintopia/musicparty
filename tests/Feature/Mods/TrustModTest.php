@@ -17,6 +17,7 @@ use App\Services\ModDataStore;
 use App\Services\ModSettingsStore;
 use App\Services\QueueSelector;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Validation\ValidationException;
 
 function trustParty(bool $enable = true): array
 {
@@ -198,4 +199,16 @@ it('fails the command for an unknown party code', function () {
     $this->artisan('party:calculatetrust', ['party' => 'NOPE'])
         ->expectsOutputToContain('Unable to find a party with code NOPE')
         ->assertFailed();
+});
+
+it('rejects a trusted user who is not a member of the party and leaks nothing about them', function () {
+    [$party, $users] = trustParty();
+    $outsider = User::factory()->create();
+
+    expect(fn () => app(ModSettingsStore::class)->set($party, TrustMod::CODE, 'trusted_user_id', $outsider->id))
+        ->toThrow(ValidationException::class);
+
+    $presented = collect(app(ModSettingsStore::class)->presentFor($party))->firstWhere('code', TrustMod::CODE);
+    $row = collect($presented['settings'])->firstWhere('code', 'trusted_user_id');
+    expect($row['value_label'])->toBeNull()->and($row['value_avatar'])->toBeNull();
 });

@@ -91,7 +91,7 @@ class PartyMemberController extends Controller
 
         return Inertia::render('Parties/Members/Index', [
             'party' => $this->partyProps($party, $request->user()?->can('update', $party) ?? false),
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
             'roles' => $this->orderedRoles()
                 ->map(fn (PartyMemberRole $role): array => ['code' => $role->code, 'name' => $role->name, 'count' => (int) ($roleCounts[$role->id] ?? 0)])
                 ->values(),
@@ -144,7 +144,7 @@ class PartyMemberController extends Controller
 
         return Inertia::render('Parties/Members/Show', [
             'party' => $this->partyProps($party, $canManage),
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
             'member' => [
                 ...$this->memberProps($user),
                 'lastRequestAt' => format_moment($requestedSongs->first()?->created_at),
@@ -163,7 +163,7 @@ class PartyMemberController extends Controller
     {
         return Inertia::render('Parties/Members/Edit', [
             'party' => $this->partyProps($party, true),
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
             'member' => $this->memberProps($user),
             'isSelf' => $request->user()?->id === $user->user_id,
             'roles' => $this->orderedRoles()->map(fn (PartyMemberRole $role): array => ['code' => $role->code, 'name' => $role->name])->values(),

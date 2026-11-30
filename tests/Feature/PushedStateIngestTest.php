@@ -3,14 +3,19 @@
 use App\Jobs\ApplyPushedPlaybackState;
 use App\Listeners\DispatchPushedPlaybackState;
 use App\Models\Party;
+use App\Models\PartyMember;
+use App\Models\PartyMemberRole;
+use App\Models\User;
 use App\Services\Music\Data\PlaybackSource;
 use App\Services\Music\Data\PlaybackState;
 use App\Services\Playback\PushedStateMapper;
 use App\Services\Playback\PushedStateRouter;
+use App\Services\Playback\WebPlayerGrants;
 use App\Services\PlaybackSync;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Reverb\Application;
 use Laravel\Reverb\Contracts\Connection;
 use Laravel\Reverb\Contracts\WebSocketConnection;
@@ -98,6 +103,7 @@ function runIngest(?PushedStateMapper $mapper, string $channel, mixed $data, str
 
 it('dispatches a queued job for client events with only channel, event and data', function () {
     Queue::fake();
+    Party::factory()->create(['code' => 'ABC', 'active' => true]);
 
     $connection = ingestConnection();
     subscribeConnection($connection, 'private-encore.ABC');
@@ -135,21 +141,23 @@ it('drops client events on a subscribed channel that no mapper owns', function (
     Queue::assertNothingPushed();
 });
 
-it('rate limits client events per connection and recovers after the window', function () {
+it('rate limits client events per channel across connections and recovers after the window', function () {
     Queue::fake();
-    DispatchPushedPlaybackState::reset();
+    Party::factory()->create(['code' => 'ABC', 'active' => true]);
     $this->freezeTime();
-    $connection = ingestConnection();
-    subscribeConnection($connection, 'private-encore.ABC');
+    $first = ingestConnection('1.1');
+    $second = ingestConnection('2.2');
+    subscribeConnection($first, 'private-encore.ABC');
+    subscribeConnection($second, 'private-encore.ABC');
     $frame = ['event' => 'client-playback_state', 'channel' => 'private-encore.ABC', 'data' => '{}'];
 
-    foreach (range(1, 65) as $ignored) {
-        receive($frame, $connection);
+    foreach (range(1, 65) as $i) {
+        receive($frame, $i % 2 === 0 ? $first : $second);
     }
     Queue::assertPushed(ApplyPushedPlaybackState::class, 60);
 
     $this->travel(10)->seconds();
-    receive($frame, $connection);
+    receive($frame, $first);
     Queue::assertPushed(ApplyPushedPlaybackState::class, 61);
 });
 
@@ -211,4 +219,80 @@ it('drops a frame the mapper cannot turn into state', function () {
 
     Log::shouldHaveReceived('debug')->with(Mockery::pattern('/no playback state/'));
     expect($party->fresh()->playback_source)->toBeNull();
+});
+
+function grantWebPlayerChannel(User $user, Party $party, string $socketId = '123.456'): string
+{
+    $channel = "private-webplayer.{$party->code}";
+    app(WebPlayerGrants::class)->record($socketId, $channel, $user);
+
+    return $channel;
+}
+
+it('queues a Web Player frame only while the sending user still holds the player ability', function () {
+    Queue::fake();
+    $party = Party::factory()->create(['active' => true]);
+    $coOwner = User::factory()->create();
+    $ownerRole = PartyMemberRole::query()->forceCreate(['code' => 'owner', 'name' => 'Owner']);
+    $userRole = PartyMemberRole::query()->forceCreate(['code' => 'user', 'name' => 'User']);
+    $row = new PartyMember;
+    $row->party_id = $party->id;
+    $row->user_id = $coOwner->id;
+    $row->role_id = $ownerRole->id;
+    $row->save();
+
+    $connection = ingestConnection();
+    $channel = grantWebPlayerChannel($coOwner, $party);
+    subscribeConnection($connection, $channel);
+
+    receive(['event' => 'client-state', 'channel' => $channel, 'data' => '{}'], $connection);
+    Queue::assertPushed(ApplyPushedPlaybackState::class, 1);
+
+    $row->role_id = $userRole->id;
+    $row->save();
+    receive(['event' => 'client-state', 'channel' => $channel, 'data' => '{}'], $connection);
+
+    Queue::assertPushed(ApplyPushedPlaybackState::class, 1);
+});
+
+it('drops a Web Player frame from a connection with no recorded channel grant', function () {
+    Queue::fake();
+    $party = Party::factory()->create();
+    $connection = ingestConnection();
+    $channel = "private-webplayer.{$party->code}";
+    subscribeConnection($connection, $channel);
+
+    receive(['event' => 'client-state', 'channel' => $channel, 'data' => '{}'], $connection);
+
+    Queue::assertNothingPushed();
+});
+
+it('queues nothing for an inactive party on either channel family', function (string $prefix, string $event) {
+    Queue::fake();
+    $party = Party::factory()->create(['active' => false]);
+    $channel = $prefix.$party->code;
+    $connection = ingestConnection();
+    subscribeConnection($connection, $channel);
+
+    receive(['event' => $event, 'channel' => $channel, 'data' => '{}'], $connection);
+
+    Queue::assertNothingPushed();
+})->with([
+    'encore' => ['private-encore.', 'client-playback_state'],
+    'web player' => ['private-webplayer.', 'client-state'],
+]);
+
+it('counts frames against the channel limit before checking the sender', function () {
+    Queue::fake();
+    $party = Party::factory()->create(['active' => true]);
+    $connection = ingestConnection();
+    $channel = "private-webplayer.{$party->code}";
+    subscribeConnection($connection, $channel);
+
+    foreach (range(1, 3) as $ignored) {
+        receive(['event' => 'client-state', 'channel' => $channel, 'data' => '{}'], $connection);
+    }
+
+    Queue::assertNothingPushed();
+    expect(RateLimiter::attempts("pushed-frames:{$channel}"))->toBe(3);
 });

@@ -6,8 +6,10 @@ use App\Jobs\RefreshPartyVibeSummary;
 use App\Models\PlayedSong;
 use App\Models\Vote;
 use App\Mods\PartyMods;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Ai\Ai;
 
 class AiRequestReviewServiceProvider extends ServiceProvider
 {
@@ -18,6 +20,8 @@ class AiRequestReviewServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Ai::extend(PinnedOpenAiCompatibleProvider::DRIVER, fn ($app, array $config) => new PinnedOpenAiCompatibleProvider($config, $app->make(Dispatcher::class)));
+
         $refresh = function (Vote|PlayedSong $model): void {
             $party = $model instanceof Vote ? $model->upcomingSong->party : $model->party;
             if (app(PartyMods::class)->isEnabled($party, AiRequestReviewMod::CODE)) {

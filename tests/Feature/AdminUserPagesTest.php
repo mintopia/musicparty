@@ -274,7 +274,6 @@ it('refuses to delete the only linked account', function () {
 it('impersonates a user', function () {
     $this->actingAs($this->admin)->post(route('admin.users.impersonate', $this->target))
         ->assertRedirect(route('home'))
-        ->assertSessionHas('impersonating', true)
         ->assertSessionHas('originalUserId', $this->admin->id);
 
     expect(auth('web')->id())->toBe($this->target->id);
@@ -282,10 +281,10 @@ it('impersonates a user', function () {
 
 it('leaves impersonation back to the impersonated user page', function () {
     $this->actingAs($this->target)
-        ->withSession(['impersonating' => true, 'originalUserId' => $this->admin->id])
+        ->withSession(['originalUserId' => $this->admin->id, 'impersonatedUserId' => $this->target->id])
         ->post(route('admin.unimpersonate'))
         ->assertRedirect(route('admin.users.show', $this->target))
-        ->assertSessionMissing('impersonating');
+        ->assertSessionMissing('impersonatedUserId');
 
     expect(auth('web')->id())->toBe($this->admin->id);
 });
@@ -296,7 +295,7 @@ it('forbids leaving impersonation when not impersonating', function () {
 
 it('no longer leaves impersonation over GET', function () {
     $this->actingAs($this->target)
-        ->withSession(['impersonating' => true, 'originalUserId' => $this->admin->id])
+        ->withSession(['originalUserId' => $this->admin->id, 'impersonatedUserId' => $this->target->id])
         ->get('/admin/unimpersonate')
         ->assertStatus(405);
 });

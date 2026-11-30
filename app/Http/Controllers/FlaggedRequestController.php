@@ -35,7 +35,7 @@ class FlaggedRequestController extends Controller
             'party' => ['code' => $party->code, 'name' => $party->name, 'canModerate' => true, 'canManage' => $request->user()?->can('update', $party) ?? false, 'flagRequests' => $party->flag_requests],
             'flagged' => $flagged->listFor($party),
             'moderationTabs' => $tabs->for($party),
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
         ]);
     }
 

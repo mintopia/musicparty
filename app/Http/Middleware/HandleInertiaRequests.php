@@ -12,6 +12,7 @@ use App\Mods\PartyMods;
 use App\Services\ActiveTheme;
 use App\Services\RealtimeConfig;
 use App\Services\Requests\ModerationTabs;
+use App\Support\Impersonation;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -69,7 +70,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...$user->toRef(),
             'roles' => $user->roles->map(fn (Role $role): string => $role->code)->values()->all(),
-            'impersonating' => (bool) request()->session()->get('impersonating', false),
+            'impersonating' => Impersonation::active(request()->session()),
         ];
     }
 

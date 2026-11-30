@@ -12,6 +12,7 @@ use App\Services\Music\MusicProviderFactory;
 use App\Services\Requests\ModerationTabs;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -50,7 +51,7 @@ class PartyModerationController extends Controller
 
         return Inertia::render('Parties/Moderation/Index', [
             'party' => $this->partyProps($party),
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
             'moderations' => $moderations,
             'filters' => ['q' => $search, 'state' => $state ?? '', 'action' => $action ?? '', 'pattern' => $pattern],
             'counts' => [
@@ -67,16 +68,22 @@ class PartyModerationController extends Controller
 
     public function create(Party $party, Request $request): Response
     {
-        $track = $request->has('track')
-            ? app(MusicProviderFactory::class)->forParty($party, Purpose::Control)->findTrack((string) $request->input('track'))
-            : null;
+        $track = null;
+        if ($request->has('track')) {
+            $provider = app(MusicProviderFactory::class)->forParty($party, Purpose::Control);
+            $trackId = $provider->normalizeTrackId((string) $request->input('track'));
+            if ($trackId === null) {
+                throw ValidationException::withMessages(['track' => 'The track is not a valid track id.']);
+            }
+            $track = $provider->findTrack($trackId);
+        }
 
         $moderation = new PartyModeration;
         $moderation->party()->associate($party);
 
         return Inertia::render('Parties/Moderation/Create', [
             'party' => $this->partyProps($party),
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
             'types' => PartyModerationType::getHumanReadableTypes(),
             'actions' => PartyModerationAction::getHumanReadableActions(),
             'moderation' => $this->present($moderation),
@@ -101,11 +108,11 @@ class PartyModerationController extends Controller
             ->with('successMessage', 'Rule created.');
     }
 
-    public function edit(Party $party, PartyModeration $moderation): Response
+    public function edit(Party $party, PartyModeration $moderation, Request $request): Response
     {
         return Inertia::render('Parties/Moderation/Edit', [
             'party' => $this->partyProps($party),
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
             'types' => PartyModerationType::getHumanReadableTypes(),
             'actions' => PartyModerationAction::getHumanReadableActions(),
             'moderation' => $this->present($moderation),

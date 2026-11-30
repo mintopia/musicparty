@@ -89,7 +89,8 @@ it('renders the page without results when there is no query', function () {
             ->where('params.query', null)
             ->where('results', null)
             ->where('playerState.code', $this->party->code)
-            ->has('playerState.now'));
+            ->has('playerState.now')
+            ->missing('playerState.backup_playlist_id'));
 });
 
 it('marks queued tracks and reports why a banned member cannot request', function () {
