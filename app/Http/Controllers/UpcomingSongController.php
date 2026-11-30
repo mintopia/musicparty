@@ -128,7 +128,7 @@ class UpcomingSongController extends Controller
                 'mine' => (int) ($counts->mine ?? 0),
             ],
             'songs' => $songs,
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
         ]);
     }
 
@@ -219,7 +219,7 @@ class UpcomingSongController extends Controller
                 'url' => route('parties.ai-reviews.show', [$party->code, $review->id]),
             ] : null,
             'history' => $this->history($song, $review, $played, $other),
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
         ]);
     }
 

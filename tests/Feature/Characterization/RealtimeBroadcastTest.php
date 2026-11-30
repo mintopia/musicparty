@@ -56,14 +56,16 @@ it('shapes the party update payload as the party state', function () {
     $payload = new PartyUpdatedEvent(realtimeParty())->broadcastWith();
 
     expect($payload)->toHaveKeys([
-        'code', 'name', 'backup_playlist_id', 'status', 'now', 'current', 'next',
+        'code', 'name', 'status', 'now', 'current', 'next',
         'show_qrcode', 'created_at', 'updated_at',
     ])
+        ->and($payload)->not->toHaveKey('backup_playlist_id')
         ->and($payload['code'])->toBe('RTPT')
         ->and($payload['status'])->toBeObject()
         ->and((array) $payload['status'])->toHaveKeys([
             'device', 'repeat', 'shuffle', 'active', 'isPlaying', 'progress', 'progressMs', 'length', 'updatedAt', 'sampledAt',
-        ]);
+        ])
+        ->and($payload['status']->device)->toBeNull();
 });
 
 it('broadcasts an upcoming song update on the private party channel with the song shape', function () {
