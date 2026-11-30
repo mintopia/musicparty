@@ -30,7 +30,7 @@ function submit(): void {
 onMounted(() => {
     keepalive = setInterval(() => {
         void fetch(ping().url);
-    }, 60000);
+    }, 600000);
 });
 
 onBeforeUnmount(() => {

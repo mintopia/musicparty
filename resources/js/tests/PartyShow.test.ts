@@ -128,18 +128,18 @@ describe('Party show page', () => {
         expect(inertia.get).toHaveBeenCalledWith('/parties/ABCD/search', {query: 'abba'});
     });
 
-    it('pings every 60 seconds and stops after unmount', async () => {
+    it('pings every 10 minutes and stops after unmount', async () => {
         vi.useFakeTimers();
         const fetchMock = vi.fn().mockResolvedValue({});
         vi.stubGlobal('fetch', fetchMock);
         const wrapper = mount(Show, {props});
 
-        await vi.advanceTimersByTimeAsync(120000);
+        await vi.advanceTimersByTimeAsync(1200000);
         expect(fetchMock).toHaveBeenCalledTimes(2);
         expect(fetchMock).toHaveBeenCalledWith('/api/v1/ping');
 
         wrapper.unmount();
-        await vi.advanceTimersByTimeAsync(120000);
+        await vi.advanceTimersByTimeAsync(1200000);
 
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
