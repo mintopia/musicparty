@@ -65,7 +65,7 @@ class ModSettingsStore
     {
         $value = $value === '' || ($definition->type === SettingType::stUser && in_array($value, [0, '0'], true)) ? null : $value;
         $resolvedTrack = $definition->type === SettingType::stTrack && is_scalar($value) ? $this->resolveTrack($party, (string) $value) : null;
-        $rules = $this->rulesFor($definition, $resolvedTrack);
+        $rules = $this->rulesFor($definition, $resolvedTrack, $party);
         Validator::make([$definition->code => $value], [$definition->code => $rules], [], [$definition->code => $definition->name])->validate();
         if ($value === null) {
             return null;
@@ -83,7 +83,7 @@ class ModSettingsStore
     /**
      * @return list<mixed>
      */
-    protected function rulesFor(ModSetting $definition, ?string $resolvedTrack): array
+    protected function rulesFor(ModSetting $definition, ?string $resolvedTrack, ?Party $party): array
     {
         $required = $definition->isRequired();
         $rules = [$required ? 'required' : 'nullable'];
@@ -91,7 +91,9 @@ class ModSettingsStore
             SettingType::stBoolean => ['boolean'],
             SettingType::stInteger => ['integer'],
             SettingType::stFloat => ['numeric'],
-            SettingType::stUser => ['integer', 'exists:users,id'],
+            SettingType::stUser => ['integer', $party === null
+                ? Rule::exists('users', 'id')
+                : Rule::exists('party_members', 'user_id')->where('party_id', $party->id)],
             SettingType::stDateTime => ['date'],
             SettingType::stTimeOfDay => ['date_format:H:i'],
             SettingType::stTrack => [

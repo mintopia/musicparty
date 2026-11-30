@@ -115,7 +115,7 @@ describe('submitting a flagged request', function () {
         $request = flaggedRequest($this->party);
         Sanctum::actingAs($this->member->user);
 
-        $this->postJson(route('api.v1.parties.upcomingsongs.vote.store', [$this->party, $request]), ['vote' => 1])->assertStatus(400);
+        $this->postJson(route('api.v1.parties.upcomingsongs.vote.store', [$this->party, $request]), ['vote' => 1])->assertForbidden();
         flaggedPost($request->song->provider_track_id)->assertStatus(400);
 
         expect($request->votes()->count())->toBe(0);
