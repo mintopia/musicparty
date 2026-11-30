@@ -2,6 +2,8 @@
 
 use App\Exceptions\PartyRelinkRequiredException;
 use App\Jobs\EmptyContextPlaylist;
+use App\Models\LinkedAccount;
+use App\Models\SocialProvider;
 use App\Models\Song;
 use App\Models\User;
 use App\Services\Music\Data\Playlist;
@@ -160,6 +162,7 @@ it('plays forced playback inside the context playlist', function () {
     $this->fake->withTrack(dashboardTrack('cur'));
     $this->party->song()->associate($song);
     $this->party->forceFill(['poll' => false, 'force' => true, 'device_id' => 'fake-device', 'last_updated_at' => now()->subMinutes(20)])->saveQuietly();
+    LinkedAccount::factory()->create(['user_id' => $this->party->user_id, 'social_provider_id' => SocialProvider::factory()->create(['code' => 'spotify'])->id]);
 
     $this->artisan('party:force', ['code' => $this->party->code])->assertSuccessful();
 

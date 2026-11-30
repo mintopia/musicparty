@@ -14,11 +14,13 @@ use App\Services\Music\Data\PlaybackSource;
 use App\Services\Music\Data\PlaybackState;
 use App\Services\Music\Fake\FakeMusicProvider;
 use App\Services\PlaybackStatus;
+use App\Services\PlaybackSync;
 use App\Services\Spotify\SpotifyGateway;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
 use Tests\Support\FakeFallbackPlaylist;
@@ -186,6 +188,30 @@ it('party:force resumes a fresh Encore on its known Connect device like the Web 
     expect($fake->callsTo('transferPlayback'))->toBe([['encore-dev']])
         ->and(array_last($fake->callsTo('play'))[0])->toBe('encore-dev');
     Event::assertNotDispatched(PlayerCommand::class);
+});
+
+it('party:force skips a party whose creator has no linked Spotify account', function () {
+    $party = activeParty(['poll' => false, 'force' => true, 'device_id' => 'dev1', 'last_updated_at' => now()->subMinutes(20)]);
+    $party->user->accounts()->delete();
+
+    $this->artisan('party:force')->expectsOutputToContain('Creator has no linked Spotify account')->assertSuccessful();
+
+    expect($party->fresh()->last_updated_at->lt(now()->subMinutes(15)))->toBeTrue();
+});
+
+it('party:force keeps processing healthy parties after one fails', function () {
+    Log::spy();
+    $failing = activeParty(['poll' => false, 'force' => true, 'device_id' => 'dev1', 'last_updated_at' => now()->subMinutes(30)]);
+    $healthy = activeParty(['poll' => false, 'force' => true, 'device_id' => 'dev1', 'last_updated_at' => now()->subMinutes(20)]);
+    $sync = Mockery::mock(PlaybackSync::class);
+    $sync->shouldReceive('sync')->once()->with(Mockery::on(fn (Party $p) => $p->is($failing)))->andThrow(new RuntimeException('boom'));
+    $sync->shouldReceive('sync')->once()->with(Mockery::on(fn (Party $p) => $p->is($healthy)));
+    app()->instance(PlaybackSync::class, $sync);
+    app(FakeMusicProvider::class)->withDevices([new Device('dev1', 'Dev One', 'Speaker', true)]);
+
+    $this->artisan('party:force')->assertSuccessful();
+
+    Log::shouldHaveReceived('warning')->once();
 });
 
 it('party:force skips a party whose device is offline', function () {
