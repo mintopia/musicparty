@@ -13,12 +13,14 @@ use App\Models\User;
 use App\Services\Music\Data\AlbumRef;
 use App\Services\Music\Data\ArtistRef;
 use App\Services\Music\Data\PlaybackSource;
+use App\Services\Music\Data\PlaybackState;
 use App\Services\Music\Data\Track;
 use App\Services\Music\Fake\FakeMusicProvider;
 use App\Services\Playback\PushedStateRouter;
 use App\Services\Playback\WebPlayerStateMapper;
 use App\Services\PlaybackStatus;
 use App\Services\PlaybackSync;
+use Carbon\CarbonImmutable;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -332,3 +334,12 @@ it('does not look tracks up for frames of an inactive party', function () {
 
     expect($fake->callsTo('getTrack'))->toBe([]);
 });
+
+it('does not let the unknown-track negative cache mask polling or webhook syncs', function (PlaybackSource $source) {
+    [$party, $fake] = webPlayerParty();
+    Cache::put("unknown-track:{$party->provider_id}:UNKNOWN", true, 600);
+
+    app(PlaybackSync::class)->apply($party, new PlaybackState(true, 'UNKNOWN', null, 200000, 1000, CarbonImmutable::now(), false, 'off', 'dev-1', null, $source));
+
+    expect($fake->callsTo('getTrack'))->toHaveCount(1);
+})->with([PlaybackSource::Polling, PlaybackSource::Webhook]);

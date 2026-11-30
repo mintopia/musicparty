@@ -102,16 +102,8 @@ class DispatchPushedPlaybackState
             return;
         }
 
-        if (! $this->senderMayPush($event->connection, $channel)) {
-            Log::debug('Dropped client event from a user who no longer holds the player ability', [
-                'connection' => $event->connection->id(),
-                'channel' => $channel,
-            ]);
-
-            return;
-        }
-
-        if (app(PushedStateRouter::class)->route($channel) === null) {
+        $route = app(PushedStateRouter::class)->route($channel);
+        if ($route === null) {
             Log::debug('Dropped client event on a channel no playback mapper owns', [
                 'connection' => $event->connection->id(),
                 'channel' => $channel,
@@ -129,10 +121,24 @@ class DispatchPushedPlaybackState
             return;
         }
 
+        $party = app(PushedStateRouter::class)->findParty($route[1]);
+        if ($party === null || ! $party->active) {
+            return;
+        }
+
+        if (! $this->senderMayPush($event->connection, $channel, $party)) {
+            Log::debug('Dropped client event from a user who no longer holds the player ability', [
+                'connection' => $event->connection->id(),
+                'channel' => $channel,
+            ]);
+
+            return;
+        }
+
         ApplyPushedPlaybackState::dispatch($channel, $name, $frame['data'] ?? null);
     }
 
-    private function senderMayPush(Connection $connection, string $channel): bool
+    private function senderMayPush(Connection $connection, string $channel, Party $party): bool
     {
         if (! str_starts_with($channel, self::WEBPLAYER_PREFIX)) {
             return true;
@@ -140,9 +146,8 @@ class DispatchPushedPlaybackState
 
         $userId = Cache::get(self::grantKey($connection->id(), $channel));
         $user = is_int($userId) ? User::query()->find($userId) : null;
-        $party = Party::query()->where('code', substr($channel, strlen(self::WEBPLAYER_PREFIX)))->first();
 
-        return $user !== null && $party !== null && Gate::forUser($user)->allows('player', $party);
+        return $user !== null && Gate::forUser($user)->allows('player', $party);
     }
 
     private function exceedsFrameLimit(string $channel): bool
