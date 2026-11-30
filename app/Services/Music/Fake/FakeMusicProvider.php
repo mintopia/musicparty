@@ -519,7 +519,10 @@ class FakeMusicProvider implements MusicProvider, ProviderPlayback
         $this->sentToPlayer[] = $track;
     }
 
-    public function queueDepth(): int
+    /**
+     * @param  list<string>  $playedTrackIds
+     */
+    public function queueDepth(array $playedTrackIds = []): int
     {
         $this->record(__FUNCTION__, func_get_args());
         if ($this->queueDepthFailure !== null) {

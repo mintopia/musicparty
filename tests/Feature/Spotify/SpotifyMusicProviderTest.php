@@ -157,6 +157,17 @@ it('does not count the playing track against the queue depth', function (array $
     'two requests queued' => [['X', 'Y'], 2],
 ]);
 
+it('does not count padding made of already played tracks against the queue depth', function (array $queued, array $played, int $depth) {
+    $api = FakeSpotify::install();
+    $api->respond('getMyQueue', (object) ['currently_playing' => FakeSpotify::track('NOW'), 'queue' => array_map(fn (string $id) => FakeSpotify::track($id), $queued)]);
+
+    expect(spotifyProvider($api)->queueDepth($played))->toBe($depth);
+})->with([
+    'padded with the previous track' => [array_fill(0, 5, 'PREV'), ['PREV'], 0],
+    'a queued request behind played padding' => [['X', 'PREV', 'PREV'], ['PREV'], 1],
+    'a queued track that was not played' => [['X'], ['PREV'], 1],
+]);
+
 it('reserves only the context playlist track', function () {
     $provider = spotifyProvider(FakeSpotify::install());
 

@@ -38,11 +38,11 @@ function pushedState(string $trackId, PlaybackSource $source, ?CarbonImmutable $
 
 beforeEach(fn () => $this->freezeTime());
 
-it('carries optional upcoming ids and connection status, empty by default', function () {
+it('carries optional upcoming ids and connection status, unreported by default', function () {
     $polled = pushedState('A', PlaybackSource::Polling);
     $pushed = new PlaybackState(true, 'A', null, 1, 0, CarbonImmutable::now(), false, 'off', null, null, PlaybackSource::Encore, ['B'], PlaybackConnectionStatus::LoggedOut);
 
-    expect($polled->upcomingTrackIds)->toBe([])
+    expect($polled->upcomingTrackIds)->toBeNull()
         ->and($polled->connectionStatus)->toBeNull()
         ->and($pushed->upcomingTrackIds)->toBe(['B'])
         ->and($pushed->connectionStatus)->toBe(PlaybackConnectionStatus::LoggedOut);

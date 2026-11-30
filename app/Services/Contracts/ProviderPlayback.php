@@ -13,9 +13,12 @@ interface ProviderPlayback
     public function sendToPlayer(Track $track): void;
 
     /**
-     * How many tracks are queued to play after the current one, excluding any padding the provider adds to its queue. Negative when nothing is playing.
+     * How many tracks are queued to play after the current one, excluding any padding the provider adds to its queue:
+     * copies of the current track and of the $playedTrackIds the party already played. Negative when nothing is playing.
+     *
+     * @param  list<string>  $playedTrackIds
      */
-    public function queueDepth(): int;
+    public function queueDepth(array $playedTrackIds = []): int;
 
     public function transferPlayback(string $deviceId): void;
 
