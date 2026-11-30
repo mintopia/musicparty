@@ -310,3 +310,25 @@ it('drops a paused Web Player frame from another device after playback moved to 
     'paused from the transferred device' => [true, 'speaker', PlaybackSource::WebPlayer],
     'playing from the web player' => [false, 'dev-1', PlaybackSource::WebPlayer],
 ]);
+
+it('calls the provider once for a repeated unknown track id', function () {
+    [$party, $fake] = webPlayerParty();
+    $channel = "private-webplayer.{$party->code}";
+
+    foreach (range(1, 3) as $i) {
+        new ApplyPushedPlaybackState($channel, 'client-state', json_encode(webPlayerFrame(['uri' => 'fake:track:UNKNOWN', 'timestamp' => 1_760_000_000_000 + $i])), 1_760_000_000_000 + $i)
+            ->handle(app(PushedStateRouter::class), app(PlaybackSync::class));
+    }
+
+    expect($fake->callsTo('getTrack'))->toHaveCount(1);
+});
+
+it('does not look tracks up for frames of an inactive party', function () {
+    [$party, $fake] = webPlayerParty();
+    $party->forceFill(['active' => false])->save();
+
+    new ApplyPushedPlaybackState("private-webplayer.{$party->code}", 'client-state', json_encode(webPlayerFrame(['uri' => 'fake:track:UNSEEN'])))
+        ->handle(app(PushedStateRouter::class), app(PlaybackSync::class));
+
+    expect($fake->callsTo('getTrack'))->toBe([]);
+});
