@@ -207,6 +207,22 @@ it('lets a site admin who is not a member moderate but not manage', function () 
         ->where('party.canManage', false));
 });
 
+it('sends device details only to viewers who can manage the party', function () {
+    $this->party->forceFill(['recent_device_id' => 'fake-device', 'device_name' => 'Kitchen'])->saveQuietly();
+
+    $moderator = dashboardUser($this->party, 'moderator');
+    $this->actingAs($moderator)->get($this->url)->assertInertia(fn (Assert $page) => $page
+        ->where('control.start.devices', [])
+        ->where('control.start.selectedDeviceId', null)
+        ->where('control.health.device', ['id' => null, 'name' => null]));
+
+    $owner = dashboardUser($this->party, 'owner');
+    $this->actingAs($owner)->get($this->url)->assertInertia(fn (Assert $page) => $page
+        ->where('control.start.selectedDeviceId', 'fake-device')
+        ->where('control.health.device.id', 'fake-device')
+        ->has('control.start.devices', 1));
+});
+
 it('only links the web player to those who can use it', function () {
     $moderator = dashboardUser($this->party, 'moderator');
     $this->actingAs($moderator)->get($this->url)->assertInertia(fn (Assert $page) => $page->where('links.webPlayer', null));
