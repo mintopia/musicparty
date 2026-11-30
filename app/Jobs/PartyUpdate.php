@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Exceptions\ProviderBackoffException;
 use App\Exceptions\ProviderRelinkRequiredException;
+use App\Http\Controllers\Webhooks\PartyController;
 use App\Jobs\Concerns\ReleasesOnProviderBackoff;
 use App\Models\Party;
 use App\Services\Music\Data\PlaybackSource;
@@ -75,6 +76,7 @@ class PartyUpdate implements ShouldQueue
 
         if ($this->source === PlaybackSource::Webhook && $this->party->updatedWithinDebounce()) {
             Log::debug("{$this->party}: Webhook update inside debounce, releasing for ".self::WEBHOOK_DEBOUNCE_RELEASE_SECONDS.'s');
+            Cache::put($this->party->webhookPendingKey(), true, PartyController::PENDING_GUARD_SECONDS);
             $this->release(self::WEBHOOK_DEBOUNCE_RELEASE_SECONDS);
 
             return;
