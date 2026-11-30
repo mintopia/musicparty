@@ -35,7 +35,7 @@ function playbackOf(string $trackId, bool $playing = true, int $progressMs = 100
 
 function nowPlaying(FakeMusicProvider $fake, string $trackId, bool $playing = true, int $progressMs = 1000, string $deviceId = 'device1', ?string $linkedFromId = null): void
 {
-    $fake->withTrack(new Track('fake', $trackId, "Name {$trackId}", 200000, false, true, new AlbumRef("album-{$trackId}", 'Test Album', null), [new ArtistRef('artist1', 'Test Artist')]));
+    $fake->withTrack(new Track('fake', $trackId, "Name {$trackId}", 200000, false, true, new AlbumRef("album-{$trackId}", 'Test Album', null), [new ArtistRef('artist1XXXXXXXXXXXXXXX', 'Test Artist')]));
     $fake->withPlayback(playbackOf($trackId, $playing, $progressMs, $deviceId, $linkedFromId));
 }
 
@@ -320,7 +320,7 @@ it('reports the current song, queued next request and player status through getS
 
 it('applies a pushed playback state: current track, Played Track and a single broadcast', function () {
     [$party, $fake] = syncParty();
-    $fake->withTrack(new Track('fake', 'PUSHED', 'Pushed', 200000, false, true, new AlbumRef('album-p', 'Test Album', null), [new ArtistRef('artist1', 'Test Artist')]));
+    $fake->withTrack(new Track('fake', 'PUSHED', 'Pushed', 200000, false, true, new AlbumRef('album-p', 'Test Album', null), [new ArtistRef('artist1XXXXXXXXXXXXXXX', 'Test Artist')]));
     Event::fake([PartyUpdatedEvent::class]);
 
     expect(app(PlaybackSync::class)->apply($party, playbackOf('PUSHED', true, 30000, 'speaker9')))->toBeTrue();
@@ -360,7 +360,7 @@ it('does not apply a pushed state while another sync holds the lock past the wai
 
 it('stays silent while progress advances as extrapolated, but broadcasts a play-state change', function () {
     [$party, $fake] = syncParty();
-    $fake->withTrack(new Track('fake', 'PUSHED', 'Pushed', 200000, false, true, new AlbumRef('album-p', 'Test Album', null), [new ArtistRef('artist1', 'Test Artist')]));
+    $fake->withTrack(new Track('fake', 'PUSHED', 'Pushed', 200000, false, true, new AlbumRef('album-p', 'Test Album', null), [new ArtistRef('artist1XXXXXXXXXXXXXXX', 'Test Artist')]));
     $sync = app(PlaybackSync::class);
     $sync->apply($party, playbackOf('PUSHED', true, 1000));
 
@@ -380,7 +380,7 @@ it('stays silent while progress advances as extrapolated, but broadcasts a play-
 
 it('broadcasts a seek so other clients jump to the new position', function (int $elapsedSeconds, int $reportedMs) {
     [$party, $fake] = syncParty();
-    $fake->withTrack(new Track('fake', 'SEEK', 'Seek', 200000, false, true, new AlbumRef('album-s', 'Test Album', null), [new ArtistRef('artist1', 'Test Artist')]));
+    $fake->withTrack(new Track('fake', 'SEEK', 'Seek', 200000, false, true, new AlbumRef('album-s', 'Test Album', null), [new ArtistRef('artist1XXXXXXXXXXXXXXX', 'Test Artist')]));
     $sync = app(PlaybackSync::class);
     $sync->apply($party, playbackOf('SEEK', true, 100000));
 

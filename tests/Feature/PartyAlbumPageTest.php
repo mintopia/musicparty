@@ -14,7 +14,7 @@ use Tests\Support\FakeSpotify;
 
 require_once __DIR__.'/../Support/PartyPageHelpers.php';
 
-function pageAlbumPayload(string $id = 'alb1'): object
+function pageAlbumPayload(string $id = 'alb1XXXXXXXXXXXXXXXXXX'): object
 {
     $first = FakeSpotify::track('t1', 'First');
     $second = FakeSpotify::track('t2', 'Second');
@@ -24,7 +24,7 @@ function pageAlbumPayload(string $id = 'alb1'): object
         'id' => $id,
         'name' => 'The Album',
         'images' => [(object) ['url' => 'https://i.scdn.co/image/alb', 'height' => 640, 'width' => 640]],
-        'artists' => [FakeSpotify::artist('artist1', 'Test Artist')],
+        'artists' => [FakeSpotify::artist('artist1XXXXXXXXXXXXXXX', 'Test Artist')],
         'release_date' => '2019-05-17',
         'total_tracks' => 2,
         'tracks' => (object) ['items' => [$first, $second]],
@@ -40,7 +40,7 @@ beforeEach(function () {
     $this->member = pageSearchMember($this->party);
     Cache::flush();
     $this->fake->respond('getAlbum', pageAlbumPayload());
-    $this->url = route('parties.albums.show', ['party' => $this->party->code, 'album' => 'alb1']);
+    $this->url = route('parties.albums.show', ['party' => $this->party->code, 'album' => 'alb1XXXXXXXXXXXXXXXXXX']);
 });
 
 it('redirects a guest away from the album page', function () {
@@ -119,5 +119,5 @@ it('caches the album per Party country but never shares eligibility between memb
 
     expect($this->fake->callsTo('getAlbum'))->toHaveCount(1)
         ->and($this->fake->callsTo('getAlbum')[0][1]['market'])->toBe('DE')
-        ->and(Cache::has('music.spotify.album.alb1.DE'))->toBeTrue();
+        ->and(Cache::has('music.spotify.album.alb1XXXXXXXXXXXXXXXXXX.DE'))->toBeTrue();
 });

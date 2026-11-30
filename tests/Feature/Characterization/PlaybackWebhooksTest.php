@@ -189,7 +189,7 @@ it('records the Webhook source when a webhook update syncs and Polling for the p
     $party = Party::factory()->create(['provider_id' => 'fake', 'active' => true, 'poll' => false, 'backup_playlist_id' => 'BACKUP']);
     Cache::flush();
     $fake = app(FakeMusicProvider::class);
-    $fake->withTrack(new Track('fake', 'W', 'W', 200000, false, true, new AlbumRef('album-w', 'Album', null), [new ArtistRef('artist1', 'Artist')]));
+    $fake->withTrack(new Track('fake', 'W', 'W', 200000, false, true, new AlbumRef('album-w', 'Album', null), [new ArtistRef('artist1XXXXXXXXXXXXXXX', 'Artist')]));
     $fake->withPlayback(new PlaybackState(true, 'W', null, 200000, 1000, CarbonImmutable::now(), false, 'off', 'dev', 'Dev', PlaybackSource::Polling));
 
     new PartyUpdate($party->fresh(), PlaybackSource::Webhook)->handle();
