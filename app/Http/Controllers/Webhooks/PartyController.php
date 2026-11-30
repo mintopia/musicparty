@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 
 class PartyController extends Controller
 {
-    public const int PENDING_GUARD_SECONDS = 3;
+    public const int PENDING_GUARD_SECONDS = 30;
 
     protected function dispatchUpdate(Party $party, bool $afterResponse = false): void
     {
