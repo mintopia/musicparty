@@ -218,6 +218,24 @@ it('creates a private history playlist when Create new playlist is chosen', func
         ->and($party->fresh()->history_playlist_id)->toBe($created->id);
 });
 
+it('names a new history playlist as the host asked', function () {
+    $fake = new FakeMusicProvider;
+    app(MusicProviderFactory::class)->register('spotify', fn (User $user, Purpose $purpose) => $fake);
+    $admin = partyFormAdmin();
+    $party = Party::factory()->for($admin)->create(['provider_id' => 'spotify', 'name' => 'Lan Night', 'history_playlist_id' => null]);
+
+    $this->actingAs($admin)->patch(route('parties.update', $party->code), [
+        'name' => $party->name,
+        'backup_playlist_id' => 'fake-playlist',
+        'history_playlist_id' => 'new',
+        'history_playlist_name' => '  Lan Bangers ',
+    ])->assertRedirect(route('parties.edit', $party->code));
+
+    $created = $fake->findOwnedPlaylistByName('Lan Bangers');
+    expect($created)->not->toBeNull()
+        ->and($party->fresh()->history_playlist_id)->toBe($created->id);
+});
+
 it('keeps an existing history playlist and clears it on none without creating one', function () {
     $fake = new FakeMusicProvider;
     app(MusicProviderFactory::class)->register('spotify', fn (User $user, Purpose $purpose) => $fake);

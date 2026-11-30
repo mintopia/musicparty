@@ -144,6 +144,7 @@ class PartyRequest extends FormRequest
                 'in:other,'.collect($playlists)->pluck('id')->push('none')->when($party instanceof Party, fn ($ids) => $ids->push(self::NEW_HISTORY_PLAYLIST))->implode(','),
                 'nullable',
             ],
+            'history_playlist_name' => 'sometimes|nullable|string|max:100',
         ];
     }
 }

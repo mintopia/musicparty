@@ -45,6 +45,7 @@ export function initialPartyForm(party: PartyFormValues, playlists: NamedOption[
         backup_playlist_id: listed ? (party.backup_playlist_id as string) : 'other',
         custom_backup_playlist_id: listed ? '' : (party.backup_playlist_id ?? ''),
         history_playlist_id: party.history_playlist_id ?? 'none',
+        history_playlist_name: '',
         device_id: party.device_id ?? '',
         context_playlist_id: party.context_playlist_id ?? '',
         active: party.active,
@@ -65,7 +66,11 @@ export function initialPartyForm(party: PartyFormValues, playlists: NamedOption[
 }
 
 export function initialCreateForm(party: PartyFormValues, playlists: NamedOption[], defaultCountry: string) {
-    const {custom_backup_playlist_id: _custom, ...values} = initialPartyForm(party, playlists, defaultCountry);
+    const {
+        custom_backup_playlist_id: _custom,
+        history_playlist_name: _name,
+        ...values
+    } = initialPartyForm(party, playlists, defaultCountry);
     const listed = playlists.some((playlist) => playlist.id === party.backup_playlist_id);
 
     return {...values, backup_playlist_id: listed ? (party.backup_playlist_id as string) : (playlists[0]?.id ?? '')};

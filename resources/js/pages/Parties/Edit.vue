@@ -48,6 +48,7 @@ const FIELD_TAB: Record<string, TabId> = {
     backup_playlist_id: 'playlists',
     custom_backup_playlist_id: 'playlists',
     history_playlist_id: 'playlists',
+    history_playlist_name: 'playlists',
     device_id: 'playback',
     force: 'playback',
     poll: 'playback',
@@ -86,6 +87,13 @@ const initialValues = {
     ...(props.canEditCode ? {code: props.party.code} : {}),
 };
 const form = useForm(initialValues);
+
+const createdPlaylist = ref<NamedOption | null>(null);
+const playlistOptions = computed<PlaylistOption[]>(() =>
+    createdPlaylist.value && !props.playlists.some((p) => p.id === createdPlaylist.value!.id)
+        ? [createdPlaylist.value, ...props.playlists]
+        : props.playlists,
+);
 const baseline = reactive<Record<string, unknown>>({...initialValues});
 
 const modList = computed(() => props.mods ?? []);
@@ -204,7 +212,16 @@ function patchParty(): Promise<boolean> {
         form.patch(update(props.party.code).url, {
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => {
+            onSuccess: (page) => {
+                const savedHistoryId = (page.props as {party?: PartyFormValues}).party?.history_playlist_id;
+                if (form.history_playlist_id === 'new' && savedHistoryId) {
+                    createdPlaylist.value = {
+                        id: savedHistoryId,
+                        name: form.history_playlist_name.trim() || `${form.name} History`,
+                    };
+                    form.history_playlist_id = savedHistoryId;
+                    form.history_playlist_name = '';
+                }
                 for (const key of Object.keys(baseline)) {
                     baseline[key] = (form as unknown as Record<string, unknown>)[key];
                 }
@@ -375,7 +392,7 @@ function holdFlagged(): void {
                         :tab="activeTab"
                         :form="form"
                         :can-edit-code="canEditCode"
-                        :playlists="playlists"
+                        :playlists="playlistOptions"
                         :host-name="hostName ?? undefined"
                         :devices="devices"
                         :provider-name="providerName"

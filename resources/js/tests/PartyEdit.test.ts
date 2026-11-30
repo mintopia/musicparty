@@ -7,6 +7,8 @@ import type {ModSetting} from '@/types';
 const inertia = vi.hoisted(() => ({
     patch: vi.fn(),
     put: vi.fn(),
+    patchPageProps: {} as Record<string, unknown>,
+    patchData: {} as Record<string, unknown>,
     patchOutcome: 'success' as 'success' | 'error',
     putErrors: {} as Record<string, Record<string, string>>,
 }));
@@ -43,13 +45,14 @@ vi.mock('@inertiajs/vue3', async () => {
                 patch(
                     url: string,
                     options: {
-                        onSuccess: () => void;
+                        onSuccess: (page: {props: Record<string, unknown>}) => void;
                         onError: () => void;
                     },
                 ) {
                     inertia.patch(url);
+                    inertia.patchData = {...form};
                     if (inertia.patchOutcome === 'success') {
-                        options.onSuccess();
+                        options.onSuccess({props: inertia.patchPageProps});
                     } else {
                         form.errors = {name: 'Required'};
                         options.onError();
@@ -115,6 +118,7 @@ function render(extra: Record<string, unknown> = {}) {
 }
 
 beforeEach(() => {
+    inertia.patchPageProps = {};
     inertia.patch.mockClear();
     inertia.put.mockClear();
     inertia.patchOutcome = 'success';
@@ -173,15 +177,24 @@ describe('Parties/Edit tabs', () => {
         expect(w.find('#backup_playlist_id').exists()).toBe(false);
     });
 
-    it('offers to create a history playlist and sends the sentinel on save', async () => {
+    it('asks for a name for a new history playlist and selects it once saved', async () => {
         const w = render({tab: 'playlists'});
-        await w.find('#history_playlist_id').setValue('new');
-        expect(w.find('[data-test="save-summary"]').text()).toBe('1 change: Playlists');
+        expect(w.find('#history_playlist_name').exists()).toBe(false);
 
+        await w.find('#history_playlist_id').setValue('new');
+        await w.find('#history_playlist_name').setValue('Lan Bangers');
+        expect(w.find('[data-test="save-summary"]').text()).toBe('2 changes: Playlists');
+
+        inertia.patchPageProps = {party: {...party, history_playlist_id: 'hist1'}};
         await w.find('[data-test="settings-form"]').trigger('submit');
         await flushPromises();
 
-        expect(inertia.patch).toHaveBeenCalledTimes(1);
+        expect(inertia.patchData).toMatchObject({history_playlist_id: 'new', history_playlist_name: 'Lan Bangers'});
+        const select = w.find<HTMLSelectElement>('#history_playlist_id');
+        expect(select.element.value).toBe('hist1');
+        expect(select.find('option[value="hist1"]').text()).toBe('Lan Bangers');
+        expect(w.find('#history_playlist_name').exists()).toBe(false);
+        expect(w.find('[data-test="save-bar"]').exists()).toBe(false);
     });
 
     it('offers a copy button for each Encore relay value on Playback', () => {

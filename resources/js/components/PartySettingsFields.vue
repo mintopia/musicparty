@@ -309,6 +309,25 @@ function err(field: string): string | undefined {
                     </option>
                 </select>
             </SettingRow>
+            <SettingRow
+                v-if="form.history_playlist_id === 'new'"
+                label="New playlist name"
+                for="history_playlist_name"
+                stacked
+                hint="Created privately on your account when you save"
+                :error="err('history_playlist_name')"
+            >
+                <input
+                    id="history_playlist_name"
+                    v-model="form.history_playlist_name"
+                    name="history_playlist_name"
+                    type="text"
+                    maxlength="100"
+                    class="form-control mp-wide-select"
+                    :class="{'is-invalid': err('history_playlist_name')}"
+                    :placeholder="`${form.name} History`"
+                />
+            </SettingRow>
             <div class="setting-advanced">
                 <button
                     type="button"

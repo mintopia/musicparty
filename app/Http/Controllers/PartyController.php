@@ -279,7 +279,7 @@ class PartyController extends Controller
             $party->context_playlist_id = $contextPlaylistId;
         }
         if ($party->exists && $request->input('history_playlist_id') === PartyRequest::NEW_HISTORY_PLAYLIST) {
-            $party->history_playlist_id = $this->createHistoryPlaylist($party);
+            $party->history_playlist_id = $this->createHistoryPlaylist($party, trim($request->string('history_playlist_name')->toString()));
         } elseif ($request->has('history_playlist_id') && $request->input('history_playlist_id') !== 'none') {
             $party->history_playlist_id = $request->input('history_playlist_id');
         } else {
@@ -292,12 +292,12 @@ class PartyController extends Controller
         }
     }
 
-    protected function createHistoryPlaylist(Party $party): string
+    protected function createHistoryPlaylist(Party $party, string $name): string
     {
         try {
             $provider = app(MusicProviderFactory::class)->forParty($party, Purpose::Control);
 
-            return $provider->createPrivatePlaylist("{$party->name} History", "Tracks played at {$party->name}, saved by Music Party.")->id;
+            return $provider->createPrivatePlaylist($name !== '' ? $name : "{$party->name} History", "Tracks played at {$party->name}, saved by Music Party.")->id;
         } catch (ProviderRelinkRequiredException|ProviderBackoffException) {
             throw ValidationException::withMessages(['history_playlist_id' => 'Could not create the playlist. Try again shortly, or relink your music account.']);
         }
