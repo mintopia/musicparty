@@ -11,6 +11,7 @@
 |
 */
 
+use App\Listeners\DispatchPushedPlaybackState;
 use App\Models\Party;
 use App\Models\User;
 use Illuminate\Support\Facades\Broadcast;
@@ -24,6 +25,14 @@ Broadcast::channel('party.{party}.managers', fn (User $user, Party $party) => Ga
 
 Broadcast::channel('user.{userId}', fn ($user, int $userId) => (int) $user->id === (int) $userId);
 
-Broadcast::channel('webplayer.{party}', fn (User $user, Party $party) => Gate::forUser($user)->allows('player', $party));
+Broadcast::channel('webplayer.{party}', function (User $user, Party $party): bool {
+    if (! Gate::forUser($user)->allows('player', $party)) {
+        return false;
+    }
+
+    DispatchPushedPlaybackState::recordGrant((string) request()->input('socket_id'), "private-webplayer.{$party->code}", $user);
+
+    return true;
+});
 
 Broadcast::channel('encore.{code}', fn () => false);
