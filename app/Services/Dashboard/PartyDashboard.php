@@ -48,7 +48,7 @@ class PartyDashboard
             'timezone' => fn (): string => $this->timezones->for($party),
             'playerState' => $party->getState(...),
             'myRating' => fn (): ?array => $party->ratingBy($viewer),
-            'control' => fn (): array => $this->playerControl->control($party, $sent()),
+            'control' => fn (): array => $this->playerControl->control($party, $sent(), $party->canBeManagedBy($viewer)),
             'upNext' => fn (): array => $this->queue->upNext($party, $viewer, $sent()),
             'upcoming' => fn (): array => $this->queue->upcoming($party, $viewer, $sent()),
             'attention' => fn (): array => $this->attention->attention($party),
