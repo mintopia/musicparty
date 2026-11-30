@@ -8,6 +8,8 @@ use App\Services\PlaybackControl;
 use App\Services\PlaybackStatus;
 use App\Services\PlaybackSync;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class PartyForce extends Command
 {
@@ -39,7 +41,11 @@ class PartyForce extends Command
 
         $query->chunk(50, function ($chunk) {
             foreach ($chunk as $party) {
-                $this->processParty($party);
+                try {
+                    $this->processParty($party);
+                } catch (Throwable $e) {
+                    Log::warning("{$party}: party:force failed, continuing", ['exception' => $e]);
+                }
             }
         });
 
@@ -48,6 +54,12 @@ class PartyForce extends Command
 
     protected function processParty(Party $party): int
     {
+        if (! $party->user->accounts()->whereHas('provider', fn ($query) => $query->whereCode('spotify'))->exists()) {
+            $this->output->writeln("{$party}: Creator has no linked Spotify account, skipping");
+
+            return self::SUCCESS;
+        }
+
         if (app(MusicProviderFactory::class)->partyNeedsRelink($party)) {
             $this->output->writeln("{$party}: Provider needs re-linking, skipping");
 
