@@ -43,7 +43,7 @@ class PartyPlayerControl
      * @param  UpcomingSong|false|null  $sent  The already-loaded Sent to Player Request (null for none); false to look it up.
      * @return array<string, mixed>
      */
-    public function control(Party $party, UpcomingSong|false|null $sent = false): array
+    public function control(Party $party, UpcomingSong|false|null $sent = false, bool $revealDevices = true): array
     {
         $needsRelink = $this->providers->partyNeedsRelink($party);
         $state = $needsRelink ? null : $this->playback($party);
@@ -51,11 +51,19 @@ class PartyPlayerControl
         $playingFrom = $this->playingFrom($party, $recalled);
         $playing = ($state ?? ($recalled?->source->isPushed() === true ? $recalled : null))?->isPlaying === true;
 
+        $health = $this->health($party, $recalled, $needsRelink);
+        $start = $this->start($party, $state, $playingFrom['kind'], $playing, $needsRelink, $sent);
+        if (! $revealDevices) {
+            $health['device'] = ['id' => null, 'name' => null];
+            $start['devices'] = [];
+            $start['selectedDeviceId'] = null;
+        }
+
         return [
             'playingFrom' => $playingFrom,
             'nowPlaying' => $this->nowPlaying($party),
-            'health' => $this->health($party, $recalled, $needsRelink),
-            'start' => $this->start($party, $state, $playingFrom['kind'], $playing, $needsRelink, $sent),
+            'health' => $health,
+            'start' => $start,
         ];
     }
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\PlaybackController;
 use App\Http\Controllers\Api\V1\SongRatingController;
 use App\Http\Controllers\Api\V1\UpcomingSongController;
 use App\Http\Controllers\Api\V1\VoteController;
+use App\Http\Middleware\EnsureSignupComplete;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('ping', [PingController::class, 'index'])->name('ping');
     Route::apiResource('parties', PartyController::class)->only(['show'])->middleware('throttle:party-lookup');
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', EnsureSignupComplete::class])->group(function () {
         Route::post('parties/{party}/control', [PartyController::class, 'control'])->name('parties.control');
         Route::post('parties/{party}/playback/start', [PlaybackController::class, 'start'])->middleware('throttle:playback')->name('parties.playback.start');
         Route::post('parties/{party}/playback/refresh', [PlaybackController::class, 'refresh'])->middleware('throttle:playback')->name('parties.playback.refresh');
