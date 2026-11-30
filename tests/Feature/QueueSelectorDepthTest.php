@@ -121,7 +121,7 @@ it('falls back to the provider queue when Encore has not reported its queue', fu
     activateEncore($this->party);
     $this->provider->withQueueDepth(1);
 
-    depthRun($this->party, depthState(PlaybackSource::Encore, 'T1', null));
+    depthRun($this->party, depthState(PlaybackSource::Encore, 'T1'));
 
     expect($this->provider->callsTo('queueDepth'))->toHaveCount(1)
         ->and($this->provider->sentToPlayer())->toBe([]);
