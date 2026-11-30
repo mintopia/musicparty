@@ -25,7 +25,7 @@ fi
 # DB_HOST points at a closed local port so any stray query fails at once; the image's default
 # host does not resolve here and each lookup would hold a FrankenPHP worker until it times out.
 ENV_ARGS=(
-    -e APP_KEY=base64:c21va2Uta2V5LWZvci13ZWJzb2NrZXQtcm91dGluZw==
+    -e APP_KEY=base64:c21va2Uta2V5LWZvci13ZWJzb2NrZXQtcm91dGluZyE=
     -e APP_URL=http://musicparty.smoke.test
     -e DB_PASSWORD=smoke-db-password
     -e REVERB_APP_ID=smoke

@@ -45,7 +45,7 @@ function pinnedOptionsProbe(): array
         return Http::response('', 307, ['Location' => 'http://169.254.169.254/latest']);
     });
     try {
-        (new RequestReviewAgent(null))->prompt('{}', provider: $provider, model: 'review-1', timeout: 5);
+        new RequestReviewAgent()->prompt('{}', provider: $provider, model: 'review-1', timeout: 5);
     } catch (Throwable) {
     }
 
