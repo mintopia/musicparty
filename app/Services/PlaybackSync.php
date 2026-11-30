@@ -31,6 +31,8 @@ class PlaybackSync
 
     private const int RECEIVED_ORDER_SECONDS = 300;
 
+    private const int UNKNOWN_TRACK_SECONDS = 600;
+
     private const int POLLING_FRESH_SECONDS = 120;
 
     private const int SEEK_THRESHOLD_MS = 3000;
@@ -382,8 +384,10 @@ class PlaybackSync
 
         $song = Song::where(['provider_id' => $party->provider_id, 'provider_track_id' => $state->trackId])->first();
         if ($song === null) {
-            $track = $provider->getTrack($state->trackId);
+            $unknownKey = "unknown-track:{$party->provider_id}:{$state->trackId}";
+            $track = Cache::has($unknownKey) ? null : $provider->getTrack($state->trackId);
             if ($track === null) {
+                Cache::put($unknownKey, true, self::UNKNOWN_TRACK_SECONDS);
                 Log::warning("{$party}: Unable to resolve playing track {$state->trackId}");
 
                 return;

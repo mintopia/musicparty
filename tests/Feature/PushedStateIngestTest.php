@@ -139,21 +139,22 @@ it('drops client events on a subscribed channel that no mapper owns', function (
     Queue::assertNothingPushed();
 });
 
-it('rate limits client events per connection and recovers after the window', function () {
+it('rate limits client events per channel across connections and recovers after the window', function () {
     Queue::fake();
-    DispatchPushedPlaybackState::reset();
     $this->freezeTime();
-    $connection = ingestConnection();
-    subscribeConnection($connection, 'private-encore.ABC');
+    $first = ingestConnection('1.1');
+    $second = ingestConnection('2.2');
+    subscribeConnection($first, 'private-encore.ABC');
+    subscribeConnection($second, 'private-encore.ABC');
     $frame = ['event' => 'client-playback_state', 'channel' => 'private-encore.ABC', 'data' => '{}'];
 
-    foreach (range(1, 65) as $ignored) {
-        receive($frame, $connection);
+    foreach (range(1, 65) as $i) {
+        receive($frame, $i % 2 === 0 ? $first : $second);
     }
     Queue::assertPushed(ApplyPushedPlaybackState::class, 60);
 
     $this->travel(10)->seconds();
-    receive($frame, $connection);
+    receive($frame, $first);
     Queue::assertPushed(ApplyPushedPlaybackState::class, 61);
 });
 
