@@ -9,6 +9,7 @@ use App\Models\UpcomingSong;
 use App\Models\User;
 use App\Mods\Contracts\ModifiesScore;
 use App\Mods\ModExtensions;
+use App\Services\Music\Data\PlaybackSource;
 use App\Services\Music\Data\PlaybackState;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\Requests\RequestLocks;
@@ -61,7 +62,7 @@ class QueueSelector
         $current = $party->fresh() ?? $party;
         $provider = $this->providers->forParty($party, Purpose::Control);
         $state = app(PlaybackStatus::class)->recall($party);
-        $depth = $this->knownDepth($party, $state) ?? $provider->queueDepth($this->playedTrackIds($party));
+        $depth = $this->knownDepth($current, $state) ?? $provider->queueDepth($this->playedTrackIds($party));
         $this->rememberDepth($party, $state, $depth);
         Log::debug("{$party}: Queue contains {$depth} tracks after the current one");
         $toAdd = self::QUEUE_LENGTH - $depth;
@@ -113,8 +114,8 @@ class QueueSelector
         if ($state === null) {
             return null;
         }
-        if ($state->source->isPushed() && $state->upcomingTrackIds !== []) {
-            return count($state->upcomingTrackIds);
+        if ($state->source === PlaybackSource::Encore && $party->isEncoreActive() && $state->upcomingTrackIds !== null) {
+            return count(array_filter($state->upcomingTrackIds, fn (string $id): bool => $id !== $state->trackId));
         }
         $last = Cache::get($this->depthKey($party));
         if (is_array($last) && $last['trackId'] === $state->trackId && $last['depth'] >= self::QUEUE_LENGTH) {

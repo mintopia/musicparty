@@ -18,8 +18,8 @@ final readonly class PlaybackState
         public ?string $deviceId,
         public ?string $deviceName,
         public PlaybackSource $source,
-        /** @var list<string> */
-        public array $upcomingTrackIds = [],
+        /** @var list<string>|null null when the player has not reported its queue */
+        public ?array $upcomingTrackIds = null,
         public ?PlaybackConnectionStatus $connectionStatus = null,
         public ?string $contextUri = null,
     ) {}
@@ -30,6 +30,17 @@ final readonly class PlaybackState
     public function isActive(): bool
     {
         return $this->isPlaying || $this->trackId !== null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function __unserialize(array $data): void
+    {
+        foreach ($data as $property => $value) {
+            $this->{$property} = $value;
+        }
+        $this->upcomingTrackIds ??= null;
     }
 
     public function withSource(PlaybackSource $source): self

@@ -15,9 +15,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * @param  list<string>  $upcoming
+ * @param  list<string>|null  $upcoming
  */
-function depthState(PlaybackSource $source, string $trackId = 'T1', array $upcoming = []): PlaybackState
+function depthState(PlaybackSource $source, string $trackId = 'T1', ?array $upcoming = null): PlaybackState
 {
     return new PlaybackState(true, $trackId, null, 200000, 1000, CarbonImmutable::now(), false, 'off', 'dev', 'Dev', $source, $upcoming);
 }
@@ -37,7 +37,14 @@ beforeEach(function () {
     UpcomingSong::factory()->for($this->party)->for(Song::factory()->create())->create(['queued_at' => null]);
 });
 
+function activateEncore(Party $party): void
+{
+    $party->forceFill(['playback_source' => PlaybackSource::Encore, 'playback_received_at' => now()])->save();
+}
+
 it('takes the queue depth from a pushed state instead of reading the provider queue', function () {
+    activateEncore($this->party);
+
     depthRun($this->party, depthState(PlaybackSource::Encore, 'T1', ['X1']));
 
     expect($this->provider->callsTo('queueDepth'))->toBe([])
@@ -82,4 +89,59 @@ it('passes tracks the party already played, but not ones queued again, as paddin
     depthRun($this->party, depthState(PlaybackSource::Polling));
 
     expect($this->provider->callsTo('queueDepth')[0])->toBe([['PLAYED']]);
+});
+
+it('queues the next request when the active Encore reports an empty queue despite stale provider padding', function () {
+    activateEncore($this->party);
+    $this->provider->withQueueDepth(1);
+
+    depthRun($this->party, depthState(PlaybackSource::Encore, 'T1', []));
+
+    expect($this->provider->callsTo('queueDepth'))->toBe([])
+        ->and($this->provider->sentToPlayer())->toHaveCount(1);
+});
+
+it('adds nothing when the active Encore reports one queued track', function () {
+    activateEncore($this->party);
+
+    depthRun($this->party, depthState(PlaybackSource::Encore, 'T1', ['X1']));
+
+    expect($this->provider->sentToPlayer())->toBe([]);
+});
+
+it('does not count the now-playing track in a carried Encore queue', function () {
+    activateEncore($this->party);
+
+    depthRun($this->party, depthState(PlaybackSource::Encore, 'T1', ['T1']));
+
+    expect($this->provider->sentToPlayer())->toHaveCount(1);
+});
+
+it('falls back to the provider queue when Encore has not reported its queue', function () {
+    activateEncore($this->party);
+    $this->provider->withQueueDepth(1);
+
+    depthRun($this->party, depthState(PlaybackSource::Encore, 'T1', null));
+
+    expect($this->provider->callsTo('queueDepth'))->toHaveCount(1)
+        ->and($this->provider->sentToPlayer())->toBe([]);
+});
+
+it('ignores an empty Encore queue when Encore is connected but not the active player', function () {
+    $this->provider->withQueueDepth(1);
+
+    depthRun($this->party, depthState(PlaybackSource::Encore, 'T1', []));
+
+    expect($this->provider->callsTo('queueDepth'))->toHaveCount(1)
+        ->and($this->provider->sentToPlayer())->toBe([]);
+});
+
+it('treats a cached playback state serialized without a queue report as unknown', function () {
+    $state = depthState(PlaybackSource::Encore, 'T1', ['X1']);
+    $payload = preg_replace('/s:16:"upcomingTrackIds";a:1:\{i:0;s:2:"X1";\}/', '', serialize($state));
+    $payload = preg_replace('/^(O:[^:]+:"[^"]+":)(\d+)/', '${1}'.(count((array) $state) - 1), (string) $payload);
+
+    $restored = unserialize((string) $payload);
+
+    expect($restored->upcomingTrackIds)->toBeNull();
 });
