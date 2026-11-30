@@ -1,5 +1,6 @@
 <?php
 
+use App\Events\Party\UpdatedEvent;
 use App\Models\Party;
 use App\Models\PartyMember;
 use App\Models\PartyMemberRole;
@@ -46,7 +47,7 @@ it('gives a manager the full state', function () {
 });
 
 it('broadcasts only the public state', function () {
-    $payload = (new App\Events\Party\UpdatedEvent($this->party))->broadcastWith();
+    $payload = (new UpdatedEvent($this->party))->broadcastWith();
 
     expect($payload)->not->toHaveKey('backup_playlist_id')
         ->and($payload['status']->device)->toBeNull();
