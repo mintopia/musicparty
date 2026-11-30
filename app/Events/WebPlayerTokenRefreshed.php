@@ -15,17 +15,17 @@ class WebPlayerTokenRefreshed implements ShouldBroadcastNow
     use InteractsWithSockets;
     use SerializesModels;
 
-    public function __construct(public Party $party, protected string $accessToken) {}
+    public function __construct(public Party $party) {}
 
     public function broadcastAs(): string
     {
         return 'WebPlayerTokenRefreshed';
     }
 
-    /** @return array{accessToken: string} */
+    /** @return array<string, never> */
     public function broadcastWith(): array
     {
-        return ['accessToken' => $this->accessToken];
+        return [];
     }
 
     public function broadcastOn(): PrivateChannel
