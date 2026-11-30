@@ -151,7 +151,7 @@ it('lets an admin impersonate a user', function () {
         ->assertRedirect(route('home'));
 
     expect(session(auth('web')->getName()))->toBe($target->id)
-        ->and(session('impersonating'))->toBeTrue()->and(session('originalUserId'))->toBe($admin->id)
+        ->and(session('originalUserId'))->toBe($admin->id)
         ->and(session('impersonatedUserId'))->toBe($target->id);
 });
 
@@ -160,11 +160,11 @@ it('restores the original user when impersonation stops', function () {
     $target = User::factory()->create(['first_login' => false]);
 
     $this->actingAs($target)
-        ->withSession(['impersonating' => true, 'originalUserId' => $admin->id, 'impersonatedUserId' => $target->id])
+        ->withSession(['originalUserId' => $admin->id, 'impersonatedUserId' => $target->id])
         ->post(route('admin.unimpersonate'))
         ->assertRedirect(route('admin.users.show', $target->id));
 
-    expect(session(auth('web')->getName()))->toBe($admin->id)->and(session('impersonating'))->toBeNull();
+    expect(session(auth('web')->getName()))->toBe($admin->id)->and(session('impersonatedUserId'))->toBeNull();
 });
 
 it('wipes the whole session on logout so impersonation cannot outlive it', function () {
@@ -172,10 +172,10 @@ it('wipes the whole session on logout so impersonation cannot outlive it', funct
     $target = User::factory()->create(['first_login' => false]);
 
     $this->actingAs($target)
-        ->withSession(['impersonating' => true, 'originalUserId' => $admin->id, 'impersonatedUserId' => $target->id, '_token' => 'old'])
+        ->withSession(['originalUserId' => $admin->id, 'impersonatedUserId' => $target->id, '_token' => 'old'])
         ->post(route('logout'), ['_token' => 'old']);
 
-    expect(session('impersonating'))->toBeNull()
+    expect(session('impersonatedUserId'))->toBeNull()
         ->and(session('originalUserId'))->toBeNull()
         ->and(session('impersonatedUserId'))->toBeNull()
         ->and(session('_token'))->not->toBe('old');
@@ -186,11 +186,11 @@ it('clears impersonation keys on every login so a non-admin cannot leave into th
     $target = User::factory()->create(['first_login' => false]);
     $other = User::factory()->create(['first_login' => false]);
 
-    $this->withSession(['impersonating' => true, 'originalUserId' => $admin->id, 'impersonatedUserId' => $target->id]);
+    $this->withSession(['originalUserId' => $admin->id, 'impersonatedUserId' => $target->id]);
     $this->get(route('login'));
     auth('web')->login($other);
 
-    expect(session('impersonating'))->toBeNull()->and(session('originalUserId'))->toBeNull();
+    expect(session('impersonatedUserId'))->toBeNull()->and(session('originalUserId'))->toBeNull();
 
     $this->post(route('admin.unimpersonate'))->assertForbidden();
     $this->assertAuthenticatedAs($other);
@@ -202,7 +202,7 @@ it('refuses unimpersonate when the recorded impersonated user is not the current
     $other = User::factory()->create(['first_login' => false]);
 
     $this->actingAs($other)
-        ->withSession(['impersonating' => true, 'originalUserId' => $admin->id, 'impersonatedUserId' => $target->id])
+        ->withSession(['originalUserId' => $admin->id, 'impersonatedUserId' => $target->id])
         ->post(route('admin.unimpersonate'))
         ->assertForbidden();
 
@@ -212,7 +212,7 @@ it('refuses unimpersonate when the recorded impersonated user is not the current
 it('refuses unimpersonate when the original user is no longer an admin or is suspended', function () {
     $admin = makeFirstUserAdmin();
     $target = User::factory()->create(['first_login' => false]);
-    $session = ['impersonating' => true, 'originalUserId' => $admin->id, 'impersonatedUserId' => $target->id];
+    $session = ['originalUserId' => $admin->id, 'impersonatedUserId' => $target->id];
 
     $admin->forceFill(['suspended' => true])->save();
     $this->actingAs($target)->withSession($session)->post(route('admin.unimpersonate'))->assertForbidden();

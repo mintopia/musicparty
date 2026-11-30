@@ -39,6 +39,7 @@ use App\Services\Playback\PushedStateRouter;
 use App\Services\Playback\WebPlayerStateMapper;
 use App\Services\PlaybackSync;
 use App\Services\Requests\RequestLocks;
+use App\Support\Impersonation;
 use App\Support\TuningSetting;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -105,7 +106,7 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(Login::class, function (Login $event): void {
             if (app()->bound('session.store')) {
-                app('session.store')->forget(['impersonating', 'originalUserId', 'impersonatedUserId']);
+                Impersonation::forget(app('session.store'));
             }
         });
 

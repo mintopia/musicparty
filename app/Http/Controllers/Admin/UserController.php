@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Models\SocialProvider;
 use App\Models\UpcomingSong;
 use App\Models\User;
+use App\Support\Impersonation;
 use App\Support\ListOrder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -323,9 +324,7 @@ class UserController extends Controller
         $request->session()->flush();
         $request->session()->regenerate(true);
         auth('web')->login($user);
-        $request->session()->put('originalUserId', $originalUser->id);
-        $request->session()->put('impersonatedUserId', $user->id);
-        $request->session()->put('impersonating', true);
+        Impersonation::begin($request->session(), $originalUser, $user);
 
         return response()->redirectToRoute('home');
     }
