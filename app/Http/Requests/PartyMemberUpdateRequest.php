@@ -5,8 +5,10 @@ namespace App\Http\Requests;
 use App\Http\Concerns\ResolvesAuthenticatedUser;
 use App\Models\Party;
 use App\Models\PartyMember;
+use App\Models\PartyMemberRole;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class PartyMemberUpdateRequest extends FormRequest
 {
@@ -38,7 +40,7 @@ class PartyMemberUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'role' => 'required|string|exists:party_member_roles,code',
+            'role' => ['required', 'string', Rule::in(PartyMemberRole::pluck('code')->all())],
         ];
     }
 }
