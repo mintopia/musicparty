@@ -110,7 +110,7 @@ class PartyController extends Controller
         ]);
     }
 
-    public function tv(Party $party): Response
+    public function tv(Request $request, Party $party): Response
     {
         return Inertia::render('Parties/Tv', [
             'party' => [
@@ -118,7 +118,7 @@ class PartyController extends Controller
                 'name' => $party->name,
                 'qrSvg' => QrCode::svg(route('parties.show', $party->code)),
             ],
-            'state' => $party->getPublicState(...),
+            'state' => fn (): object => $party->stateFor($request->user()),
         ]);
     }
 

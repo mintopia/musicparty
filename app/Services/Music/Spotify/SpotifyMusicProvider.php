@@ -305,7 +305,9 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
 
     public function getArtistTopTracks(string $id): array
     {
-        $this->requireValidId($id);
+        if (! $this->isValidId($id)) {
+            return [];
+        }
 
         return Cache::remember("music.spotify.artist.{$id}.top-tracks.{$this->market()}", self::BROWSE_CACHE_SECONDS, function () use ($id): array {
             $result = SpotifyPayload::object($this->reader()->getArtistTopTracks($id, ['market' => $this->market()]));
@@ -316,7 +318,9 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
 
     public function getArtistAlbums(string $id, int $page, int $perPage): Page
     {
-        $this->requireValidId($id);
+        if (! $this->isValidId($id)) {
+            return new Page([], 0, $page, $perPage);
+        }
 
         return Cache::remember("music.spotify.artist.{$id}.albums.{$this->market()}.{$page}.{$perPage}", self::BROWSE_CACHE_SECONDS, function () use ($id, $page, $perPage): Page {
             $result = SpotifyPayload::object($this->reader()->getArtistAlbums($id, [
@@ -333,7 +337,10 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
 
     public function getPlaylistTracks(string $playlistId): array
     {
-        $this->requireValidId($playlistId);
+        if (! $this->isValidId($playlistId)) {
+            return [];
+        }
+
         $tracks = [];
         $offset = 0;
         do {
@@ -357,8 +364,7 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
     public function appendToPlaylist(string $playlistId, array $tracks): void
     {
         $this->requireValidId($playlistId);
-        array_map(fn (Track $track): string => $this->requireValidId($track->id), $tracks);
-        $ids = array_map(fn (Track $track): string => $track->id, $tracks);
+        $ids = array_map(fn (Track $track): string => $this->requireValidId($track->id), $tracks);
         if ($ids !== []) {
             $this->control()->addPlaylistTracks($playlistId, $ids);
         }
@@ -503,6 +509,7 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
     public function playInContext(string $playlistId, Track $track, ?string $deviceId = null, int $positionMs = 0): void
     {
         $this->requireValidId($playlistId);
+        $this->requireValidId($track->id);
         // Spotify ignores an offset into an empty context, so the track sits in the playlist only while it starts.
         $this->control()->replacePlaylistTracks($playlistId, [$track->id]);
         try {

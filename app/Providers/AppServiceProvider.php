@@ -39,6 +39,8 @@ use App\Services\Playback\PushedStateRouter;
 use App\Services\Playback\WebPlayerStateMapper;
 use App\Services\PlaybackSync;
 use App\Services\Requests\RequestLocks;
+use App\Support\Impersonation;
+use App\Support\TuningSetting;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -104,7 +106,7 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(Login::class, function (Login $event): void {
             if (app()->bound('session.store')) {
-                app('session.store')->forget(['impersonating', 'originalUserId', 'impersonatedUserId']);
+                Impersonation::forget(app('session.store'));
             }
         });
 
@@ -132,7 +134,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('votes', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('requests', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('notification-test', fn (Request $request) => Limit::perMinute(6)->by(($request->user()?->id ?: $request->ip()).':'.($request->route('party') instanceof Party ? $request->route('party')->code : '')));
-        RateLimiter::for('webhook-global', fn () => Limit::perMinute(300)->by('webhook-global'));
+        RateLimiter::for('join', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
+        RateLimiter::for('webhook-global', fn () => Limit::perMinute(TuningSetting::int(TuningSetting::WEBHOOK_GLOBAL_PER_MINUTE))->by('webhook-global'));
         RateLimiter::for('playback', fn (Request $request) => Limit::perMinute(30)->by(($request->user()?->id ?: $request->ip()).':'.($request->route('party') instanceof Party ? $request->route('party')->code : '')));
 
         view()->composer('app', function ($view) {

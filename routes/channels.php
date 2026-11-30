@@ -11,9 +11,9 @@
 |
 */
 
-use App\Listeners\DispatchPushedPlaybackState;
 use App\Models\Party;
 use App\Models\User;
+use App\Services\Playback\WebPlayerGrants;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Gate;
 
@@ -30,7 +30,7 @@ Broadcast::channel('webplayer.{party}', function (User $user, Party $party): boo
         return false;
     }
 
-    DispatchPushedPlaybackState::recordGrant((string) request()->input('socket_id'), "private-webplayer.{$party->code}", $user);
+    app(WebPlayerGrants::class)->record((string) request()->input('socket_id'), "private-webplayer.{$party->code}", $user);
 
     return true;
 });

@@ -384,10 +384,12 @@ class PlaybackSync
 
         $song = Song::where(['provider_id' => $party->provider_id, 'provider_track_id' => $state->trackId])->first();
         if ($song === null) {
-            $unknownKey = "unknown-track:{$party->provider_id}:{$state->trackId}";
-            $track = Cache::has($unknownKey) ? null : $provider->getTrack($state->trackId);
+            $unknownKey = $state->source->isPushed() ? "unknown-track:{$party->provider_id}:{$state->trackId}" : null;
+            $track = $unknownKey !== null && Cache::has($unknownKey) ? null : $provider->getTrack($state->trackId);
             if ($track === null) {
-                Cache::put($unknownKey, true, self::UNKNOWN_TRACK_SECONDS);
+                if ($unknownKey !== null) {
+                    Cache::put($unknownKey, true, self::UNKNOWN_TRACK_SECONDS);
+                }
                 Log::warning("{$party}: Unable to resolve playing track {$state->trackId}");
 
                 return;

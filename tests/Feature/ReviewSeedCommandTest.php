@@ -104,7 +104,7 @@ it('seeds the no-device and outside-party dashboard states', function () {
     $startState = function (string $code) use ($dashboard): string {
         $party = Party::where('code', $code)->firstOrFail();
 
-        return $dashboard->control($party)['start']['state'];
+        return $dashboard->control($party, true)['start']['state'];
     };
 
     expect($startState(ReviewHarnessSeeder::PARTY_NO_DEVICE))->toBe('no_device')

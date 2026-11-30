@@ -39,7 +39,7 @@ it('does not log out a suspended user being impersonated', function () {
     $target = User::factory()->create(['suspended' => true, 'first_login' => false]);
 
     $this->actingAs($target)
-        ->withSession(['impersonating' => true, 'originalUserId' => $this->admin->id, 'impersonatedUserId' => $target->id])
+        ->withSession(['originalUserId' => $this->admin->id, 'impersonatedUserId' => $target->id])
         ->get(route('home'))
         ->assertOk();
     $this->assertAuthenticatedAs($target);

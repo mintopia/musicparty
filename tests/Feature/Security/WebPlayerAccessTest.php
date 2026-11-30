@@ -1,15 +1,14 @@
 <?php
 
-use App\Listeners\DispatchPushedPlaybackState;
 use App\Models\Party;
 use App\Models\PartyMember;
 use App\Models\PartyMemberRole;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Playback\WebPlayerGrants;
 use App\Services\Spotify\SpotifyGateway;
 use App\Services\Spotify\SpotifyRelinkRequiredException;
 use Illuminate\Support\Facades\Broadcast;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -131,5 +130,5 @@ it('records which user was granted the channel for the socket that asked', funct
 
     expect(webPlayerChannelAllows($owner, $party))->toBeTrue();
 
-    expect(Cache::get(DispatchPushedPlaybackState::grantKey('9.9', "private-webplayer.{$party->code}")))->toBe($owner->id);
+    expect(app(WebPlayerGrants::class)->userIdFor('9.9', "private-webplayer.{$party->code}"))->toBe($owner->id);
 });

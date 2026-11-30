@@ -22,7 +22,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('ping', [PingController::class, 'index'])->name('ping');
-    Route::apiResource('parties', PartyController::class)->only(['show']);
+    Route::middleware(EnsureSignupComplete::class)->group(function () {
+        Route::apiResource('parties', PartyController::class)->only(['show']);
+    });
     Route::middleware(['auth:sanctum', EnsureSignupComplete::class])->group(function () {
         Route::post('parties/{party}/control', [PartyController::class, 'control'])->name('parties.control');
         Route::post('parties/{party}/playback/start', [PlaybackController::class, 'start'])->middleware('throttle:playback')->name('parties.playback.start');

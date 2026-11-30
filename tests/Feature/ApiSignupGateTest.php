@@ -29,3 +29,12 @@ it('lets users who completed signup use the API', function () {
 
     $this->getJson(route('api.v1.parties.upcomingsongs.index', $party))->assertOk();
 });
+
+it('answers JSON 403 on every API route regardless of the Accept header', function () {
+    $party = Party::factory()->create();
+    Sanctum::actingAs(User::factory()->create(['first_login' => true]));
+    $headers = ['Accept' => 'text/html'];
+
+    $this->get(route('api.v1.parties.upcomingsongs.index', $party), $headers)->assertForbidden()->assertJsonPath('message', fn ($message) => is_string($message));
+    $this->get(route('api.v1.parties.show', $party), $headers)->assertForbidden()->assertJsonStructure(['message']);
+});

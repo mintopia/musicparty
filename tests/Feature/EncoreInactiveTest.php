@@ -55,7 +55,7 @@ it('stops treating Encore as live once it reports idle, even while connected, so
 
     expect($party->hasFreshPushedPlayback())->toBeFalse();
 
-    $health = app(PartyPlayerControl::class)->control($party)['health'];
+    $health = app(PartyPlayerControl::class)->control($party, true)['health'];
     expect($health['polling'])->toBe('on')
         ->and($health['player']['source'])->not->toBe('encore')
         ->and($health['player']['label'])->not->toBe('Encore')
@@ -85,7 +85,7 @@ it('lets an active playing Encore take over and be treated as live', function ()
 
     expect($party->playback_source)->toBe(PlaybackSource::Encore)
         ->and($party->hasFreshPushedPlayback())->toBeTrue();
-    $health = app(PartyPlayerControl::class)->control($party)['health'];
+    $health = app(PartyPlayerControl::class)->control($party, true)['health'];
     expect($health['player']['label'])->toBe('Encore')
         ->and($health['polling'])->toBe('backup');
 });

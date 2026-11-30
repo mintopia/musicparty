@@ -223,6 +223,21 @@ it('sends device details only to viewers who can manage the party', function () 
         ->has('control.start.devices', 1));
 });
 
+it('keeps the owner device and backup playlist out of playerState for viewers who cannot manage', function () {
+    $this->party->forceFill(['backup_playlist_id' => 'pl1', 'recent_device_id' => 'fake-device', 'device_name' => 'Kitchen'])->saveQuietly();
+    app(PlaybackStatus::class)->remember($this->party, new PlaybackState(true, 'T1', null, 200000, 1000, CarbonImmutable::now(), false, 'off', 'fake-device', 'Kitchen', PlaybackSource::Polling));
+
+    $moderator = dashboardUser($this->party, 'moderator');
+    $this->actingAs($moderator)->get($this->url)->assertInertia(fn (Assert $page) => $page
+        ->missing('playerState.backup_playlist_id')
+        ->where('playerState.status.device', null));
+
+    $owner = dashboardUser($this->party, 'owner');
+    $this->actingAs($owner)->get($this->url)->assertInertia(fn (Assert $page) => $page
+        ->where('playerState.backup_playlist_id', 'pl1')
+        ->where('playerState.status.device.name', 'Kitchen'));
+});
+
 it('only links the web player to those who can use it', function () {
     $moderator = dashboardUser($this->party, 'moderator');
     $this->actingAs($moderator)->get($this->url)->assertInertia(fn (Assert $page) => $page->where('links.webPlayer', null));

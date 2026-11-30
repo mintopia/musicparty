@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Impersonation;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,7 +14,7 @@ class EnsureUserIsNotSuspended
     {
         $user = $request->user('sanctum');
 
-        if ($user?->suspended && ! ($request->hasSession() && $request->session()->get('impersonatedUserId') === $user->id)) {
+        if ($user?->suspended && ! ($request->hasSession() && Impersonation::isImpersonating($request->session(), $user))) {
             Auth::guard('web')->logout();
 
             if ($request->hasSession()) {
