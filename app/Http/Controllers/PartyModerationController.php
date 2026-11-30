@@ -51,7 +51,7 @@ class PartyModerationController extends Controller
 
         return Inertia::render('Parties/Moderation/Index', [
             'party' => $this->partyProps($party),
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
             'moderations' => $moderations,
             'filters' => ['q' => $search, 'state' => $state ?? '', 'action' => $action ?? '', 'pattern' => $pattern],
             'counts' => [
@@ -83,7 +83,7 @@ class PartyModerationController extends Controller
 
         return Inertia::render('Parties/Moderation/Create', [
             'party' => $this->partyProps($party),
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
             'types' => PartyModerationType::getHumanReadableTypes(),
             'actions' => PartyModerationAction::getHumanReadableActions(),
             'moderation' => $this->present($moderation),
@@ -108,11 +108,11 @@ class PartyModerationController extends Controller
             ->with('successMessage', 'Rule created.');
     }
 
-    public function edit(Party $party, PartyModeration $moderation): Response
+    public function edit(Party $party, PartyModeration $moderation, Request $request): Response
     {
         return Inertia::render('Parties/Moderation/Edit', [
             'party' => $this->partyProps($party),
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
             'types' => PartyModerationType::getHumanReadableTypes(),
             'actions' => PartyModerationAction::getHumanReadableActions(),
             'moderation' => $this->present($moderation),

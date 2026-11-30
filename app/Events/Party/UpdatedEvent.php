@@ -20,7 +20,7 @@ class UpdatedEvent implements ShouldBroadcast
 
     public function __construct(protected Party $party)
     {
-        $this->state = (array) $party->getState();
+        $this->state = (array) $party->getPublicState();
     }
 
     /** @return array<string, mixed> */

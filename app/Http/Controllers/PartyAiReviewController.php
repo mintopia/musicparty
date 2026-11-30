@@ -51,7 +51,7 @@ class PartyAiReviewController extends Controller
 
         return Inertia::render('Parties/AiReviews/Index', [
             'party' => ['code' => $party->code, 'name' => $party->name],
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
             'filters' => ['outcome' => $outcome ?? '', 'criterion' => $criterion ?? '', 'q' => $search],
             'criteria' => array_map(fn (AiReviewCriterion $case): array => ['code' => $case->value, 'name' => $case->label()], AiReviewCriterion::cases()),
             'outcomes' => array_map(fn (AiReviewOutcome $case): array => ['code' => $case->value, 'name' => $case->label()], AiReviewOutcome::cases()),
@@ -78,7 +78,7 @@ class PartyAiReviewController extends Controller
 
         return Inertia::render('Parties/AiReviews/Show', [
             'party' => ['code' => $party->code, 'name' => $party->name],
-            'playerState' => $party->getState(),
+            'playerState' => $party->stateFor($request->user()),
             'moderationTabs' => app(ModerationTabs::class)->for($party),
             'criterionLabels' => collect(AiReviewCriterion::cases())->mapWithKeys(fn (AiReviewCriterion $case): array => [$case->value => $case->label()])->all(),
             'backUrl' => route('parties.ai-reviews.index', [$party->code] + array_filter($filters, fn (mixed $value): bool => $value !== null && $value !== '')),
