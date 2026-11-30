@@ -19,11 +19,11 @@ class HomeController extends Controller
 
     public function unimpersonate(Request $request): RedirectResponse
     {
-        if (! $request->session()->get('impersonating')) {
-            abort(403);
-        }
+        $session = $request->session();
         $impersonated = $this->resolveAuthenticatedUser($request);
-        $user = User::findOrFail((int) $request->session()->get('originalUserId'));
+        abort_unless($session->get('impersonating') && $session->get('impersonatedUserId') === $impersonated->id, 403);
+        $user = User::find((int) $session->get('originalUserId'));
+        abort_unless($user !== null && ! $user->suspended && $user->can('admin'), 403);
         $request->session()->flush();
         $request->session()->regenerate(true);
 

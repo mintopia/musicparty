@@ -39,6 +39,7 @@ use App\Services\Playback\PushedStateRouter;
 use App\Services\Playback\WebPlayerStateMapper;
 use App\Services\PlaybackSync;
 use App\Services\Requests\RequestLocks;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
@@ -100,6 +101,12 @@ class AppServiceProvider extends ServiceProvider
         if (! $this->app->environment('production')) {
             $this->commands([ReviewSeed::class]);
         }
+
+        Event::listen(Login::class, function (Login $event): void {
+            if (app()->bound('session.store')) {
+                app('session.store')->forget(['impersonating', 'originalUserId', 'impersonatedUserId']);
+            }
+        });
 
         User::observe(UserObserver::class);
         Setting::observe(SettingObserver::class);

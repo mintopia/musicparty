@@ -324,6 +324,7 @@ class UserController extends Controller
         $request->session()->regenerate(true);
         auth('web')->login($user);
         $request->session()->put('originalUserId', $originalUser->id);
+        $request->session()->put('impersonatedUserId', $user->id);
         $request->session()->put('impersonating', true);
 
         return response()->redirectToRoute('home');
