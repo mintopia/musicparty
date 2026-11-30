@@ -3,12 +3,16 @@
 use App\Jobs\ApplyPushedPlaybackState;
 use App\Listeners\DispatchPushedPlaybackState;
 use App\Models\Party;
+use App\Models\PartyMember;
+use App\Models\PartyMemberRole;
+use App\Models\User;
 use App\Services\Music\Data\PlaybackSource;
 use App\Services\Music\Data\PlaybackState;
 use App\Services\Playback\PushedStateMapper;
 use App\Services\Playback\PushedStateRouter;
 use App\Services\PlaybackSync;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Reverb\Application;
@@ -211,4 +215,50 @@ it('drops a frame the mapper cannot turn into state', function () {
 
     Log::shouldHaveReceived('debug')->with(Mockery::pattern('/no playback state/'));
     expect($party->fresh()->playback_source)->toBeNull();
+});
+
+function grantWebPlayerChannel(User $user, Party $party, string $socketId = '123.456'): string
+{
+    $channel = "private-webplayer.{$party->code}";
+    Cache::put(DispatchPushedPlaybackState::grantKey($socketId, $channel), $user->id, 60);
+
+    return $channel;
+}
+
+it('queues a Web Player frame only while the sending user still holds the player ability', function () {
+    Queue::fake();
+    $party = Party::factory()->create();
+    $coOwner = User::factory()->create();
+    $ownerRole = PartyMemberRole::query()->forceCreate(['code' => 'owner', 'name' => 'Owner']);
+    $userRole = PartyMemberRole::query()->forceCreate(['code' => 'user', 'name' => 'User']);
+    $row = new PartyMember;
+    $row->party_id = $party->id;
+    $row->user_id = $coOwner->id;
+    $row->role_id = $ownerRole->id;
+    $row->save();
+
+    $connection = ingestConnection();
+    $channel = grantWebPlayerChannel($coOwner, $party);
+    subscribeConnection($connection, $channel);
+
+    receive(['event' => 'client-state', 'channel' => $channel, 'data' => '{}'], $connection);
+    Queue::assertPushed(ApplyPushedPlaybackState::class, 1);
+
+    $row->role_id = $userRole->id;
+    $row->save();
+    receive(['event' => 'client-state', 'channel' => $channel, 'data' => '{}'], $connection);
+
+    Queue::assertPushed(ApplyPushedPlaybackState::class, 1);
+});
+
+it('drops a Web Player frame from a connection with no recorded channel grant', function () {
+    Queue::fake();
+    $party = Party::factory()->create();
+    $connection = ingestConnection();
+    $channel = "private-webplayer.{$party->code}";
+    subscribeConnection($connection, $channel);
+
+    receive(['event' => 'client-state', 'channel' => $channel, 'data' => '{}'], $connection);
+
+    Queue::assertNothingPushed();
 });

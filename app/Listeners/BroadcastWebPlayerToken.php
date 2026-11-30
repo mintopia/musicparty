@@ -13,9 +13,9 @@ class BroadcastWebPlayerToken
     public function handle(SpotifyAccessTokenUpdatedEvent $event): void
     {
         Party::query()->where('user_id', $event->user->id)->each(
-            function (Party $party) use ($event): void {
+            function (Party $party): void {
                 try {
-                    WebPlayerTokenRefreshed::dispatch($party, $event->accessToken);
+                    WebPlayerTokenRefreshed::dispatch($party);
                 } catch (Throwable $e) {
                     Log::warning("Web player token broadcast failed for party {$party->id}: {$e->getMessage()}");
                 }

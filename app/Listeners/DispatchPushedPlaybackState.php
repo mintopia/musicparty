@@ -4,9 +4,12 @@ namespace App\Listeners;
 
 use App\Jobs\ApplyPushedPlaybackState;
 use App\Jobs\RequestEncoreState;
+use App\Models\Party;
+use App\Models\User;
 use App\Services\Playback\EncoreConnection;
 use App\Services\Playback\PushedStateRouter;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Laravel\Reverb\Contracts\Connection;
@@ -21,6 +24,8 @@ class DispatchPushedPlaybackState
     private const int FRAME_LIMIT = 60;
 
     private const int FRAME_WINDOW_SECONDS = 10;
+
+    private const string WEBPLAYER_PREFIX = 'private-webplayer.';
 
     private const string ENCORE_PREFIX = 'private-encore.';
 
@@ -38,6 +43,18 @@ class DispatchPushedPlaybackState
         self::$frameWindows = [];
         self::$partyCodeByConnectionId = [];
         self::$lastTouch = [];
+    }
+
+    public static function grantKey(string $socketId, string $channel): string
+    {
+        return "webplayer-grant:{$socketId}:{$channel}";
+    }
+
+    public static function recordGrant(string $socketId, string $channel, User $user): void
+    {
+        if ($socketId !== '') {
+            Cache::put(self::grantKey($socketId, $channel), $user->id, now()->addDay());
+        }
     }
 
     public function handleChannelRemoved(ChannelRemoved $event): void
@@ -88,6 +105,15 @@ class DispatchPushedPlaybackState
             return;
         }
 
+        if (! $this->senderMayPush($event->connection, $channel)) {
+            Log::debug('Dropped client event from a user who no longer holds the player ability', [
+                'connection' => $event->connection->id(),
+                'channel' => $channel,
+            ]);
+
+            return;
+        }
+
         if (app(PushedStateRouter::class)->route($channel) === null) {
             Log::debug('Dropped client event on a channel no playback mapper owns', [
                 'connection' => $event->connection->id(),
@@ -107,6 +133,19 @@ class DispatchPushedPlaybackState
         }
 
         ApplyPushedPlaybackState::dispatch($channel, $name, $frame['data'] ?? null);
+    }
+
+    private function senderMayPush(Connection $connection, string $channel): bool
+    {
+        if (! str_starts_with($channel, self::WEBPLAYER_PREFIX)) {
+            return true;
+        }
+
+        $userId = Cache::get(self::grantKey($connection->id(), $channel));
+        $user = is_int($userId) ? User::query()->find($userId) : null;
+        $party = Party::query()->where('code', substr($channel, strlen(self::WEBPLAYER_PREFIX)))->first();
+
+        return $user !== null && $party !== null && Gate::forUser($user)->allows('player', $party);
     }
 
     private function exceedsFrameLimit(string $connectionId): bool
