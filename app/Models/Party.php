@@ -321,6 +321,24 @@ class Party extends Model
         ];
     }
 
+    public function getPublicState(): object
+    {
+        $state = (array) $this->getState();
+        unset($state['backup_playlist_id']);
+
+        foreach (['current', 'next'] as $key) {
+            if (is_array($state[$key])) {
+                unset($state[$key]['user_id']);
+            }
+        }
+
+        $status = (array) $state['status'];
+        $status['device'] = null;
+        $state['status'] = (object) $status;
+
+        return (object) $state;
+    }
+
     /**
      * @return array<string, mixed>|null
      */

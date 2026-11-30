@@ -66,9 +66,9 @@ it('rejects codes outside 3 to 10 letters or digits', function (string $typed, s
 ]);
 
 it('throttles the join box per address', function () {
-    expect(Route::getRoutes()->getByName('parties.join')->gatherMiddleware())->toContain('throttle:join');
+    expect(Route::getRoutes()->getByName('parties.join')->gatherMiddleware())->toContain('throttle:party-lookup');
 
-    for ($i = 0; $i < 30; $i++) {
+    for ($i = 0; $i < 60; $i++) {
         $this->post(route('parties.join'), ['code' => 'ZZZZ'])->assertSessionHasErrors('code');
     }
 
