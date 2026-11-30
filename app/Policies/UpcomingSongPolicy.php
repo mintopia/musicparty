@@ -14,7 +14,9 @@ class UpcomingSongPolicy
 
     public function view(User $user, UpcomingSong $upcomingSong): bool
     {
-        return true;
+        return $upcomingSong->flagged_at === null
+            || $upcomingSong->user_id === $user->id
+            || $upcomingSong->party->canBeModeratedBy($user);
     }
 
     public function create(User $user): bool
