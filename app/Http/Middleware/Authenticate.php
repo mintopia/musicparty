@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Models\Party;
+use Closure;
 use Illuminate\Auth\Middleware\Authenticate as Middleware;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
@@ -21,14 +23,18 @@ class Authenticate extends Middleware
         $code = $request->route('party');
 
         if (is_string($code) && ! $request->expectsJson()) {
-            $limit = RateLimiter::limiter('party-lookup')($request);
-            $key = 'party-lookup-guest:'.$limit->key;
+            $limiter = RateLimiter::limiter('party-lookup');
+            $limit = $limiter instanceof Closure ? $limiter($request) : null;
 
-            if (RateLimiter::tooManyAttempts($key, $limit->maxAttempts)) {
-                throw new ThrottleRequestsException;
+            if ($limit instanceof Limit) {
+                $key = 'party-lookup-guest:'.$limit->key;
+
+                if (RateLimiter::tooManyAttempts($key, $limit->maxAttempts)) {
+                    throw new ThrottleRequestsException;
+                }
+
+                RateLimiter::hit($key, $limit->decaySeconds);
             }
-
-            RateLimiter::hit($key, $limit->decaySeconds);
         }
 
         if (is_string($code) && ! $request->expectsJson() && ! Party::query()->where('code', $code)->exists()) {
