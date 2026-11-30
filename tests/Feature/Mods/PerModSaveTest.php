@@ -49,6 +49,7 @@ it('only reports errors for the saved mod', function () {
 
 it('treats 0 as none for an optional user setting and stores the id otherwise', function () {
     $user = User::factory()->create();
+    PartyMember::factory()->for($this->party)->for($user)->create();
 
     $this->actingAs($this->owner)->put(($this->url)('bar'), ['settings' => ['anchor' => 0, 'must' => $user->id]])
         ->assertSessionHasNoErrors();
