@@ -38,10 +38,10 @@ beforeEach(function () {
     $this->party = pageSearchParty($this->owner);
     $this->member = pageSearchMember($this->party);
     Cache::flush();
-    $this->fake->respond('getArtist', (object) ['id' => 'artist1', 'name' => 'Test Artist', 'images' => [(object) ['url' => 'https://i.scdn.co/image/artist', 'height' => 640, 'width' => 640]]]);
+    $this->fake->respond('getArtist', (object) ['id' => 'artist1XXXXXXXXXXXXXXX', 'name' => 'Test Artist', 'images' => [(object) ['url' => 'https://i.scdn.co/image/artist', 'height' => 640, 'width' => 640]]]);
     $this->fake->respond('getArtistTopTracks', (object) ['tracks' => [FakeSpotify::track('t1', 'First'), FakeSpotify::track('t2', 'Second')]]);
     $this->fake->respond('getArtistAlbums', pageArtistAlbums());
-    $this->url = route('parties.artists.show', ['party' => $this->party->code, 'artist' => 'artist1']);
+    $this->url = route('parties.artists.show', ['party' => $this->party->code, 'artist' => 'artist1XXXXXXXXXXXXXXX']);
 });
 
 it('redirects a guest away from the artist page', function () {
@@ -116,7 +116,7 @@ it('caches per Party country but never shares eligibility between members', func
 
     expect($this->fake->callsTo('getArtistTopTracks'))->toHaveCount(1)
         ->and($this->fake->callsTo('getArtistTopTracks')[0][1]['market'])->toBe('DE')
-        ->and(Cache::has('music.spotify.artist.artist1.top-tracks.DE'))->toBeTrue();
+        ->and(Cache::has('music.spotify.artist.artist1XXXXXXXXXXXXXXX.top-tracks.DE'))->toBeTrue();
 });
 
 it('gives the same eligibility reasons on search, album and artist pages', function () {
@@ -143,7 +143,7 @@ it('gives the same eligibility reasons on search, album and artist pages', funct
 
         return $copy;
     }, $tracks);
-    $this->fake->respond('getAlbum', (object) ['id' => 'alb1', 'name' => 'A', 'images' => [], 'artists' => [FakeSpotify::artist()], 'release_date' => '2019', 'total_tracks' => 4, 'tracks' => (object) ['items' => $albumTracks]]);
+    $this->fake->respond('getAlbum', (object) ['id' => 'alb1XXXXXXXXXXXXXXXXXX', 'name' => 'A', 'images' => [], 'artists' => [FakeSpotify::artist()], 'release_date' => '2019', 'total_tracks' => 4, 'tracks' => (object) ['items' => $albumTracks]]);
 
     $reasons = fn (string $url, string $key) => $this->actingAs($this->member->user, 'sanctum')->get($url)->viewData('page')['props'][$key]['data'];
     $searchReasons = function (string $url) {
@@ -158,7 +158,7 @@ it('gives the same eligibility reasons on search, album and artist pages', funct
     $extract = fn (array $rows) => array_map(fn ($row) => [$row['id'], $row['eligibility']['allowed'], $row['eligibility']['reason']], $rows);
 
     $artist = $extract($reasons($this->url, 'tracks'));
-    $album = $extract($reasons(route('parties.albums.show', ['party' => $this->party->code, 'album' => 'alb1']), 'tracks'));
+    $album = $extract($reasons(route('parties.albums.show', ['party' => $this->party->code, 'album' => 'alb1XXXXXXXXXXXXXXXXXX']), 'tracks'));
     $search = $extract($searchReasons(route('parties.search', ['party' => $this->party->code, 'query' => 'q', 'type' => 'track'])));
 
     expect($artist)->toBe($search)->toBe($album)

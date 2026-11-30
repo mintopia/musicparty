@@ -54,7 +54,8 @@ class UserController extends Controller
     public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
-        $request->session()->regenerate(true);
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return response()->redirectToRoute('home')->with('successMessage', 'Logged out.');
     }

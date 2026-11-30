@@ -11,6 +11,7 @@ use App\Services\Playback\PushedStateRouter;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Laravel\Reverb\Contracts\Connection;
 use Laravel\Reverb\Events\ChannelRemoved;
@@ -35,12 +36,8 @@ class DispatchPushedPlaybackState
     /** @var array<string, int> */
     private static array $lastTouch = [];
 
-    /** @var array<string, array{int, int}> */
-    private static array $frameWindows = [];
-
     public static function reset(): void
     {
-        self::$frameWindows = [];
         self::$partyCodeByConnectionId = [];
         self::$lastTouch = [];
     }
@@ -123,8 +120,8 @@ class DispatchPushedPlaybackState
             return;
         }
 
-        if ($this->exceedsFrameLimit($event->connection->id())) {
-            Log::debug('Dropped client event from a connection over the frame limit', [
+        if ($this->exceedsFrameLimit($channel)) {
+            Log::debug('Dropped client event from a channel over the frame limit', [
                 'connection' => $event->connection->id(),
                 'channel' => $channel,
             ]);
@@ -148,21 +145,16 @@ class DispatchPushedPlaybackState
         return $user !== null && $party !== null && Gate::forUser($user)->allows('player', $party);
     }
 
-    private function exceedsFrameLimit(string $connectionId): bool
+    private function exceedsFrameLimit(string $channel): bool
     {
-        $now = now()->getTimestamp();
-        if (count(self::$frameWindows) > 1000) {
-            self::$frameWindows = array_filter(self::$frameWindows, fn (array $window): bool => $now - $window[0] < self::FRAME_WINDOW_SECONDS);
+        $key = "pushed-frames:{$channel}";
+        if (RateLimiter::tooManyAttempts($key, self::FRAME_LIMIT)) {
+            return true;
         }
 
-        [$start, $count] = self::$frameWindows[$connectionId] ?? [$now, 0];
-        if ($now - $start >= self::FRAME_WINDOW_SECONDS) {
-            [$start, $count] = [$now, 0];
-        }
+        RateLimiter::hit($key, self::FRAME_WINDOW_SECONDS);
 
-        self::$frameWindows[$connectionId] = [$start, $count + 1];
-
-        return $count >= self::FRAME_LIMIT;
+        return false;
     }
 
     /**

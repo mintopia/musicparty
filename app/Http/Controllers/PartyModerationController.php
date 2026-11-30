@@ -12,6 +12,7 @@ use App\Services\Music\MusicProviderFactory;
 use App\Services\Requests\ModerationTabs;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -67,9 +68,15 @@ class PartyModerationController extends Controller
 
     public function create(Party $party, Request $request): Response
     {
-        $track = $request->has('track')
-            ? app(MusicProviderFactory::class)->forParty($party, Purpose::Control)->findTrack((string) $request->input('track'))
-            : null;
+        $track = null;
+        if ($request->has('track')) {
+            $provider = app(MusicProviderFactory::class)->forParty($party, Purpose::Control);
+            $trackId = $provider->normalizeTrackId((string) $request->input('track'));
+            if ($trackId === null) {
+                throw ValidationException::withMessages(['track' => 'The track is not a valid track id.']);
+            }
+            $track = $provider->findTrack($trackId);
+        }
 
         $moderation = new PartyModeration;
         $moderation->party()->associate($party);

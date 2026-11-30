@@ -13,7 +13,7 @@ class EnsureUserIsNotSuspended
     {
         $user = $request->user('sanctum');
 
-        if ($user?->suspended && ! ($request->hasSession() && $request->session()->get('impersonating'))) {
+        if ($user?->suspended && ! ($request->hasSession() && $request->session()->get('impersonatedUserId') === $user->id)) {
             Auth::guard('web')->logout();
 
             if ($request->hasSession()) {
