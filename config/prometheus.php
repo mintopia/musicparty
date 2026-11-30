@@ -14,7 +14,6 @@ return [
 
     /*
      * Only these IP's will be allowed to visit the above urls.
-     * No IP is allowed when empty.
      */
     'allowed_ips' => array_filter(explode(',', (string) env('PROMETHEUS_ALLOWED_IPS', ''))),
 
