@@ -6,9 +6,10 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\ModDataStore;
 use App\Services\Requests\RemoveDepartingUserRequests;
+use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 use Illuminate\Support\Facades\Cache;
 
-class UserObserver
+class UserObserver implements ShouldHandleEventsAfterCommit
 {
     public function created(User $user): void
     {
