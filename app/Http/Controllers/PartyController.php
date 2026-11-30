@@ -118,7 +118,7 @@ class PartyController extends Controller
                 'name' => $party->name,
                 'qrSvg' => QrCode::svg(route('parties.show', $party->code)),
             ],
-            'state' => $party->getState(...),
+            'state' => $party->getPublicState(...),
         ]);
     }
 

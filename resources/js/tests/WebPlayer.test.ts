@@ -163,7 +163,7 @@ describe('WebPlayer', () => {
         document.querySelectorAll('script[src*="sdk.scdn.co"]').forEach((el) => el.remove());
     });
 
-    it('fetches the token from tokenUrl, connects, and uses refreshed tokens', async () => {
+    it('fetches the token from tokenUrl, connects, and fetches a fresh token when notified of a refresh', async () => {
         await mountPlayer();
 
         expect(axios.get).toHaveBeenCalledWith('/token');
@@ -172,8 +172,11 @@ describe('WebPlayer', () => {
         expect(spotify.connect).toHaveBeenCalled();
         expect(currentToken()).toBe('tok1');
 
-        echo.handlers['.WebPlayerTokenRefreshed']({accessToken: 'tok2'} as never);
+        vi.mocked(axios.get).mockResolvedValue({data: {accessToken: 'tok2'}});
+        echo.handlers['.WebPlayerTokenRefreshed']({} as never);
+        await flushPromises();
 
+        expect(axios.get).toHaveBeenCalledTimes(2);
         expect(currentToken()).toBe('tok2');
     });
 

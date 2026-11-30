@@ -32,9 +32,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('theme/{code}.css', ThemeStylesheetController::class)->where('code', '[a-z0-9-]+')->name('theme.css');
 
 Route::get('/', [HomeController::class, 'home'])->name('home');
-Route::post('parties/join', [PartyJoinController::class, 'store'])->middleware('throttle:join')->name('parties.join');
+Route::post('parties/join', [PartyJoinController::class, 'store'])->middleware('throttle:party-lookup')->name('parties.join');
 Route::post('logout', [UserController::class, 'logout'])->name('logout');
-Route::get('parties/{party}/tv', [PartyController::class, 'tv'])->name('parties.tv');
+Route::get('parties/{party}/tv', [PartyController::class, 'tv'])->middleware('throttle:party-lookup')->name('parties.tv');
 
 Route::middleware('auth:sanctum')->group(function () {
 

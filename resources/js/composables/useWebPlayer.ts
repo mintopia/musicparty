@@ -78,8 +78,8 @@ export function useWebPlayer(props: WebPlayerOptions) {
 
     const channel = useEcho().privateChannel(`webplayer.${props.partyCode}`) as WhisperChannel;
 
-    channel.listen<{accessToken: string}>('.WebPlayerTokenRefreshed', (payload) => {
-        currentToken = payload.accessToken;
+    channel.listen('.WebPlayerTokenRefreshed', () => {
+        void fetchToken();
     });
 
     function claim(): void {

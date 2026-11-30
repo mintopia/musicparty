@@ -113,7 +113,7 @@ it('broadcasts a refreshed token on the private webplayer channel of each Party 
 
         return $channel instanceof PrivateChannel
             && $channel->name === "private-webplayer.{$mine->code}"
-            && $event->broadcastWith() === ['accessToken' => 'fresh-token'];
+            && $event->broadcastWith() === [];
     });
 });
 
