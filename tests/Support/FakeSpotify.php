@@ -68,7 +68,7 @@ class FakeSpotify extends SpotifyWebAPI
         ));
     }
 
-    public static function track(string $id = 'track1', string $name = 'Test Track'): object
+    public static function track(string $id = 'track1XXXXXXXXXXXXXXXX', string $name = 'Test Track'): object
     {
         return (object) [
             'id' => $id,
@@ -93,12 +93,12 @@ class FakeSpotify extends SpotifyWebAPI
         ];
     }
 
-    public static function artist(string $id = 'artist1', string $name = 'Test Artist'): object
+    public static function artist(string $id = 'artist1XXXXXXXXXXXXXXX', string $name = 'Test Artist'): object
     {
         return (object) ['id' => $id, 'type' => 'artist', 'name' => $name, 'uri' => "spotify:artist:{$id}"];
     }
 
-    public static function album(string $id = 'album1', string $name = 'Test Album', string $type = 'album', string $releaseDate = '1998-03-24'): object
+    public static function album(string $id = 'album1XXXXXXXXXXXXXXXX', string $name = 'Test Album', string $type = 'album', string $releaseDate = '1998-03-24'): object
     {
         return (object) [
             'id' => $id,
@@ -111,7 +111,7 @@ class FakeSpotify extends SpotifyWebAPI
         ];
     }
 
-    public static function artistWithImage(string $id = 'artist1', string $name = 'Test Artist'): object
+    public static function artistWithImage(string $id = 'artist1XXXXXXXXXXXXXXX', string $name = 'Test Artist'): object
     {
         return (object) [...(array) self::artist($id, $name), 'images' => [(object) ['url' => "https://i.scdn.co/image/{$id}"]]];
     }

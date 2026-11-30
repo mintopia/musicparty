@@ -21,7 +21,7 @@ function pausedOnA(): array
     FakeSpotify::install();
     $party = Party::factory()->create(['provider_id' => 'fake', 'active' => true, 'poll' => true, 'backup_playlist_id' => 'BACKUP']);
     Cache::flush();
-    $fake = app(FakeMusicProvider::class)->withTrack(new Track('fake', 'A', 'Name A', 200000, false, true, new AlbumRef('album-A', 'Album', null), [new ArtistRef('artist1', 'Artist')]));
+    $fake = app(FakeMusicProvider::class)->withTrack(new Track('fake', 'A', 'Name A', 200000, false, true, new AlbumRef('album-A', 'Album', null), [new ArtistRef('artist1XXXXXXXXXXXXXXX', 'Artist')]));
     $paused = new PlaybackState(false, 'A', null, 200000, 72000, CarbonImmutable::now(), false, 'off', 'dev-1', 'Device', PlaybackSource::WebPlayer);
     app(PlaybackSync::class)->apply($party, $paused);
 

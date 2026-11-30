@@ -28,16 +28,16 @@ beforeEach(function () {
     unset($albumTrack->album);
     $this->fake->respond('search', (object) ['tracks' => (object) ['items' => [$track], 'total' => 1, 'limit' => 20, 'offset' => 0]]);
     $this->fake->respond('getAlbum', (object) [
-        'id' => 'alb1', 'name' => 'The Album', 'images' => [], 'artists' => [FakeSpotify::artist('artist1', 'Test Artist')],
+        'id' => 'alb1XXXXXXXXXXXXXXXXXX', 'name' => 'The Album', 'images' => [], 'artists' => [FakeSpotify::artist('artist1XXXXXXXXXXXXXXX', 'Test Artist')],
         'release_date' => '2019-05-17', 'total_tracks' => 1, 'tracks' => (object) ['items' => [$albumTrack]],
     ]);
-    $this->fake->respond('getArtist', (object) ['id' => 'artist1', 'name' => 'Test Artist', 'images' => []]);
+    $this->fake->respond('getArtist', (object) ['id' => 'artist1XXXXXXXXXXXXXXX', 'name' => 'Test Artist', 'images' => []]);
     $this->fake->respond('getArtistTopTracks', (object) ['tracks' => [$track]]);
     $this->fake->respond('getArtistAlbums', (object) ['items' => [], 'total' => 0, 'limit' => 12, 'offset' => 0]);
 
     $this->searchUrl = route('parties.search', ['party' => $this->party->code, 'query' => 'q']);
-    $this->albumUrl = route('parties.albums.show', ['party' => $this->party->code, 'album' => 'alb1']);
-    $this->artistUrl = route('parties.artists.show', ['party' => $this->party->code, 'artist' => 'artist1']);
+    $this->albumUrl = route('parties.albums.show', ['party' => $this->party->code, 'album' => 'alb1XXXXXXXXXXXXXXXXXX']);
+    $this->artistUrl = route('parties.artists.show', ['party' => $this->party->code, 'artist' => 'artist1XXXXXXXXXXXXXXX']);
 });
 
 it('shares one leaky bucket per member across search, album and artist pages', function () {
@@ -46,7 +46,7 @@ it('shares one leaky bucket per member across search, album and artist pages', f
     $this->actingAs($this->member->user, 'sanctum')->get($this->searchUrl)
         ->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $loaded) => $loaded->where('results.view', 'overview')));
     $this->actingAs($this->member->user, 'sanctum')->get($this->albumUrl)
-        ->assertInertia(fn (Assert $page) => $page->where('retry', false)->where('album.id', 'alb1'));
+        ->assertInertia(fn (Assert $page) => $page->where('retry', false)->where('album.id', 'alb1XXXXXXXXXXXXXXXXXX'));
     $this->actingAs($this->member->user, 'sanctum')->get($this->artistUrl)
         ->assertInertia(fn (Assert $page) => $page->where('retry', true)->where('artist', null));
     $this->actingAs($this->member->user, 'sanctum')->get($this->albumUrl.'?x=1')
@@ -61,7 +61,7 @@ it('keeps the bucket separate per member', function () {
 
     $this->actingAs($this->member->user, 'sanctum')->get($this->albumUrl)->assertOk();
     $this->actingAs($other->user, 'sanctum')->get($this->artistUrl)
-        ->assertInertia(fn (Assert $page) => $page->where('retry', false)->where('artist.id', 'artist1'));
+        ->assertInertia(fn (Assert $page) => $page->where('retry', false)->where('artist.id', 'artist1XXXXXXXXXXXXXXX'));
 });
 
 it('creates a Party member on first view of the search, album and artist pages', function (string $url) {

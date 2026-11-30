@@ -46,7 +46,7 @@ function webPlayerParty(): array
     Cache::flush();
     $fake = app(FakeMusicProvider::class);
     foreach (['A', 'B'] as $id) {
-        $fake->withTrack(new Track('fake', $id, "Name {$id}", 200000, false, true, new AlbumRef("album-{$id}", 'Album', null), [new ArtistRef('artist1', 'Artist')]));
+        $fake->withTrack(new Track('fake', $id, "Name {$id}", 200000, false, true, new AlbumRef("album-{$id}", 'Album', null), [new ArtistRef('artist1XXXXXXXXXXXXXXX', 'Artist')]));
     }
 
     return [$party, $fake];

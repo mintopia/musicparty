@@ -131,7 +131,7 @@ function broadcastSyncParty(bool $playing): array
     FakeSpotify::install();
     $party = Party::factory()->create(['active' => true, 'backup_playlist_id' => 'BACKUP']);
     $fake = app(FakeMusicProvider::class);
-    $fake->withTrack(new Track('fake', 'SYNCED', 'Name SYNCED', 200000, false, true, new AlbumRef('album-SYNCED', 'Test Album', null), [new ArtistRef('artist1', 'Test Artist')]));
+    $fake->withTrack(new Track('fake', 'SYNCED', 'Name SYNCED', 200000, false, true, new AlbumRef('album-SYNCED', 'Test Album', null), [new ArtistRef('artist1XXXXXXXXXXXXXXX', 'Test Artist')]));
     $fake->withPlayback(broadcastPlayback($playing));
 
     return [$party, $fake];

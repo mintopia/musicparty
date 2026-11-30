@@ -28,7 +28,7 @@ function spotifyProvider(FakeSpotify $api): SpotifyMusicProvider
     return new SpotifyMusicProvider($gateway, User::factory()->make(['market' => 'GB']), Purpose::Control);
 }
 
-function mappedTrack(string $id = 'abc'): Track
+function mappedTrack(string $id = 'abcXXXXXXXXXXXXXXXXXXX'): Track
 {
     return SpotifyMapper::track(FakeSpotify::track($id));
 }
@@ -37,12 +37,12 @@ it('sends tracks to the player by id and plays with a track uri', function () {
     $api = FakeSpotify::install();
     $provider = spotifyProvider($api);
 
-    $provider->sendToPlayer(mappedTrack('abc'));
-    $provider->play('dev1', mappedTrack('abc'));
+    $provider->sendToPlayer(mappedTrack('abcXXXXXXXXXXXXXXXXXXX'));
+    $provider->play('dev1', mappedTrack('abcXXXXXXXXXXXXXXXXXXX'));
     $provider->play();
 
-    expect($api->callsTo('queue'))->toBe([['abc']])
-        ->and($api->callsTo('play'))->toBe([['dev1', ['uris' => ['spotify:track:abc'], 'position_ms' => 0]], ['', []]]);
+    expect($api->callsTo('queue'))->toBe([['abcXXXXXXXXXXXXXXXXXXX']])
+        ->and($api->callsTo('play'))->toBe([['dev1', ['uris' => ['spotify:track:abcXXXXXXXXXXXXXXXXXXX'], 'position_ms' => 0]], ['', []]]);
 });
 
 it('transfers playback with changeMyDevice and maps a player 404 to NoActiveDeviceException', function () {
@@ -53,7 +53,7 @@ it('transfers playback with changeMyDevice and maps a player 404 to NoActiveDevi
     expect($api->callsTo('changeMyDevice'))->toBe([[['device_ids' => ['dev1']]]]);
 
     $api->respond('queue', new SpotifyWebAPIException('Player command failed: No active device found', 404));
-    $provider->sendToPlayer(mappedTrack('abc'));
+    $provider->sendToPlayer(mappedTrack('abcXXXXXXXXXXXXXXXXXXX'));
 })->throws(NoActiveDeviceException::class);
 
 it('maps current playback and handles an idle player', function () {
@@ -71,7 +71,7 @@ it('maps current playback and handles an idle player', function () {
 it('maps playlist tracks, skipping empty items', function () {
     $api = FakeSpotify::install()->withBackupPlaylist(['one', 'two']);
 
-    $tracks = spotifyProvider($api)->getPlaylistTracks('PL');
+    $tracks = spotifyProvider($api)->getPlaylistTracks('PLXXXXXXXXXXXXXXXXXXXX');
 
     expect(array_map(fn (Track $t) => $t->id, $tracks))->toBe(['one', 'two']);
 });
@@ -100,36 +100,36 @@ it('transports through the control client', function () {
 it('maps and caches album and artist metadata so repeat lookups skip the API', function () {
     Cache::flush();
     $api = FakeSpotify::install()
-        ->respond('getAlbum', (object) ['id' => 'alb1', 'name' => 'Album One', 'images' => [], 'artists' => [FakeSpotify::artist()], 'total_tracks' => 1, 'tracks' => (object) ['items' => [FakeSpotify::track('t1')]]])
-        ->respond('getArtist', (object) ['id' => 'artist1', 'name' => 'Test Artist', 'images' => []]);
+        ->respond('getAlbum', (object) ['id' => 'alb1XXXXXXXXXXXXXXXXXX', 'name' => 'Album One', 'images' => [], 'artists' => [FakeSpotify::artist()], 'total_tracks' => 1, 'tracks' => (object) ['items' => [FakeSpotify::track('t1')]]])
+        ->respond('getArtist', (object) ['id' => 'artist1XXXXXXXXXXXXXXX', 'name' => 'Test Artist', 'images' => []]);
     $provider = spotifyProvider($api);
 
-    $album = $provider->getAlbum('alb1');
-    $provider->getAlbum('alb1');
-    $artist = $provider->getArtist('artist1');
-    $provider->getArtist('artist1');
+    $album = $provider->getAlbum('alb1XXXXXXXXXXXXXXXXXX');
+    $provider->getAlbum('alb1XXXXXXXXXXXXXXXXXX');
+    $artist = $provider->getArtist('artist1XXXXXXXXXXXXXXX');
+    $provider->getArtist('artist1XXXXXXXXXXXXXXX');
 
     expect($album->ref->name)->toBe('Album One')->and($album->tracks)->toHaveCount(1)
-        ->and($artist->ref->id)->toBe('artist1')
+        ->and($artist->ref->id)->toBe('artist1XXXXXXXXXXXXXXX')
         ->and($api->callsTo('getAlbum'))->toHaveCount(1)
         ->and($api->callsTo('getArtist'))->toHaveCount(1);
 
     $this->travel(61)->minutes();
-    expect($provider->getAlbum('alb1'))->not->toBeNull()
+    expect($provider->getAlbum('alb1XXXXXXXXXXXXXXXXXX'))->not->toBeNull()
         ->and($api->callsTo('getAlbum'))->toHaveCount(2);
 });
 
 it('maps artist top tracks and paged artist albums', function () {
     $api = FakeSpotify::install()
         ->respond('getArtistTopTracks', (object) ['tracks' => [FakeSpotify::track('a'), FakeSpotify::track('b')]])
-        ->respond('getArtistAlbums', (object) ['items' => [(object) ['id' => 'alb1', 'name' => 'One', 'images' => []]], 'total' => 7]);
+        ->respond('getArtistAlbums', (object) ['items' => [(object) ['id' => 'alb1XXXXXXXXXXXXXXXXXX', 'name' => 'One', 'images' => []]], 'total' => 7]);
     $provider = spotifyProvider($api);
 
-    $tracks = $provider->getArtistTopTracks('artist1');
-    $albums = $provider->getArtistAlbums('artist1', 2, 5);
+    $tracks = $provider->getArtistTopTracks('artist1XXXXXXXXXXXXXXX');
+    $albums = $provider->getArtistAlbums('artist1XXXXXXXXXXXXXXX', 2, 5);
 
     expect(array_map(fn (Track $t) => $t->id, $tracks))->toBe(['a', 'b'])
-        ->and($albums->total)->toBe(7)->and($albums->items[0]->id)->toBe('alb1')
+        ->and($albums->total)->toBe(7)->and($albums->items[0]->id)->toBe('alb1XXXXXXXXXXXXXXXXXX')
         ->and($api->callsTo('getArtistAlbums')[0][1])->toMatchArray(['market' => 'GB', 'limit' => 5, 'offset' => 5]);
 });
 
@@ -161,10 +161,10 @@ it('reserves only the context playlist track', function () {
     $provider = spotifyProvider(FakeSpotify::install());
 
     expect($provider->isReservedTrack(SpotifyMusicProvider::CONTEXT_PLAYLIST_TRACK_ID))->toBeTrue()
-        ->and($provider->isReservedTrack('abc'))->toBeFalse();
+        ->and($provider->isReservedTrack('abcXXXXXXXXXXXXXXXXXXX'))->toBeFalse();
 });
 
-function ownedPlaylistPayload(string $id = 'ctx', string $name = 'Music Party Context', string $owner = 'me1', int $total = 0): stdClass
+function ownedPlaylistPayload(string $id = 'ctxXXXXXXXXXXXXXXXXXXX', string $name = 'Music Party Context', string $owner = 'me1', int $total = 0): stdClass
 {
     return (object) ['id' => $id, 'name' => $name, 'owner' => (object) ['id' => $owner, 'display_name' => 'Owner'], 'tracks' => (object) ['total' => $total]];
 }
@@ -173,13 +173,13 @@ it('adds the track to the context playlist, plays it by position, then empties t
     $api = FakeSpotify::install();
     $provider = spotifyProvider($api);
 
-    $provider->playInContext('ctx', mappedTrack('abc'), 'dev1', 5000);
-    $provider->playInContext('ctx', mappedTrack('abc'));
+    $provider->playInContext('ctxXXXXXXXXXXXXXXXXXXX', mappedTrack('abcXXXXXXXXXXXXXXXXXXX'), 'dev1', 5000);
+    $provider->playInContext('ctxXXXXXXXXXXXXXXXXXXX', mappedTrack('abcXXXXXXXXXXXXXXXXXXX'));
 
-    $context = ['context_uri' => 'spotify:playlist:ctx', 'offset' => ['position' => 0]];
+    $context = ['context_uri' => 'spotify:playlist:ctxXXXXXXXXXXXXXXXXXXX', 'offset' => ['position' => 0]];
     $order = array_map(fn (array $call): string => $call['method'], $api->calls);
     expect(array_slice($order, 0, 3))->toBe(['replacePlaylistTracks', 'play', 'replacePlaylistTracks'])
-        ->and($api->callsTo('replacePlaylistTracks'))->toBe([['ctx', ['abc']], ['ctx', []], ['ctx', ['abc']], ['ctx', []]])
+        ->and($api->callsTo('replacePlaylistTracks'))->toBe([['ctxXXXXXXXXXXXXXXXXXXX', ['abcXXXXXXXXXXXXXXXXXXX']], ['ctxXXXXXXXXXXXXXXXXXXX', []], ['ctxXXXXXXXXXXXXXXXXXXX', ['abcXXXXXXXXXXXXXXXXXXX']], ['ctxXXXXXXXXXXXXXXXXXXX', []]])
         ->and($api->callsTo('play'))->toBe([
             ['dev1', $context + ['position_ms' => 5000]],
             ['', $context + ['position_ms' => 0]],
@@ -189,9 +189,9 @@ it('adds the track to the context playlist, plays it by position, then empties t
 it('still empties the context playlist when the play command fails', function () {
     $api = FakeSpotify::install()->respond('play', new SpotifyWebAPIException('No active device', 404));
 
-    expect(fn () => spotifyProvider($api)->playInContext('ctx', mappedTrack('abc')))->toThrow(NoActiveDeviceException::class);
+    expect(fn () => spotifyProvider($api)->playInContext('ctxXXXXXXXXXXXXXXXXXXX', mappedTrack('abcXXXXXXXXXXXXXXXXXXX')))->toThrow(NoActiveDeviceException::class);
 
-    expect($api->callsTo('replacePlaylistTracks'))->toBe([['ctx', ['abc']], ['ctx', []]]);
+    expect($api->callsTo('replacePlaylistTracks'))->toBe([['ctxXXXXXXXXXXXXXXXXXXX', ['abcXXXXXXXXXXXXXXXXXXX']], ['ctxXXXXXXXXXXXXXXXXXXX', []]]);
 });
 
 it('creates a private playlist with the options as the request body', function () {
@@ -207,17 +207,17 @@ it('creates a private playlist with the options as the request body', function (
 it('clears a playlist with an empty replace', function () {
     $api = FakeSpotify::install();
 
-    spotifyProvider($api)->clearPlaylist('ctx');
+    spotifyProvider($api)->clearPlaylist('ctxXXXXXXXXXXXXXXXXXXX');
 
-    expect($api->callsTo('replacePlaylistTracks'))->toBe([['ctx', []]]);
+    expect($api->callsTo('replacePlaylistTracks'))->toBe([['ctxXXXXXXXXXXXXXXXXXXX', []]]);
 });
 
 it('only reports playlists the linked account owns', function (mixed $response, ?string $expected) {
     $api = FakeSpotify::install()->respond('getPlaylist', $response());
 
-    expect(spotifyProvider($api)->ownedPlaylist('ctx')?->id)->toBe($expected);
+    expect(spotifyProvider($api)->ownedPlaylist('ctxXXXXXXXXXXXXXXXXXXX')?->id)->toBe($expected);
 })->with([
-    'own playlist' => [fn () => ownedPlaylistPayload(), 'ctx'],
+    'own playlist' => [fn () => ownedPlaylistPayload(), 'ctxXXXXXXXXXXXXXXXXXXX'],
     'foreign playlist' => [fn () => ownedPlaylistPayload(owner: 'someone-else'), null],
     'missing playlist' => [fn () => new SpotifyWebAPIException('Not found', 404), null],
     'forbidden playlist' => [fn () => new SpotifyWebAPIException('Forbidden', 403), null],

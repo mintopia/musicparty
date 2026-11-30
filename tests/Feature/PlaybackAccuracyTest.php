@@ -29,7 +29,7 @@ beforeEach(function () {
     FakeSpotify::install();
     $this->party = Party::factory()->create(['provider_id' => 'fake', 'active' => true, 'poll' => true, 'backup_playlist_id' => 'BACKUP']);
     Cache::flush();
-    app(FakeMusicProvider::class)->withTrack(new Track('fake', 'A', 'Name A', 200000, false, true, new AlbumRef('album-A', 'Album', null), [new ArtistRef('artist1', 'Artist')]));
+    app(FakeMusicProvider::class)->withTrack(new Track('fake', 'A', 'Name A', 200000, false, true, new AlbumRef('album-A', 'Album', null), [new ArtistRef('artist1XXXXXXXXXXXXXXX', 'Artist')]));
     $this->t0 = CarbonImmutable::now()->subMinute();
     $this->sync = app(PlaybackSync::class);
     $this->sync->apply($this->party, accuracyState(10000, $this->t0));

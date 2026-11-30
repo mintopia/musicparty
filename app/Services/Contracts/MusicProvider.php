@@ -33,6 +33,11 @@ interface MusicProvider
     public function trackUrl(string $trackId): ?string;
 
     /**
+     * Resolve a user-supplied id, URI or URL to a well-formed provider_track_id, or null when malformed.
+     */
+    public function normalizeTrackId(string $reference): ?string;
+
+    /**
      * Resolve a Player-reported track reference to a provider_track_id, or null when unrecognised.
      */
     public function resolveTrackReference(string $reference): ?string;

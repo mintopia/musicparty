@@ -29,7 +29,7 @@ function moderationParty(User $owner, string $providerId): Party
 
 it('shows Spotify track details including ISRC through the Music Provider', function () {
     app(MusicProviderFactory::class)->register('spotify', fn (User $user, Purpose $purpose) => new SpotifyMusicProvider(app(SpotifyGateway::class), $user, $purpose));
-    $payload = FakeSpotify::track('abc', 'Spotify Song');
+    $payload = FakeSpotify::track('abcXXXXXXXXXXXXXXXXXXX', 'Spotify Song');
     $payload->external_ids = (object) ['isrc' => 'USRC17607839'];
     $provider = SocialProvider::query()->where('code', 'spotify')->first() ?? SocialProvider::factory()->create(['code' => 'spotify']);
     LinkedAccount::factory()->create([
@@ -42,7 +42,7 @@ it('shows Spotify track details including ISRC through the Music Provider', func
     FakeSpotify::install()->respond('getTrack', $payload);
     $party = moderationParty($this->owner, 'spotify');
 
-    $this->get(route('parties.moderation.create', ['party' => $party->code, 'track' => 'abc']))
+    $this->get(route('parties.moderation.create', ['party' => $party->code, 'track' => 'abcXXXXXXXXXXXXXXXXXXX']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Parties/Moderation/Create')
