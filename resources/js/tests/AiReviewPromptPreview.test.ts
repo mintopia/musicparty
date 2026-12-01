@@ -31,8 +31,11 @@ describe('AiReviewPromptPreview', () => {
             'Score stem.\n\nParty instructions:\nOnly 80s hits',
             'Criterion stem.\n\nParty instructions:\nOnly 80s hits',
         ]);
-        expect(wrapper.findAll('[data-test="preview-options"]')).toHaveLength(2);
-        expect(wrapper.text()).toContain('A troll');
+        expect(wrapper.findAll('[data-test="preview-options"]').map((o) => o.element.textContent)).toEqual([
+            '- 0: Worst',
+            '- troll: A troll',
+        ]);
+        expect(wrapper.find('ul').exists()).toBe(false);
     });
 
     it('updates as the text changes and appends nothing when it is empty', async () => {

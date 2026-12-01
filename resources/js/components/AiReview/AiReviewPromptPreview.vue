@@ -15,6 +15,7 @@ const sections = computed(() => {
     return (props.preview.drivers[props.engine] ?? []).map((section) => ({
         ...section,
         compiled: section.instructions + suffix,
+        options: section.options.map((option) => `- ${option.key}: ${option.label}`).join('\n'),
     }));
 });
 </script>
@@ -29,11 +30,10 @@ const sections = computed(() => {
         <div v-for="section in sections" :key="section.title" class="ai-preview-section" data-test="preview-section">
             <div class="ai-preview-title" data-test="preview-title">{{ section.title }}</div>
             <pre class="ai-preview-text" data-test="preview-text">{{ section.compiled }}</pre>
-            <ul v-if="section.options.length" class="ai-preview-options" data-test="preview-options">
-                <li v-for="option in section.options" :key="option.key">
-                    <code>{{ option.key }}</code> {{ option.label }}
-                </li>
-            </ul>
+            <template v-if="section.options !== ''">
+                <div class="ai-preview-title" data-test="preview-options-title">Options</div>
+                <pre class="ai-preview-text" data-test="preview-options">{{ section.options }}</pre>
+            </template>
         </div>
     </details>
 </template>
