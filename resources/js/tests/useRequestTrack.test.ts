@@ -44,6 +44,22 @@ describe('useRequestTrack', () => {
         ]);
     });
 
+    it('reports a 202 as awaiting approval with the server message', async () => {
+        respondWith((config) => ({
+            data: {message: 'Your request is awaiting approval'},
+            status: 202,
+            statusText: 'Accepted',
+            headers: {},
+            config,
+        }));
+        const {status, reason, request: run} = useRequestTrack('ABC');
+
+        await run('spotify:1');
+
+        expect(status.value).toBe('awaiting');
+        expect(reason.value).toBe('Your request is awaiting approval');
+    });
+
     it('posts scheduled_for only when a time is given', async () => {
         respondWith((config) => ({data: {}, status: 201, statusText: 'Created', headers: {}, config}));
         const {request: run} = useRequestTrack('ABC');

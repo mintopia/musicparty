@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import {computed} from 'vue';
+import {computed, watchEffect} from 'vue';
 import VoteControl from '@/components/VoteControl.vue';
+import {confirmationKey, requestConfirmations} from '@/composables/useRequestConfirmation';
 import {formatMs} from '@/lib/dashboard';
+import {rememberOwnRequest} from '@/lib/ownRequests';
 import type {LinkTarget, TrackAnnotation, TrackDecoration} from '@/types';
 
 const props = withDefaults(
@@ -55,6 +57,14 @@ const displayName = computed(() => activeDecoration.value?.displayName ?? props.
 const canRequest = computed(() => props.track.eligibility.allowed && !props.requesting);
 const flagged = computed(() => props.needsApproval || props.track.eligibility.outcome === 'flag');
 const requestLabel = computed(() => (flagged.value ? 'Request approval' : 'Add'));
+
+watchEffect(() => {
+    if (props.track.queue.requested_by_you) {
+        rememberOwnRequest(props.track.queue.upcoming_id);
+    }
+});
+
+const confirmation = computed(() => requestConfirmations.get(confirmationKey(props.track)));
 
 const scoreText = computed(
     () => `${props.track.queue.score} ${Math.abs(props.track.queue.score) === 1 ? 'vote' : 'votes'}`,
@@ -153,34 +163,36 @@ const castVote = (value: -1 | 0 | 1): void => emit('vote', props.track, value);
                 :class="{compact}"
                 data-test="track-actions"
             >
-                <div
-                    v-if="track.queue.in_queue"
-                    class="d-flex flex-nowrap justify-content-center align-items-center gap-1"
-                    data-test="queue-state"
-                >
-                    <span v-if="scoreOnly" class="text-muted" data-test="score">{{ scoreText }}</span>
-                    <VoteControl
-                        v-else
-                        :score="track.queue.score"
-                        :vote="vote"
-                        :can-downvote="canDownvote"
-                        :label="displayName"
-                        @vote="castVote"
-                    />
-                    <button
-                        v-if="removable"
-                        type="button"
-                        class="btn btn-sm btn-ghost-danger btn-icon remove-button"
-                        :aria-label="`Remove ${displayName}`"
-                        data-test="remove"
-                        @click="emit('remove', track)"
+                <Transition name="mp-settle">
+                    <div
+                        v-if="track.queue.in_queue && !confirmation"
+                        key="queued"
+                        class="d-flex flex-nowrap justify-content-center align-items-center gap-1"
+                        data-test="queue-state"
                     >
-                        <i class="icon ti ti-x"></i>
-                    </button>
-                </div>
-                <template v-else>
+                        <span v-if="scoreOnly" class="text-muted" data-test="score">{{ scoreText }}</span>
+                        <VoteControl
+                            v-else
+                            :score="track.queue.score"
+                            :vote="vote"
+                            :can-downvote="canDownvote"
+                            :label="displayName"
+                            @vote="castVote"
+                        />
+                        <button
+                            v-if="removable"
+                            type="button"
+                            class="btn btn-sm btn-ghost-danger btn-icon remove-button"
+                            :aria-label="`Remove ${displayName}`"
+                            data-test="remove"
+                            @click="emit('remove', track)"
+                        >
+                            <i class="icon ti ti-x"></i>
+                        </button>
+                    </div>
                     <button
-                        v-if="isAwaiting"
+                        v-else-if="isAwaiting && !confirmation"
+                        key="withdraw"
                         type="button"
                         class="btn btn-outline-secondary w-100"
                         :class="{'btn-compact': compact}"
@@ -191,23 +203,57 @@ const castVote = (value: -1 | 0 | 1): void => emit('vote', props.track, value);
                     </button>
                     <button
                         v-else
+                        key="request"
                         type="button"
                         class="btn btn-primary w-100"
-                        :class="{'btn-compact': compact}"
-                        :disabled="!canRequest"
+                        :class="{'btn-compact': compact, 'is-confirmed': confirmation !== undefined}"
+                        :disabled="!canRequest && confirmation === undefined"
+                        :aria-disabled="confirmation !== undefined ? 'true' : undefined"
                         data-test="request"
-                        @click="emit('request', track)"
+                        @click="confirmation === undefined && emit('request', track)"
                     >
-                        <i class="icon ti ti-music-plus"></i>
-                        {{ requestLabel }}
+                        <i
+                            class="icon ti"
+                            :class="
+                                confirmation === 'added'
+                                    ? 'ti-check'
+                                    : confirmation === 'approval'
+                                      ? 'ti-hourglass'
+                                      : 'ti-music-plus'
+                            "
+                        ></i>
+                        {{
+                            confirmation === 'added' ? 'Added' : confirmation === 'approval' ? 'Pending' : requestLabel
+                        }}
                     </button>
-                </template>
+                </Transition>
             </div>
         </div>
     </div>
 </template>
 
 <style scoped>
+.is-confirmed {
+    pointer-events: none;
+}
+
+.mp-settle-enter-active {
+    transition:
+        opacity 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.mp-settle-enter-from {
+    opacity: 0;
+    transform: translateY(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mp-settle-enter-active {
+        transition: none;
+    }
+}
+
 .track-number {
     width: 2.5rem;
     color: var(--tblr-secondary);

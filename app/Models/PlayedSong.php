@@ -152,6 +152,7 @@ class PlayedSong extends Model
     {
         $data = $this->song->toApi();
         $data['id'] = $this->id;
+        $data['upcoming_song_id'] = $this->upcoming_song_id;
         $data['created_at'] = $this->created_at?->toIso8601String();
         $data['updated_at'] = $this->updated_at?->toIso8601String();
         $data['rating'] = (int) $this->rating;

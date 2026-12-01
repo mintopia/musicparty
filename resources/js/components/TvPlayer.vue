@@ -63,7 +63,7 @@ const wham = computed(() => isWhamageddon(props.state.now));
 </script>
 
 <template>
-    <NowPlayingBackdrop :image="backgroundImage" :wham="wham" class="tv" data-test="tv-player">
+    <NowPlayingBackdrop :image="backgroundImage" :wham="wham" crossfade class="tv" data-test="tv-player">
         <header class="tv-header">
             <div class="tv-title-col">
                 <h1 class="tv-party-name" :title="state.name">{{ state.name }}</h1>
@@ -93,15 +93,25 @@ const wham = computed(() => isWhamageddon(props.state.now));
         </header>
 
         <div class="tv-stage">
-            <TvNowPlaying
-                v-if="state.now !== null"
-                :state="state"
-                :has-length="hasLength"
-                :progress-percent="progressPercent"
-                :elapsed-label="elapsedLabel"
-                :total-label="totalLabel"
-            />
-            <TvEmpty v-else :code="code" :name="state.name" :show-qr="showQr" :qr-code-src="qrCodeSrc" />
+            <Transition name="tv-swap" mode="out-in">
+                <TvNowPlaying
+                    v-if="state.now !== null"
+                    key="now"
+                    :state="state"
+                    :has-length="hasLength"
+                    :progress-percent="progressPercent"
+                    :elapsed-label="elapsedLabel"
+                    :total-label="totalLabel"
+                />
+                <TvEmpty
+                    v-else
+                    key="empty"
+                    :code="code"
+                    :name="state.name"
+                    :show-qr="showQr"
+                    :qr-code-src="qrCodeSrc"
+                />
+            </Transition>
             <TvNextTrack v-if="state.now !== null && state.next !== null" :track="state.next" />
         </div>
     </NowPlayingBackdrop>
@@ -207,6 +217,23 @@ const wham = computed(() => isWhamageddon(props.state.now));
 .tv.is-wham .tv-join-text,
 .tv.is-wham .tv-party-name {
     color: #fff;
+}
+
+.tv-swap-enter-active,
+.tv-swap-leave-active {
+    transition: opacity 200ms ease-in-out;
+}
+
+.tv-swap-enter-from,
+.tv-swap-leave-to {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tv-swap-enter-active,
+    .tv-swap-leave-active {
+        transition-duration: 150ms;
+    }
 }
 
 .tv-stage {

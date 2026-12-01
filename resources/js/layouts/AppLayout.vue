@@ -3,6 +3,7 @@ import {Head, Link, usePage} from '@inertiajs/vue3';
 import {computed, ref} from 'vue';
 import AppliedEntropyCredit from '@/components/AppliedEntropyCredit.vue';
 import AppliedEntropyFooter from '@/components/AppliedEntropyFooter.vue';
+import RequestAnnouncer from '@/components/RequestAnnouncer.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import SiteLegalLinks from '@/components/SiteLegalLinks.vue';
 import Toast from '@/components/Toast.vue';
@@ -188,6 +189,7 @@ const {notice: rejectionNotice} = useRejectionNotice();
             <main id="main" class="page-body">
                 <div class="container-xl">
                     <FlashMessages />
+                    <RequestAnnouncer />
                     <Toast
                         v-if="rejectionNotice"
                         :message="rejectionNotice"

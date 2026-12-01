@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed, ref} from 'vue';
+import {computed, ref, watch} from 'vue';
 import PlaybackProgress from '@/components/PlaybackProgress.vue';
 import {combineArtists} from '@/lib/artists';
 import {isWhamageddon, whamageddonName} from '@/lib/decoration';
@@ -16,6 +16,13 @@ const props = defineProps<{
 const artUrl = computed(() => props.state.now?.album?.image_url ?? null);
 const failedArt = ref<string | null>(null);
 const showArt = computed(() => artUrl.value !== null && artUrl.value !== '' && failedArt.value !== artUrl.value);
+const trackKey = computed(() => props.state.now?.provider_track_id ?? props.state.now?.name ?? '');
+const changed = ref(false);
+watch(trackKey, (next, previous) => {
+    if (previous !== '' && next !== '') {
+        changed.value = true;
+    }
+});
 const wham = computed(() => isWhamageddon(props.state.now));
 const isCurrentTrack = computed(
     () =>
@@ -48,27 +55,49 @@ const isCurrentTrack = computed(
             </div>
         </div>
     </section>
-    <section v-else-if="state.now !== null" class="tv-now" aria-label="Now playing">
-        <img
-            v-if="showArt"
-            class="tv-art"
-            :src="artUrl ?? undefined"
-            alt=""
-            width="460"
-            height="460"
-            decoding="async"
-            @error="failedArt = artUrl"
-        />
+    <section v-else-if="state.now !== null" class="tv-now" :class="{'is-changing': changed}" aria-label="Now playing">
+        <div v-if="showArt" class="tv-art tv-art-stack">
+            <Transition name="tv-art-fade">
+                <img
+                    :key="artUrl ?? ''"
+                    class="tv-art-img"
+                    :src="artUrl ?? undefined"
+                    alt=""
+                    width="460"
+                    height="460"
+                    decoding="async"
+                    @error="failedArt = artUrl"
+                />
+            </Transition>
+        </div>
         <div v-else class="tv-art tv-art-blank mp-art-blank" data-test="art-blank">
             <i class="ti ti-vinyl" aria-hidden="true"></i>
         </div>
         <div class="tv-now-body">
-            <h2 class="tv-track-name" :title="state.now.name" data-test="now-name">{{ state.now.name }}</h2>
-            <p class="tv-artists">{{ combineArtists(state.now.artists) }}</p>
-            <p v-if="state.now.album?.name" class="tv-album">{{ state.now.album.name }}</p>
+            <h2
+                :key="`${trackKey}:name`"
+                class="tv-track-name tv-rise"
+                style="--rise-step: 0"
+                :title="state.now.name"
+                data-test="now-name"
+            >
+                {{ state.now.name }}
+            </h2>
+            <p :key="`${trackKey}:artists`" class="tv-artists tv-rise" style="--rise-step: 1">
+                {{ combineArtists(state.now.artists) }}
+            </p>
+            <p v-if="state.now.album?.name" :key="`${trackKey}:album`" class="tv-album tv-rise" style="--rise-step: 1">
+                {{ state.now.album.name }}
+            </p>
             <div class="tv-spacer"></div>
             <div class="tv-by-row">
-                <span v-if="isCurrentTrack" class="tv-by" data-test="requested-by">
+                <span
+                    v-if="isCurrentTrack"
+                    :key="`${trackKey}:by`"
+                    class="tv-by tv-rise"
+                    style="--rise-step: 2"
+                    data-test="requested-by"
+                >
                     <template v-if="state.current?.user != null">
                         Requested by <b>{{ state.current.user }}</b>
                     </template>
@@ -81,7 +110,7 @@ const isCurrentTrack = computed(
             </div>
             <div v-if="hasLength" class="tv-progress-row" data-test="progress-row">
                 <span class="tv-time">{{ elapsedLabel }}</span>
-                <PlaybackProgress class="tv-progress" :percent="progressPercent" />
+                <PlaybackProgress :key="trackKey" class="tv-progress" :percent="progressPercent" />
                 <span class="tv-time end">{{ totalLabel }}</span>
             </div>
         </div>
@@ -158,6 +187,63 @@ const isCurrentTrack = computed(
     border-radius: calc(8 * var(--u));
     box-shadow: 0 calc(14 * var(--u)) calc(40 * var(--u)) rgba(0, 0, 0, 0.5);
     object-fit: cover;
+}
+
+.tv-art-stack {
+    position: relative;
+}
+
+.tv-art-img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+}
+
+.tv-art-fade-enter-active,
+.tv-art-fade-leave-active {
+    transition: opacity 600ms ease-in-out;
+}
+
+.tv-art-fade-enter-from {
+    opacity: 0;
+}
+
+.tv-art-fade-leave-to {
+    opacity: 1;
+}
+
+.is-changing .tv-rise {
+    animation: tv-rise 400ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(150ms + var(--rise-step) * 60ms);
+}
+
+@keyframes tv-rise {
+    from {
+        opacity: 0;
+        transform: translateY(calc(11 * var(--u)));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tv-art-fade-enter-active,
+    .tv-art-fade-leave-active {
+        transition-duration: 150ms;
+    }
+
+    .is-changing .tv-rise {
+        animation-name: tv-fade;
+        animation-duration: 150ms;
+        animation-delay: 0s;
+    }
+
+    @keyframes tv-fade {
+        from {
+            opacity: 0;
+        }
+    }
 }
 
 .tv-art-blank {

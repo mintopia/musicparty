@@ -1,14 +1,17 @@
 import {router} from '@inertiajs/vue3';
 import axios from 'axios';
 import {ref, toValue, type MaybeRefOrGetter} from 'vue';
+import {confirmRequest} from '@/composables/useRequestConfirmation';
 import {useRequestTrack} from '@/composables/useRequestTrack';
 import {flaggedWithdrawUrl} from '@/lib/flagged';
+import {rememberOwnRequest} from '@/lib/ownRequests';
 import {store as storeVote} from '@/routes/api/v1/parties/upcomingsongs/vote';
 import type {TrackAnnotation} from '@/types';
 
 export function useTrackVoting(party: MaybeRefOrGetter<string>, reloadKey: string) {
     const message = ref<string | null>(null);
-    const {status, reason, request} = useRequestTrack(party);
+    const notice = ref<string | null>(null);
+    const {status, reason, requestId, request} = useRequestTrack(party);
 
     function showMessage(text: string): void {
         message.value = text;
@@ -17,9 +20,21 @@ export function useTrackVoting(party: MaybeRefOrGetter<string>, reloadKey: strin
         }, 5000);
     }
 
+    function showNotice(text: string): void {
+        notice.value = text;
+        setTimeout(() => {
+            notice.value = null;
+        }, 5000);
+    }
+
     async function requestTrack(track: TrackAnnotation): Promise<void> {
         await request(track.id);
-        if (status.value === 'success') {
+        if (status.value === 'success' || status.value === 'awaiting') {
+            rememberOwnRequest(requestId.value);
+            confirmRequest(track, status.value === 'success' ? 'added' : 'approval');
+            if (status.value === 'awaiting') {
+                showNotice(reason.value ?? 'Your request is awaiting approval');
+            }
             router.reload({only: [reloadKey]});
         } else if (status.value === 'blocked' || status.value === 'error') {
             showMessage(reason.value ?? 'This track cannot be requested.');
@@ -50,5 +65,5 @@ export function useTrackVoting(party: MaybeRefOrGetter<string>, reloadKey: strin
         }
     }
 
-    return {message, requestTrack, withdraw, vote};
+    return {message, notice, requestTrack, withdraw, vote};
 }

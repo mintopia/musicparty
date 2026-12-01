@@ -2,13 +2,14 @@
 import {usePage} from '@inertiajs/vue3';
 import type {LoadAction} from '@ts-pro/vue-eternal-loading';
 import axios from 'axios';
-import {computed, onBeforeUnmount, ref} from 'vue';
+import {computed, onBeforeUnmount, ref, watchEffect} from 'vue';
 import ScheduleSheet from '@/components/Dashboard/ScheduleSheet.vue';
 import {useEcho} from '@/composables/useEcho';
 import QueueEmpty from '@/components/Upcoming/QueueEmpty.vue';
 import QueueLoader from '@/components/Upcoming/QueueLoader.vue';
 import QueueRow from '@/components/Upcoming/QueueRow.vue';
 import Toast from '@/components/Toast.vue';
+import {rememberOwnRequest} from '@/lib/ownRequests';
 import {applyQueueUpdate, createVersionGuard, placeItem, sortQueue, upsertItem, withoutItem} from '@/lib/queueEvents';
 import {destroy, index} from '@/routes/api/v1/parties/upcomingsongs';
 import {store as storeVote} from '@/routes/api/v1/parties/upcomingsongs/vote';
@@ -33,6 +34,10 @@ const initialCount = props.initialState?.length ?? null;
 const listComplete = ref(initialCount !== null && initialCount < PAGE_SIZE);
 const page = ref(initialCount === PAGE_SIZE ? 2 : 1);
 const upcoming = ref<LegacyUpcomingSong[]>([]);
+
+watchEffect(() => {
+    upcoming.value.filter(isMine).forEach((song) => rememberOwnRequest(song.id));
+});
 const UNDO_WINDOW_MS = 8000;
 
 type Notice = {kind: 'error' | 'undo' | 'failed'; text: string; name?: string; id?: number};

@@ -7,17 +7,21 @@ import {combineArtists} from '@/lib/artists';
 import {isWhamageddon, whamageddonName} from '@/lib/decoration';
 import type {LegacyPartyState} from '@/types';
 
-const props = defineProps<{
-    state: LegacyPartyState;
-    connected: boolean;
-    paused: boolean;
-    hasLength: boolean;
-    progressPercent: number;
-    elapsedLabel: string;
-    totalLabel: string;
-    score: number | null | undefined;
-    pressed: RatingValue;
-}>();
+const props = withDefaults(
+    defineProps<{
+        state: LegacyPartyState;
+        connected: boolean;
+        paused: boolean;
+        hasLength: boolean;
+        progressPercent: number;
+        elapsedLabel: string;
+        totalLabel: string;
+        score: number | null | undefined;
+        pressed: RatingValue;
+        yours?: boolean;
+    }>(),
+    {yours: false},
+);
 
 defineEmits<{rate: [value: RatingValue]}>();
 
@@ -106,7 +110,12 @@ const isCurrentTrack = computed(
             <span class="player-time end">{{ totalLabel }}</span>
         </div>
         <div class="player-bottom">
-            <span v-if="isCurrentTrack" class="player-by" data-test="requested-by">
+            <span v-if="isCurrentTrack && yours" class="player-by" data-test="requested-by">
+                <span class="mp-yours-pill" data-bs-theme="dark">
+                    <i class="ti ti-user-check" aria-hidden="true"></i>Your request
+                </span>
+            </span>
+            <span v-else-if="isCurrentTrack" class="player-by" data-test="requested-by">
                 <template v-if="state.current?.user">
                     Requested by <b>{{ state.current.user }}</b>
                 </template>
@@ -330,6 +339,37 @@ const isCurrentTrack = computed(
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.mp-yours-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px 2px 8px;
+    border-radius: var(--mp-radius-pill);
+    background: color-mix(in oklab, var(--mp-primary, var(--tblr-primary)) 16%, transparent);
+    border: 1px solid color-mix(in oklab, var(--mp-primary, var(--tblr-primary)) 40%, transparent);
+    color: var(--mp-text-primary);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.45;
+    animation: mp-yours-in 700ms var(--mp-ease, cubic-bezier(0.16, 1, 0.3, 1)) 200ms both;
+}
+
+.mp-yours-pill .ti {
+    font-size: 15px;
+}
+
+@keyframes mp-yours-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mp-yours-pill {
+        animation: none;
+    }
 }
 
 .player-by b {

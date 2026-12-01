@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import {router} from '@inertiajs/vue3';
 import {computed, onBeforeUnmount, ref, watch} from 'vue';
+import ArrivalChip from '@/components/ArrivalChip.vue';
 import NowPlayingBackdrop from '@/components/NowPlayingBackdrop.vue';
 import PartyPlayerNext from '@/components/PartyPlayerNext.vue';
 import PartyPlayerNow from '@/components/PartyPlayerNow.vue';
 import PlayerStatusPill from '@/components/PlayerStatusPill.vue';
 import Toast from '@/components/Toast.vue';
+import {useArrivalChip} from '@/composables/useArrivalChip';
 import {useEcho} from '@/composables/useEcho';
 import {useStatusProgress} from '@/composables/useProgress';
 import {useRating} from '@/composables/useRating';
@@ -18,6 +20,8 @@ const state = ref<LegacyPartyState>(props.initialState);
 const {hasLength, paused, progressPercent, elapsedLabel, totalLabel} = useStatusProgress(() => state.value.status);
 const backgroundImage = computed(() => state.value.now?.album?.image_url ?? null);
 const wham = computed(() => isWhamageddon(state.value.now));
+
+const {chip, yours, dismiss: dismissChip} = useArrivalChip(state);
 
 const notice = ref<string | null>(null);
 let noticeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -89,6 +93,7 @@ onBeforeUnmount(clearNotice);
                         :total-label="totalLabel"
                         :score="score"
                         :pressed="pressed"
+                        :yours="yours"
                         @rate="rate"
                     />
                     <div v-else class="player-empty" data-test="nothing-playing">
@@ -101,6 +106,7 @@ onBeforeUnmount(clearNotice);
                 </div>
             </div>
         </NowPlayingBackdrop>
+        <ArrivalChip :title="chip?.title ?? null" @dismiss="dismissChip" />
         <Toast v-if="notice" :message="notice" variant="danger" data-test="rating-notice" @dismiss="clearNotice" />
     </div>
 </template>

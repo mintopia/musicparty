@@ -2,6 +2,8 @@
 
 use App\Models\Party;
 use App\Models\PartyMember;
+use App\Models\PlayedSong;
+use App\Models\Song;
 use App\Models\UpcomingSong;
 use App\Models\User;
 use App\Services\Music\Data\PlaybackSource;
@@ -28,6 +30,18 @@ it('omits requester id, device name and backup playlist from the anonymous state
 
     $this->get(route('parties.tv', $party->code))
         ->assertInertia(fn (Assert $page) => $page->missing('state.backup_playlist_id')->missing('state.next.user_id')->etc());
+});
+
+it('carries the Request id of the playing track but not the requester id in the public state', function () {
+    $party = Party::factory()->create();
+    $song = Song::factory()->create();
+    $request = UpcomingSong::factory()->for($party)->for($song)->for(User::factory())->sentToPlayer()->create();
+    PlayedSong::factory()->for($party)->for($song)->create(['upcoming_song_id' => $request->id]);
+
+    $this->getJson(route('api.v1.parties.show', $party->code))
+        ->assertOk()
+        ->assertJsonPath('data.status.current.upcoming_song_id', $request->id)
+        ->assertJsonMissingPath('data.status.current.user_id');
 });
 
 it('keeps the full state for callers who can manage the party', function () {

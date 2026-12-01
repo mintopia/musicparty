@@ -24,4 +24,15 @@ describe('VoteControl', () => {
         await wrapper.get('[data-test=downvote]').trigger('click');
         expect(wrapper.emitted('vote')).toEqual([[1], [0]]);
     });
+
+    it('marks a cast vote for the press animation but not a removed one', async () => {
+        const wrapper = mount(VoteControl, {props: {score: 0, vote: 0, canDownvote: true}});
+
+        await wrapper.setProps({vote: 1, score: 1});
+        expect(wrapper.get('[data-test=upvote] .icon').classes()).toContain('is-cast');
+
+        await wrapper.get('[data-test=upvote] .icon').trigger('animationend');
+        await wrapper.setProps({vote: 0, score: 0});
+        expect(wrapper.get('[data-test=upvote] .icon').classes()).not.toContain('is-cast');
+    });
 });

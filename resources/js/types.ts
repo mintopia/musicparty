@@ -156,7 +156,13 @@ export interface MyRating {
 export interface LegacyPartyState {
     now: LegacyTrack | null;
     next: LegacyTrack | null;
-    current: {id: number; provider_track_id?: string; user?: string | null; rating?: number | null} | null;
+    current: {
+        id: number;
+        upcoming_song_id?: number | null;
+        provider_track_id?: string;
+        user?: string | null;
+        rating?: number | null;
+    } | null;
     status: LegacyPlaybackStatus | null;
     [key: string]: unknown;
 }

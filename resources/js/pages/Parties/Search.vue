@@ -37,7 +37,7 @@ const current = ref<SearchResults | SearchError | null | undefined>(props.result
 const searching = ref(false);
 const loadingMore = ref(false);
 const hasSearch = computed(() => props.params.query !== null || (current.value ?? null) !== null);
-const {message, requestTrack, withdraw, vote} = useTrackVoting(() => props.party.code, 'results');
+const {message, notice, requestTrack, withdraw, vote} = useTrackVoting(() => props.party.code, 'results');
 
 watch(
     () => props.results,
@@ -209,7 +209,12 @@ onRequestRejected(() => router.reload({only: ['results']}));
                 :artist-route="(id: string) => showArtist({party: party.code, artist: id}).url"
             />
         </div>
-        <Toast v-if="message" :message="message" variant="danger" data-test="message" @dismiss="message = null" />
+        <Toast
+            :message="message ?? notice"
+            :variant="message ? 'danger' : 'dark'"
+            data-test="message"
+            @dismiss="message = notice = null"
+        />
     </AppLayout>
 </template>
 

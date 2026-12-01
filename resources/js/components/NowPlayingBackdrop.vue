@@ -2,14 +2,23 @@
 import {computed} from 'vue';
 import WhamSnow from '@/components/WhamSnow.vue';
 
-const props = defineProps<{image?: string | null; wham?: boolean}>();
+const props = defineProps<{image?: string | null; wham?: boolean; crossfade?: boolean}>();
 
 const cssUrl = (value: string): string => `url("${value.replace(/["\\]/g, '\\$&')}")`;
 const imageVar = computed(() => (props.image ? cssUrl(props.image) : 'none'));
 </script>
 
 <template>
-    <div class="now-playing-backdrop" :class="{'is-wham': wham}" :style="{'--np-image': imageVar}">
+    <div
+        class="now-playing-backdrop"
+        :class="{'is-wham': wham, 'is-crossfade': crossfade}"
+        :style="{'--np-image': imageVar}"
+    >
+        <div class="np-art" aria-hidden="true">
+            <Transition name="np-fade">
+                <div :key="image ?? ''" class="np-layer" :style="{'--np-image': imageVar}"></div>
+            </Transition>
+        </div>
         <WhamSnow v-if="wham" />
         <slot />
     </div>
@@ -24,14 +33,38 @@ const imageVar = computed(() => (props.image ? cssUrl(props.image) : 'none'));
     color: var(--mp-stage-text);
 }
 
-.now-playing-backdrop::before {
-    content: '';
+.np-art {
     position: absolute;
     inset: -40px;
     z-index: -2;
+    opacity: 0.55;
+}
+
+.np-layer {
+    position: absolute;
+    inset: 0;
     background: var(--np-image, var(--mp-art-wash)) center / cover no-repeat;
     filter: blur(36px) saturate(1.2);
-    opacity: 0.55;
+}
+
+.is-crossfade .np-fade-enter-active,
+.is-crossfade .np-fade-leave-active {
+    transition: opacity 600ms ease-in-out;
+}
+
+.is-crossfade .np-fade-leave-to {
+    opacity: 1;
+}
+
+.is-crossfade .np-fade-enter-from {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .is-crossfade .np-fade-enter-active,
+    .is-crossfade .np-fade-leave-active {
+        transition-duration: 150ms;
+    }
 }
 
 .now-playing-backdrop::after {
@@ -46,7 +79,7 @@ const imageVar = computed(() => (props.image ? cssUrl(props.image) : 'none'));
     background: linear-gradient(180deg, var(--wham-from), var(--wham-to) 70%, #8e0f23);
 }
 
-.now-playing-backdrop.is-wham::before,
+.now-playing-backdrop.is-wham .np-art,
 .now-playing-backdrop.is-wham::after {
     display: none;
 }

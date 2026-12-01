@@ -2,6 +2,7 @@ import {flushPromises, mount} from '@vue/test-utils';
 import {defineComponent, h, ref} from 'vue';
 import axios from 'axios';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {requestConfirmations} from '@/composables/useRequestConfirmation';
 import Search from '@/pages/Parties/Search.vue';
 import type {LegacyPartyState, SearchOverviewResults, TrackAnnotation} from '@/types';
 
@@ -80,6 +81,7 @@ const originalAdapter = axios.defaults.adapter;
 
 describe('Party search page', () => {
     beforeEach(() => {
+        requestConfirmations.clear();
         inertia.get.mockReset();
         inertia.reload.mockReset();
         deferred.mode = 'loaded';

@@ -27,7 +27,7 @@ const props = defineProps<{
 }>();
 
 useQueueSync(props.party.code, ['tracks'], () => props.tracks?.data ?? []);
-const {message, requestTrack, vote} = useTrackVoting(() => props.party.code, 'tracks');
+const {message, notice, requestTrack, vote} = useTrackVoting(() => props.party.code, 'tracks');
 
 const searchUrl = computed(() => {
     const url = search(props.party.code).url;
@@ -116,6 +116,11 @@ const title = computed(() => `${props.artist?.name ?? 'Artist'} - ${props.party.
                 </template>
             </template>
         </div>
-        <Toast v-if="message" :message="message" variant="danger" data-test="message" @dismiss="message = null" />
+        <Toast
+            :message="message ?? notice"
+            :variant="message ? 'danger' : 'dark'"
+            data-test="message"
+            @dismiss="message = notice = null"
+        />
     </AppLayout>
 </template>
