@@ -85,6 +85,7 @@ const isCurrentTrack = computed(
         <img
             v-if="showArt"
             class="player-art"
+            data-handoff="now-art"
             :src="artUrl ?? undefined"
             alt=""
             width="168"
@@ -92,24 +93,24 @@ const isCurrentTrack = computed(
             decoding="async"
             @error="failedArt = artUrl"
         />
-        <div v-else class="player-art player-art-blank mp-art-blank" data-test="art-blank">
+        <div v-else class="player-art player-art-blank mp-art-blank" data-handoff="now-art" data-test="art-blank">
             <i class="ti ti-vinyl" aria-hidden="true"></i>
         </div>
         <div class="player-text">
-            <div class="player-title" :title="state.now.name" data-test="now-name">
+            <div class="player-title" data-handoff="now-title" :title="state.now.name" data-test="now-name">
                 {{ state.now.name }}
             </div>
-            <p class="player-artists" :title="artists">{{ artists }}</p>
-            <p v-if="state.now.album?.name" class="player-album" :title="state.now.album.name">
+            <p class="player-artists" data-handoff="now-artists" :title="artists">{{ artists }}</p>
+            <p v-if="state.now.album?.name" class="player-album" data-handoff="now-album" :title="state.now.album.name">
                 {{ state.now.album.name }}
             </p>
         </div>
-        <div v-if="hasLength" class="player-progress" data-test="progress-row">
+        <div v-if="hasLength" class="player-progress" data-handoff="now-progress" data-test="progress-row">
             <span class="player-time">{{ elapsedLabel }}</span>
             <PlaybackProgress class="player-bar" :class="{paused}" :percent="progressPercent" />
             <span class="player-time end">{{ totalLabel }}</span>
         </div>
-        <div class="player-bottom">
+        <div class="player-bottom" data-handoff="now-by">
             <span v-if="isCurrentTrack && yours" class="player-by" data-test="requested-by">
                 <span class="mp-yours-pill" data-bs-theme="dark">
                     <i class="ti ti-user-check" aria-hidden="true"></i>Your request
@@ -268,6 +269,13 @@ const isCurrentTrack = computed(
 
 .pill-wide .player-title {
     padding-inline-end: 120px;
+}
+
+.player-title,
+.player-artists,
+.player-album {
+    inline-size: fit-content;
+    max-inline-size: 100%;
 }
 
 .player-artists,

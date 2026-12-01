@@ -19,6 +19,7 @@ const nextArtists = computed(() => combineArtists(props.next?.artists));
             <img
                 v-if="nextArt"
                 class="player-next-art"
+                data-handoff="next-art"
                 :src="nextArt"
                 alt=""
                 width="32"
@@ -26,10 +27,15 @@ const nextArtists = computed(() => combineArtists(props.next?.artists));
                 loading="lazy"
                 decoding="async"
             />
-            <span v-else class="player-next-art player-next-blank mp-art-blank" aria-hidden="true">
+            <span
+                v-else
+                class="player-next-art player-next-blank mp-art-blank"
+                data-handoff="next-art"
+                aria-hidden="true"
+            >
                 <i class="ti ti-vinyl"></i>
             </span>
-            <span class="player-next-meta" :title="`${next.name} · ${nextArtists}`">
+            <span class="player-next-meta" data-handoff="next-meta" :title="`${next.name} · ${nextArtists}`">
                 <b>{{ next.name }}</b>
                 <span v-if="wham" class="wham-tag" data-test="wham-tag"
                     >{{ whamageddonName(next) }}<span class="inc"> incoming</span></span
@@ -43,7 +49,7 @@ const nextArtists = computed(() => combineArtists(props.next?.artists));
                 >
                 <span class="next-artists">{{ ` · ${nextArtists}` }}</span>
             </span>
-            <span class="player-time end">{{ formatMs(next.length) }}</span>
+            <span class="player-time end" data-handoff="next-time">{{ formatMs(next.length) }}</span>
         </template>
         <span v-else class="player-next-meta" data-test="nothing-queued"> Nothing queued, search to add a track </span>
     </div>

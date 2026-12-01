@@ -12,6 +12,7 @@ import {useEcho} from '@/composables/useEcho';
 import {useStatusProgress} from '@/composables/useProgress';
 import {useRating} from '@/composables/useRating';
 import {isWhamageddon} from '@/lib/decoration';
+import {flushHandoff, submitHandoff, trackKey} from '@/lib/trackHandoff';
 import type {LegacyPartyState, MyRating} from '@/types';
 
 const props = defineProps<{code: string; initialState: LegacyPartyState; myRating?: MyRating | null}>();
@@ -50,9 +51,25 @@ const {pressed, score, rate} = useRating({
 watch(
     () => props.initialState,
     (next) => {
+        flushHandoff();
         state.value = next;
     },
 );
+
+function receive(next: LegacyPartyState): void {
+    const previous = state.value;
+    const nowKey = trackKey(next.now);
+    const movesUpNextToNowPlaying =
+        nowKey !== null && nowKey !== trackKey(previous.now) && nowKey === trackKey(previous.next);
+    const sent = trackKey(next.next) !== trackKey(previous.next);
+    submitHandoff(
+        'stage',
+        () => {
+            state.value = next;
+        },
+        {movesUpNextToNowPlaying, animate: movesUpNextToNowPlaying || sent},
+    );
+}
 
 const echo = useEcho();
 const connected = echo.trackConnection();
@@ -60,9 +77,7 @@ const connected = echo.trackConnection();
     echo.publicChannel(`party.${props.code}`) as {
         listen(event: string, cb: (payload: LegacyPartyState) => void): void;
     }
-).listen('Party\\UpdatedEvent', (payload) => {
-    state.value = payload;
-});
+).listen('Party\\UpdatedEvent', receive);
 echo.onReconnect(() => router.reload({only: ['playerState', 'myRating']}));
 
 onBeforeUnmount(clearNotice);
@@ -70,7 +85,12 @@ onBeforeUnmount(clearNotice);
 
 <template>
     <div data-test="party-player">
-        <NowPlayingBackdrop :image="backgroundImage" :wham="wham" class="player-band border-bottom border-primary">
+        <NowPlayingBackdrop
+            :image="backgroundImage"
+            :wham="wham"
+            class="player-band border-bottom border-primary"
+            data-handoff="backdrop"
+        >
             <div class="container-xl">
                 <div class="col-xl-8 offset-xl-2 col-lg-10 offset-lg-1 player-frame">
                     <div class="player-status" role="status" aria-live="polite">

@@ -2,15 +2,19 @@
 import {usePage} from '@inertiajs/vue3';
 import type {LoadAction} from '@ts-pro/vue-eternal-loading';
 import axios from 'axios';
-import {computed, onBeforeUnmount, ref, watchEffect} from 'vue';
+import {computed, nextTick, onBeforeUnmount, ref, watch, watchEffect} from 'vue';
 import ScheduleSheet from '@/components/Dashboard/ScheduleSheet.vue';
 import {useEcho} from '@/composables/useEcho';
 import QueueEmpty from '@/components/Upcoming/QueueEmpty.vue';
 import QueueLoader from '@/components/Upcoming/QueueLoader.vue';
 import QueueRow from '@/components/Upcoming/QueueRow.vue';
 import Toast from '@/components/Toast.vue';
+import {createCoalescer} from '@/lib/coalesce';
+import {handoffActive} from '@/lib/motionGate';
+import {flushHandoff, submitHandoff} from '@/lib/trackHandoff';
 import {rememberOwnRequest} from '@/lib/ownRequests';
 import {applyQueueUpdate, createVersionGuard, placeItem, sortQueue, upsertItem, withoutItem} from '@/lib/queueEvents';
+import {motionEnabled, playFlip, snapshotRows} from '@/lib/springFlip';
 import {destroy, index} from '@/routes/api/v1/parties/upcomingsongs';
 import {store as storeVote} from '@/routes/api/v1/parties/upcomingsongs/vote';
 import type {LegacyUpcomingSong, SharedProps} from '@/types';
@@ -80,17 +84,85 @@ const isStale = createVersionGuard();
 let resyncSequence = 0;
 let resyncTimer: ReturnType<typeof setTimeout> | null = null;
 
+const listRef = ref<{$el: HTMLElement} | null>(null);
+const queuedChanges: Array<() => void> = [];
+let flipping = false;
+
+async function flushChanges(): Promise<void> {
+    if (flipping) {
+        coalescer.touch();
+
+        return;
+    }
+    coalescer.cancel();
+    const changes = queuedChanges.splice(0);
+    const container = listRef.value?.$el;
+    if (container === undefined || !motionEnabled()) {
+        changes.forEach((change) => change());
+
+        return;
+    }
+    flipping = true;
+    try {
+        const before = snapshotRows(container);
+        changes.forEach((change) => change());
+        await nextTick();
+        playFlip(container, before);
+    } finally {
+        flipping = false;
+    }
+}
+
+const coalescer = createCoalescer(() => void flushChanges());
+
+function applyChange(change: () => void, immediate = false): void {
+    if (!motionEnabled() && queuedChanges.length === 0) {
+        change();
+
+        return;
+    }
+    queuedChanges.push(change);
+    if (immediate) {
+        void flushChanges();
+    } else {
+        coalescer.touch();
+    }
+}
+
+watch(handoffActive, (active) => {
+    if (active) {
+        void flushChanges();
+    }
+});
+
+function freezeLeavingRow(element: Element): void {
+    const row = element as HTMLElement;
+    row.style.inlineSize = `${row.offsetWidth}px`;
+    row.style.insetBlockStart = `${row.offsetTop}px`;
+    row.style.insetInlineStart = `${row.offsetLeft}px`;
+}
+
 function applyUpdate(payload: LegacyUpcomingSong): void {
+    flushHandoff();
     if (isStale(payload.id, payload.version)) {
         return;
     }
-    upcoming.value = applyQueueUpdate(upcoming.value, payload, listComplete.value);
+    applyChange(() => {
+        upcoming.value = applyQueueUpdate(upcoming.value, payload, listComplete.value);
+    });
 }
 
-function applyRemoval(payload: {id: number; version?: number}): void {
-    if (!isStale(payload.id, payload.version)) {
-        removeItem(payload.id);
+function applyRemoval(payload: {id: number; version?: number; played?: boolean}): void {
+    if (isStale(payload.id, payload.version)) {
+        return;
     }
+    if (payload.played && upcoming.value[0]?.id === payload.id) {
+        submitHandoff('queue', () => removeItem(payload.id));
+
+        return;
+    }
+    flushHandoff();
+    applyChange(() => removeItem(payload.id));
 }
 
 function scheduleResync(): void {
@@ -124,8 +196,10 @@ async function vote(songId: number, value: number): Promise<void> {
     try {
         const response = await axios.request({url: route.url, method: route.method, data: {vote: value}});
         const updated = response.data.data as LegacyUpcomingSong;
-        addOrUpdateItem(updated);
-        placeAtPosition(updated);
+        applyChange(() => {
+            addOrUpdateItem(updated);
+            placeAtPosition(updated);
+        }, true);
     } catch (error) {
         if (axios.isAxiosError(error) && [400, 403, 429].includes(error.response?.status ?? 0)) {
             showMessage((error.response?.data as {message: string}).message);
@@ -137,7 +211,7 @@ function startRemoval(song: LegacyUpcomingSong): void {
     void commitPending();
     openMenuId.value = null;
     failedIds.value.delete(song.id);
-    removeItem(song.id);
+    applyChange(() => removeItem(song.id), true);
     clearNoticeTimer();
     notice.value = {kind: 'undo', text: `Removed ${song.name} from the queue.`, name: song.name, id: song.id};
     pending = {song, timer: null};
@@ -171,8 +245,10 @@ function undoRemoval(): void {
     }
     pending = null;
     notice.value = null;
-    addOrUpdateItem(song);
-    sortUpcoming();
+    applyChange(() => {
+        addOrUpdateItem(song);
+        sortUpcoming();
+    }, true);
     scheduleResync();
 }
 
@@ -253,6 +329,7 @@ async function getPage({loaded, error}: LoadAction): Promise<void> {
 }
 
 async function resync(): Promise<void> {
+    flushHandoff();
     const sequence = ++resyncSequence;
     const pageCount = Math.max(1, page.value - 1);
     try {
@@ -285,10 +362,11 @@ const channel = echo.privateChannel(`party.${props.party}`) as {
     listen<T>(event: string, cb: (payload: T) => void): unknown;
 };
 channel.listen<LegacyUpcomingSong>('UpcomingSong\\UpdatedEvent', applyUpdate);
-channel.listen<{id: number; version?: number}>('UpcomingSong\\RemovedEvent', applyRemoval);
+channel.listen<{id: number; version?: number; played?: boolean}>('UpcomingSong\\RemovedEvent', applyRemoval);
 echo.onReconnect(() => void resync());
 
 onBeforeUnmount(() => {
+    coalescer.cancel();
     if (resyncTimer !== null) {
         clearTimeout(resyncTimer);
     }
@@ -299,7 +377,14 @@ onBeforeUnmount(() => {
 <template>
     <div>
         <div v-if="upcoming.length > 0" class="card queue-card" data-test="queue-card">
-            <TransitionGroup name="queue" tag="div" class="list-group list-group-flush">
+            <TransitionGroup
+                ref="listRef"
+                name="queue"
+                :css="!handoffActive"
+                tag="div"
+                class="list-group list-group-flush"
+                @before-leave="freezeLeavingRow"
+            >
                 <QueueRow
                     v-for="(song, rowIndex) in upcoming"
                     :key="song.id"
@@ -382,12 +467,23 @@ onBeforeUnmount(() => {
     border-top-color: transparent;
 }
 
-.queue-move,
+.list-group-flush {
+    position: relative;
+}
+
+.list-group-flush > .mp-qrow {
+    position: relative;
+}
+
 .queue-enter-active,
 .queue-leave-active {
     transition:
         opacity 0.25s ease,
         transform 0.25s ease;
+}
+
+.queue-leave-active {
+    position: absolute !important;
 }
 
 .queue-enter-from,
@@ -397,7 +493,6 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .queue-move,
     .queue-enter-active,
     .queue-leave-active {
         transition: none;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RollingNumber from '@/components/RollingNumber.vue';
 import VoteControl from '@/components/VoteControl.vue';
 import WhamSnow from '@/components/WhamSnow.vue';
 import {formatMs} from '@/lib/dashboard';
@@ -66,12 +67,16 @@ function formatPlaysAt(iso: string): string {
                 .filter((c) => !['row', 'g-2', 'align-items-center'].includes(c)),
         ]"
         :style="legacyAccentStyle(song)"
+        :data-flip-key="song.id"
+        data-handoff="queue-row"
+        :data-song-id="song.id"
         data-test="track-row"
     >
         <WhamSnow v-if="wham" light />
-        <div class="q-pos" aria-hidden="true">{{ position }}</div>
+        <div class="q-pos" aria-hidden="true"><RollingNumber :value="position" /></div>
         <div class="q-art">
             <img
+                data-handoff="queue-art"
                 :src="song.album.image_url"
                 :title="song.album.name"
                 :alt="song.album.name"
@@ -360,6 +365,10 @@ function formatPlaysAt(iso: string): string {
     color: var(--tblr-secondary-color);
     font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
+}
+
+.q-pos :deep(.rolling-number.is-rolling) {
+    justify-items: end;
 }
 
 .q-art {

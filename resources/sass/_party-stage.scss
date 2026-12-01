@@ -128,3 +128,96 @@
         block-size: 64px;
     }
 }
+
+/* Track hand-off view transition: names are assigned at runtime by lib/trackHandoff.ts. */
+::view-transition-group(*) {
+    animation-duration: 520ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+::view-transition-group(root) {
+    animation: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 220ms;
+}
+
+::view-transition-group(backdrop) {
+    animation-duration: 640ms;
+    animation-timing-function: ease-in-out;
+}
+
+::view-transition-group(sleeve) {
+    animation-duration: 580ms;
+    z-index: 6;
+}
+
+::view-transition-group(stime) {
+    animation-duration: 300ms;
+    animation-delay: 100ms;
+}
+
+::view-transition-group(sa) {
+    animation-duration: 560ms;
+    animation-delay: 80ms;
+    z-index: 6;
+}
+
+::view-transition-new(stxt),
+::view-transition-new(ttl),
+::view-transition-new(sub),
+::view-transition-new(by),
+::view-transition-new(alb),
+::view-transition-new(prog) {
+    animation: handoff-fade-in 300ms ease-out 230ms both;
+}
+
+::view-transition-group(exit-sleeve) {
+    z-index: 3;
+}
+
+::view-transition-old(exit-sleeve) {
+    animation: handoff-exit-sleeve 360ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-old(exit-stxt),
+::view-transition-old(exit-ttl),
+::view-transition-old(exit-sub),
+::view-transition-old(exit-by),
+::view-transition-old(exit-alb),
+::view-transition-old(exit-prog) {
+    animation: handoff-exit-text 260ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-old(rout) {
+    animation: handoff-row-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes handoff-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes handoff-exit-sleeve {
+    to {
+        opacity: 0;
+        transform: scale(0.78);
+    }
+}
+
+@keyframes handoff-exit-text {
+    to {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+}
+
+@keyframes handoff-row-out {
+    to {
+        opacity: 0;
+        transform: translateX(-12px);
+    }
+}
