@@ -224,7 +224,7 @@ it('does not touch a history playlist when none is configured', function () {
     expect(app(FakeMusicProvider::class)->callsTo('appendToPlaylist'))->toBe([]);
 });
 
-it('sends another waiting request on every run while Spotify still reports an empty queue (E5 R3)', function () {
+it('does not send more while the tracks it just sent are not yet reported by Spotify', function () {
     $party = selectionParty();
     waitingRequest($party, 'A', 5);
     waitingRequest($party, 'B', 4);
@@ -234,7 +234,7 @@ it('sends another waiting request on every run while Spotify still reports an em
     runSync($party);
     runSync($party);
 
-    expect(sentIds())->toBe(['A', 'B', 'C', 'D']);
+    expect(sentIds())->toBe(['A', 'B']);
 });
 
 it('reads the stored score column and ignores score_adjustment until updateScore runs', function () {

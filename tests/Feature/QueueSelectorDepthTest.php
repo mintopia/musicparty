@@ -155,3 +155,34 @@ it('treats a cached playback state serialized without a queue report as unknown'
 
     expect($restored->upcomingTrackIds)->toBeNull();
 });
+
+it('counts a track it just sent as queued while the active Encore still reports an empty queue', function () {
+    activateEncore($this->party);
+    UpcomingSong::factory()->for($this->party)->for(Song::factory()->create())->create(['queued_at' => null]);
+
+    depthRun($this->party, depthState(PlaybackSource::Encore, 'T1', []));
+    depthRun($this->party, depthState(PlaybackSource::Encore, 'T1', []));
+
+    expect($this->provider->sentToPlayer())->toHaveCount(1);
+});
+
+it('queues the next request once the track it sent has become current', function () {
+    activateEncore($this->party);
+    UpcomingSong::factory()->for($this->party)->for(Song::factory()->create())->create(['queued_at' => null]);
+
+    depthRun($this->party, depthState(PlaybackSource::Encore, 'T1', []));
+    $sent = $this->provider->sentToPlayer()[0]->id;
+    depthRun($this->party, depthState(PlaybackSource::Encore, $sent, []));
+
+    expect($this->provider->sentToPlayer())->toHaveCount(2);
+});
+
+it('sends nothing while another worker holds the selection lock', function () {
+    activateEncore($this->party);
+    $lock = Cache::lock("party.{$this->party->id}.queue-select", 30);
+    expect($lock->get())->toBeTrue();
+
+    depthRun($this->party, depthState(PlaybackSource::Encore, 'T1', []));
+
+    expect($this->provider->sentToPlayer())->toBe([]);
+});
