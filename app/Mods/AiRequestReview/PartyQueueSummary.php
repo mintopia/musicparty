@@ -7,6 +7,7 @@ use App\Models\UpcomingSong;
 use App\Services\Music\Data\Track;
 use App\Services\QueueSelector;
 use App\Services\Requests\RequestContext;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 class PartyQueueSummary
@@ -48,7 +49,7 @@ class PartyQueueSummary
             ->orderBy('id')
             ->limit(self::REQUESTER_WAITING_LIMIT + 1)
             ->get();
-        $upcoming->loadMissing('song.artists');
+        new EloquentCollection($upcoming->all())->loadMissing('song.artists');
 
         return [
             'requester_waiting' => $this->entries($waiting),
@@ -62,10 +63,10 @@ class PartyQueueSummary
      */
     protected function entries(Collection $requests): array
     {
-        return $requests->map(fn (UpcomingSong $request): array => [
+        return array_values($requests->map(fn (UpcomingSong $request): array => [
             'track_id' => $request->song->provider_track_id,
             'title' => $request->song->name,
             'artist' => $request->song->artists->pluck('name')->implode(', '),
-        ])->values()->all();
+        ])->all());
     }
 }
