@@ -351,6 +351,7 @@ The heart of the product: what's coming up, who asked for it, and what the room 
 - **Votes:** a pill vote control on the secondary surface with 44px up and down buttons. Active arrows fill: up in Vote Green, down in Veto Red. A heart replaces the arrows when downvotes are off. The score is 600 weight, tabular.
 - **Manage:** separated by a 1px hairline on its left; 44px icon buttons. Remove hovers Veto Red on a 10% red tint; a set schedule shows the icon in amber.
 - **Failed:** a 4px Veto Red inset bar on the left edge.
+- **Motion:** when a vote or request reorders the queue, rows slide to their new places on a spring (330ms, ζ 0.74, ω 21) sampled into a `linear()` easing. A row that rises is tinted 9% Request Blue with a 3px inset edge over a 560ms ease-out that holds the tint for its first half, and it sits above its neighbours while it travels. Reorders batch until 150ms of quiet, with a 420ms ceiling. Position and score roll like an odometer on a 280ms spring (ζ 0.86, ω 26); at rest they are plain text. The vote arrow just cast scales to 115% and back in 220ms on `cubic-bezier(0.2, 0.8, 0.2, 1)`. The queue holds still while a track hand-off runs.
 - **Phones:** art · main · menu on the first row and the vote control across the second; position, length and manage hide behind a menu, and the length moves inline.
 
 ### Stage and now playing (signature)
@@ -360,15 +361,21 @@ The heart of the product: what's coming up, who asked for it, and what the room 
 - **Rate control:** a pill on white at 10% holding 32px circular buttons (44px on phones); pressed buttons turn solid white with #111 icons.
 - **Control room deck:** translucent-white deck panels (12px radius, 16px × 18px padding) on Stage Black, a large 2.4–2.6rem title and circular transport controls.
 - **Web player and TV:** large-format stage views. Web player art is 260px (440px at 1600px wide), with a 76px white play button and 56px translucent transport circles; TV scales everything in `--u`.
+- **Track hand-off (party page only):** when a track moves from the queue to Up Next, or from Up Next to the stage, only the album art morphs between places, over 520ms on `cubic-bezier(0.2, 0.8, 0.2, 1)`, and the backdrop cross-fades over 640ms. Title, artist, album and progress fade out over 260ms, and the new text fades in after 230ms over 300ms, so text never stretches or overlaps. Stage and queue events within 200ms join one transition. A hidden tab, a reconnect or reduced motion swaps instantly.
+- **TV crossfade:** artwork and backdrop cross-fade over 600ms `ease-in-out`. The TV does not run the hand-off.
 
 ### Empty states (signature)
 A tilted record sleeve, not a sad icon: a 72px tile with a 14px radius, rotated -6°, filled with the party's sleeve colour or Album Wash, with a second tile behind it at 40% opacity rotated 14°, a white 2rem icon and the empty-tile shadow. Then a 1.375rem/750 title and up to 48ch of copy, all centred with 48px block padding. "All clear" states use a Vote Green sleeve.
 
 ### Feedback
 - **Alerts:** Tabler alerts (`alert-success|danger|info|warning`), with contrast-fixed important variants.
-- **Toasts:** top-right fixed stack, borderless, `role=alert`.
+- **Toasts:** top-right fixed stack, borderless, `role=alert`. A toast rises 8px and fades in over 200ms, and fades out over 150ms, both on `cubic-bezier(0.2, 0.8, 0.2, 1)`. The "Your request" arrival chip rises 28px and fades in over 400ms on `--mp-ease`, and drops 12px as it leaves.
 - **Confirm dialog:** Tabler `modal-blur`, small and centred. Destructive dialogs carry a Veto Red status bar, a 2.5rem red icon, an h3 title, and two equal-width buttons (neutral and danger).
 - **Progress:** a 3px Request Blue bar with a soft glow, along the top.
+
+**The Art Travels, Text Fades Rule.** In a track hand-off only the artwork moves between places. Text never stretches: it fades out, then the new text fades in.
+
+**The Still Room Rule.** Every motion has a reduced-motion path. Movement is removed, and only a 150ms opacity fade remains on toasts, the arrival chip and the TV. The hand-off, queue re-flow, odometer roll and vote press are skipped, and the final state appears at once. At rest nothing differs from the static layout.
 
 ## Do's and Don'ts
 
@@ -385,6 +392,7 @@ A tilted record sleeve, not a sad icon: a 72px tile with a 14px radius, rotated 
 - **Do** pick page width by content density, and give every page in a tabbed group the same width.
 - **Do** keep artist and requester on separate lines in queue rows.
 - **Do** give every animation a `prefers-reduced-motion` fallback that leaves a meaningful static state.
+- **Do** let only album art travel in a track hand-off; text fades out and in.
 
 ### Don't:
 - **Don't** imitate Spotify: no green-on-black app chrome. Spotify green is a brand mark only.

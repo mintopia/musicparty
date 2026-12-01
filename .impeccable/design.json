@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T13:20:13.997297+00:00",
+  "generatedAt": "2026-12-01T17:04:04.852733+00:00",
   "title": "Design System: Music Party",
   "extensions": {
     "colorMeta": {
@@ -609,6 +609,56 @@
         "name": "progress",
         "value": "transform 1s linear",
         "purpose": "Playback progress bar."
+      },
+      {
+        "name": "move-spring",
+        "value": "linear() sampled from spring 330ms, zeta 0.74, omega 21",
+        "purpose": "Queue rows sliding to new places after a vote or request."
+      },
+      {
+        "name": "roll-spring",
+        "value": "linear() sampled from spring 280ms, zeta 0.86, omega 26",
+        "purpose": "Odometer roll for queue position and vote score; plain text at rest."
+      },
+      {
+        "name": "row-rise",
+        "value": "560ms ease-out, 9% Request Blue tint, 3px inset edge",
+        "purpose": "Queue row that moves up; tint held for the first half."
+      },
+      {
+        "name": "vote-press",
+        "value": "vote-press 220ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Cast vote arrow scales to 115% and back."
+      },
+      {
+        "name": "toast",
+        "value": "enter 200ms, leave 150ms, cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Toast rise and fade."
+      },
+      {
+        "name": "arrival-chip",
+        "value": "400ms var(--mp-ease)",
+        "purpose": "Your request chip rising in and dropping out."
+      },
+      {
+        "name": "tv-crossfade",
+        "value": "600ms ease-in-out",
+        "purpose": "TV artwork and backdrop cross-fade."
+      },
+      {
+        "name": "handoff-art",
+        "value": "view-transition group 520ms cubic-bezier(0.2, 0.8, 0.2, 1); backdrop 640ms ease-in-out",
+        "purpose": "Album art morph in a track hand-off on the party page."
+      },
+      {
+        "name": "handoff-text",
+        "value": "exit 260ms, enter 300ms ease-out after 230ms",
+        "purpose": "Hand-off text fades out, then in, with no overlap."
+      },
+      {
+        "name": "queue-coalesce",
+        "value": "150ms quiet window, 420ms ceiling",
+        "purpose": "Batches queue reorders before they animate."
       }
     ],
     "breakpoints": [
@@ -774,6 +824,16 @@
         "name": "The Stage Gets the Light Rule",
         "body": "Blur, glow and backdrop light belong to the stage. The only `backdrop-filter` in the system is the web player's 1600px cards.",
         "section": "elevation"
+      },
+      {
+        "name": "The Art Travels, Text Fades Rule",
+        "body": "In a track hand-off only the artwork moves between places. Text never stretches: it fades out, then the new text fades in.",
+        "section": "components"
+      },
+      {
+        "name": "The Still Room Rule",
+        "body": "Every motion has a reduced-motion path. Movement is removed, and only a 150ms opacity fade remains on toasts, the arrival chip and the TV. The hand-off, queue re-flow, odometer roll and vote press are skipped, and the final state appears at once. At rest nothing differs from the static layout.",
+        "section": "components"
       }
     ],
     "dos": [
@@ -788,7 +848,8 @@
       "Do open every page with `PageHead` and leave the 48px gap (36px on phones) before content.",
       "Do pick page width by content density, and give every page in a tabbed group the same width.",
       "Do keep artist and requester on separate lines in queue rows.",
-      "Do give every animation a `prefers-reduced-motion` fallback that leaves a meaningful static state."
+      "Do give every animation a `prefers-reduced-motion` fallback that leaves a meaningful static state.",
+      "Do let only album art travel in a track hand-off; text fades out and in."
     ],
     "donts": [
       "Don't imitate Spotify: no green-on-black app chrome. Spotify green is a brand mark only.",
