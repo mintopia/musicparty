@@ -1,0 +1,123 @@
+// Text-colour fixes for Tabler defaults that fail WCAG 1.4.3 (4.5:1). Text variants come from
+// the per-mode --mp-text-* tokens in _tokens.scss; fills (badges, buttons, backgrounds) are untouched.
+
+.text-primary {
+    color: var(--mp-text-primary) !important;
+}
+
+.text-danger {
+    color: var(--mp-text-danger) !important;
+}
+
+.text-success {
+    color: var(--mp-text-success) !important;
+}
+
+.text-warning {
+    color: var(--mp-text-warning) !important;
+}
+
+.text-info {
+    color: var(--mp-text-info) !important;
+}
+
+.btn-link {
+    color: var(--mp-text-primary);
+}
+
+.bg-red {
+    --tblr-red-fg: #fff;
+}
+
+.bg-danger {
+    --tblr-danger-fg: #fff;
+}
+
+.btn-outline-primary {
+    --tblr-btn-color: var(--mp-text-primary);
+    --tblr-btn-border-color: var(--mp-text-primary);
+}
+
+.btn-outline-danger {
+    --tblr-btn-color: var(--mp-text-danger);
+    --tblr-btn-border-color: var(--mp-text-danger);
+}
+
+.status-green {
+    --tblr-status-color: var(--mp-text-success);
+}
+
+.status-red {
+    --tblr-status-color: var(--mp-text-danger);
+}
+
+.status-blue {
+    --tblr-status-color: var(--mp-text-primary);
+}
+
+.status-yellow,
+.status-orange {
+    --tblr-status-color: var(--mp-text-warning);
+}
+
+.status-muted {
+    --tblr-status-color: var(--tblr-muted);
+}
+
+.bg-green-lt {
+    color: var(--mp-text-success) !important;
+}
+
+.bg-secondary {
+    --tblr-secondary: var(--mp-secondary-fill, var(--mp-default-secondary-fill));
+    --tblr-secondary-fg: #fff;
+}
+
+.badge.bg-secondary {
+    --tblr-badge-color: var(--tblr-secondary-fg);
+}
+
+.alert-info.alert-important {
+    --tblr-alert-variant-color: color-mix(in oklab, var(--tblr-info) 70%, black);
+}
+
+.btn-success {
+    --tblr-btn-color: #fff;
+    --tblr-btn-bg: color-mix(in oklab, var(--tblr-success) 68%, black);
+    --tblr-btn-border-color: var(--tblr-btn-bg);
+    --tblr-btn-hover-color: #fff;
+    --tblr-btn-hover-bg: color-mix(in oklab, var(--tblr-success) 58%, black);
+    --tblr-btn-hover-border-color: var(--tblr-btn-hover-bg);
+    --tblr-btn-active-color: #fff;
+    --tblr-btn-active-bg: color-mix(in oklab, var(--tblr-success) 52%, black);
+    --tblr-btn-active-border-color: var(--tblr-btn-active-bg);
+    --tblr-btn-disabled-bg: var(--tblr-btn-bg);
+}
+
+// Tinted (-lt) badge text: Tabler uses the saturated hue, which sits at 2-4.4:1 on its own tint.
+.badge {
+    &.bg-yellow-lt { color: color-mix(in oklab, var(--tblr-yellow) 45%, black) !important; }
+    &.bg-orange-lt { color: color-mix(in oklab, var(--tblr-orange) 55%, black) !important; }
+    &.bg-red-lt { color: color-mix(in oklab, var(--tblr-red) 70%, black) !important; }
+    &.bg-blue-lt { color: color-mix(in oklab, var(--tblr-blue) 70%, black) !important; }
+    &.bg-azure-lt { color: color-mix(in oklab, var(--tblr-azure) 55%, black) !important; }
+    &.bg-purple-lt { color: color-mix(in oklab, var(--tblr-purple) 70%, black) !important; }
+    &.bg-secondary-lt { color: color-mix(in oklab, var(--tblr-secondary) 60%, black) !important; }
+    &.bg-primary-lt { color: var(--mp-text-primary) !important; }
+}
+
+[data-bs-theme=dark] .badge {
+    &.bg-yellow-lt { color: color-mix(in oklab, var(--tblr-yellow) 60%, white) !important; }
+    &.bg-orange-lt { color: color-mix(in oklab, var(--tblr-orange) 60%, white) !important; }
+    &.bg-red-lt { color: color-mix(in oklab, var(--tblr-red) 60%, white) !important; }
+    &.bg-blue-lt { color: color-mix(in oklab, var(--tblr-blue) 55%, white) !important; }
+    &.bg-azure-lt { color: color-mix(in oklab, var(--tblr-azure) 60%, white) !important; }
+    &.bg-purple-lt { color: color-mix(in oklab, var(--tblr-purple) 55%, white) !important; }
+    &.bg-secondary-lt { color: color-mix(in oklab, var(--tblr-secondary) 40%, white) !important; }
+}
+
+.text-bg-primary,
+.badge.bg-primary {
+    background-color: color-mix(in oklab, var(--tblr-primary) 85%, black) !important;
+    color: #fff !important;
+}

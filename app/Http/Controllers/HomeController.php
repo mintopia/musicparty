@@ -3,44 +3,36 @@
 namespace App\Http\Controllers;
 
 use App\Models\Setting;
+use App\Models\SocialProvider;
+use App\Models\User;
+use App\Services\PartyListing;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class HomeController extends Controller
 {
-    public function home()
+    public function home(Request $request, PartyListing $listing): RedirectResponse|Response
     {
         if (Setting::fetch('defaultparty')) {
             return response()->redirectToRoute('parties.show', Setting::fetch('defaultparty'));
         }
-        return view('home.home');
-    }
 
-    public function proxy(Request $request)
-    {
-        $cookiesArr = [];
-        foreach ($request->input('cookies') as $name => $value) {
-            $cookiesArr[] = "{$name}=" . urlencode($value);
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            return Inertia::render('Welcome', [
+                'providers' => SocialProvider::whereAuthEnabled(true)->whereEnabled(true)->get()
+                    ->map(fn ($provider) => ['code' => $provider->code, 'name' => $provider->name])
+                    ->values(),
+            ]);
         }
-        $cookies = implode('; ', $cookiesArr);
 
-        $curl = curl_init();
-        $timestamp = time();
-        curl_setopt_array($curl, array(
-            CURLOPT_URL => "https://open.spotify.com/get_access_token?reason=transport&productType=web-player&totpVer=5&ts={$timestamp}000&totp={$request->input('code')}",
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_CUSTOMREQUEST => 'GET',
-            CURLOPT_HTTPHEADER => array(
-                "Cookie: {$cookies}"
-            ),
-        ));
+        if ($user->first_login) {
+            return response()->redirectToRoute('login.signup');
+        }
 
-        $response = curl_exec($curl);
-        curl_close($curl);
-
-        $responseData = json_decode($response);
-        Log::info($response);
-        return response($responseData->accessToken)->header('Content-Type', 'text/plain');
+        return Inertia::render('Home', ['parties' => $listing->forMember($user)]);
     }
 }

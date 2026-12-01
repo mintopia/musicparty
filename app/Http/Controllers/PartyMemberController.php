@@ -7,42 +7,58 @@ use App\Http\Requests\PartyMemberUpdateRequest;
 use App\Models\Party;
 use App\Models\PartyMember;
 use App\Models\PartyMemberRole;
+use App\Models\UpcomingSong;
+use App\Models\Vote;
+use App\Support\ListOrder;
+use App\Support\SearchTokens;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class PartyMemberController extends Controller
 {
-    public function index(PartyMemberSearchRequest $request, Party $party)
+    public function index(PartyMemberSearchRequest $request, Party $party): Response
     {
-        $query = $party->members()->with(['user', 'role']);
+        $viewer = $request->user();
+        $partyUpcoming = fn () => UpcomingSong::query()
+            ->whereColumn('upcoming_songs.user_id', 'party_members.user_id')
+            ->where('upcoming_songs.party_id', $party->id);
+        $query = $party->members()->with(['user.accounts', 'role'])
+            ->select('party_members.*')
+            ->selectSub($partyUpcoming()->selectRaw('count(*)'), 'requests_count')
+            ->selectSub($partyUpcoming()->whereNotNull('flagged_at')->selectRaw('count(*)'), 'flagged_count')
+            ->selectSub(
+                Vote::query()->selectRaw('count(*)')
+                    ->whereColumn('votes.user_id', 'party_members.user_id')
+                    ->whereIn('votes.upcoming_song_id', UpcomingSong::query()->select('id')->where('party_id', $party->id)),
+                'votes_count',
+            );
         $params = [
-            'order' => 'id',
-            'order_direction' => 'asc',
+            'order' => ListOrder::column($request, ['id', 'created_at', 'nickname', 'role'], 'id'),
+            'order_direction' => ListOrder::direction($request, 'asc'),
         ];
-        $perPage = $request->input('per_page', 20);
-        if ($perPage !== 20) {
-            $params['per_page'] = $perPage;
-        }
+        $perPage = (int) $request->input('per_page', 20);
 
-        if ($request->input('nickname')) {
-            $params['nickname'] = $request->input('nickname');
-            $query = $query->whereHas('user', function ($query) use ($params) {
-                $query->where('nickname', 'LIKE', "%{$params['nickname']}%");
+        $search = SearchTokens::parse((string) $request->input('q', ''), ['role']);
+        if ($request->filled('nickname')) {
+            $search['text'] = trim($search['text'].' '.$request->input('nickname'));
+        }
+        if ($request->filled('role')) {
+            $search['tokens']['role'][] = (string) $request->input('role');
+        }
+        $params['q'] = SearchTokens::serialize($search);
+
+        foreach (SearchTokens::words($search['text']) as $word) {
+            $term = "%{$word}%";
+            $query = $query->where(function ($query) use ($term) {
+                $query->whereHas('user', fn ($user) => $user->where('nickname', 'LIKE', $term))
+                    ->orWhereHas('role', fn ($role) => $role->where('name', 'LIKE', $term)->orWhere('code', 'LIKE', $term));
             });
         }
-
-        if ($request->input('role')) {
-            $params['role'] = $request->input('role');
-            $query = $query->whereHas('role', function ($query) use ($params) {
-                $query->whereCode($params['role']);
-            });
-        }
-
-        // Sorting
-        if ($request->input('order')) {
-            $params['order'] = $request->input('order');
-        }
-        if ($request->input('order_direction')) {
-            $params['order_direction'] = $request->input('order_direction');
+        foreach ($search['tokens']['role'] ?? [] as $value) {
+            $query = $query->whereHas('role', fn ($role) => $role->where('code', $value)->orWhere('name', $value));
         }
 
         switch ($params['order']) {
@@ -54,85 +70,169 @@ class PartyMemberController extends Controller
                 $query = $query->orderBy('role_id', $params['order_direction']);
                 break;
             case 'nickname':
-                $query = $query->join('users', 'users.id', '=', 'party_members.user_id')->orderBy('users.nickname', $params['direction']);
+                $query = $query->join('users', 'users.id', '=', 'party_members.user_id')
+                    ->orderBy('users.nickname', $params['order_direction']);
                 break;
         }
 
-        $members = $query->paginate($perPage)->appends($params);
-        return view('partymembers.index', [
-            'party' => $party,
-            'canManage' => true,
+        $members = $query->orderBy('party_members.id')->paginate($perPage)->appends($params);
+
+        $members->through(fn (PartyMember $member): array => [
+            ...$this->memberProps($member),
+            'requests' => (int) $member->getAttribute('requests_count'),
+            'votes' => (int) $member->getAttribute('votes_count'),
+            'flagged' => (int) $member->getAttribute('flagged_count'),
+            'isYou' => $member->user_id === $viewer?->id,
+            'url' => route('parties.users.show', [$party->code, $member->id]),
+            'editUrl' => route('parties.users.edit', [$party->code, $member->id]),
+        ]);
+
+        $roleCounts = $party->members()->selectRaw('role_id, count(*) as total')->groupBy('role_id')->pluck('total', 'role_id');
+
+        return Inertia::render('Parties/Members/Index', [
+            'party' => $this->partyProps($party, $request->user()?->can('update', $party) ?? false),
+            'playerState' => $party->stateFor($request->user()),
+            'roles' => $this->orderedRoles()
+                ->map(fn (PartyMemberRole $role): array => ['code' => $role->code, 'name' => $role->name, 'count' => (int) ($roleCounts[$role->id] ?? 0)])
+                ->values(),
+            'filters' => $params + ($perPage !== 20 ? ['per_page' => (string) $perPage] : []),
+            'memberTotal' => (int) $roleCounts->sum(),
             'members' => $members,
-            'roles' => PartyMemberRole::all(),
-            'filters' => (object)$params,
-            'params' => $params,
         ]);
     }
 
-    public function show(Request $request, Party $party, PartyMember $user)
+    public function show(Request $request, Party $party, PartyMember $user): Response
     {
-        $query = $user->user->votes()->whereHas('upcomingSong', function ($query) use ($party) {
-            $query->wherePartyId($party->id);
-        })->with(['upcomingSong', 'upcomingSong.song', 'upcomingSong.song.album', 'upcomingSong.song.artists']);
+        $canManage = $request->user()?->can('update', $party) ?? false;
+        $relations = ['song.album', 'song.artists', 'played', 'aiReview'];
+        $requestedSongs = UpcomingSong::query()
+            ->where('party_id', $party->id)
+            ->where('user_id', $user->user_id)
+            ->with($relations)
+            ->latest()
+            ->latest('id')
+            ->get();
 
-        $params = [
-            'order' => 'created_at',
-            'order_direction' => 'desc',
-        ];
-        $perPage = $request->input('per_page', 20);
-        if ($perPage !== 20) {
-            $params['per_page'] = $perPage;
-        }
+        $requests = $requestedSongs->map(fn (UpcomingSong $song): array => [
+            'id' => $song->id,
+            ...$this->trackProps($party, $song),
+            'status' => $song->played !== null ? 'played' : ($song->flagged_at !== null ? 'flagged' : 'waiting'),
+            'score' => $song->score,
+            'createdAt' => format_moment($song->created_at),
+        ])->values();
 
-        if ($request->input('name')) {
-            $params['name'] = $request->input('name');
-            $query = $query->whereHas('upcomingSong.song', function ($query) use ($params) {
-                $query->where('name', 'LIKE', "%{$params['name']}%");
-            });
-        }
-        if ($request->input('type')) {
-            $params['type'] = $request->input('type');
-            if ($request->input('type') === 'upvote') {
-                $query = $query->where('value', '>', 0);
-            } else {
-                $query = $query->where('value', '<', 0);
-            }
-        }
+        $flags = $requestedSongs->filter(fn (UpcomingSong $song): bool => $song->flagged_at !== null)
+            ->map(fn (UpcomingSong $song): array => [
+                'id' => $song->id,
+                ...$this->trackProps($party, $song),
+                'reason' => $this->flagReason($song),
+                'reviewUrl' => $song->aiReview ? route('parties.ai-reviews.show', [$party->code, $song->aiReview->id]) : null,
+                'outcome' => 'Waiting for approval',
+            ])->values();
 
-        $votes = $query->orderBy($params['order'], $params['order_direction'])->paginate($perPage)->appends($params);
+        $votes = $user->user->votes()
+            ->whereHas('upcomingSong', fn ($query) => $query->where('party_id', $party->id))
+            ->with(['upcomingSong.song.album', 'upcomingSong.song.artists'])
+            ->latest()
+            ->get()
+            ->map(fn (Vote $vote): array => [
+                'id' => $vote->id,
+                ...$this->trackProps($party, $vote->upcomingSong),
+                'value' => $vote->value,
+                'createdAt' => format_moment($vote->created_at),
+            ])->values();
 
-        return view('partymembers.show', [
-            'party' => $party,
-            'canManage' => true,
-            'member' => $user,
+        return Inertia::render('Parties/Members/Show', [
+            'party' => $this->partyProps($party, $canManage),
+            'playerState' => $party->stateFor($request->user()),
+            'member' => [
+                ...$this->memberProps($user),
+                'lastRequestAt' => format_moment($requestedSongs->first()?->created_at),
+                'requestCount' => $requests->count(),
+                'voteCount' => $votes->count(),
+                'flaggedCount' => $flags->count(),
+                'canBan' => $canManage && ! $user->isOwner(),
+            ],
+            'requests' => $requests,
             'votes' => $votes,
-            'filters' => (object)$params,
-            'params' => $params,
-            'types' => [(object)[
-                'code' => 'downvote',
-                'name' => 'Downvote',
-            ], (object)[
-                'code' => 'upvote',
-                'name' => 'Upvote',
-            ]],
+            'flags' => $flags,
         ]);
     }
 
-    public function edit(Request $request, Party $party, PartyMember $user)
+    public function edit(Request $request, Party $party, PartyMember $user): Response
     {
-        return view('partymembers.edit', [
-            'party' => $party,
-            'canManage' => $party->canBeManagedBy($request->user()),
-            'member' => $user,
-            'roles' => PartyMemberRole::all(),
+        return Inertia::render('Parties/Members/Edit', [
+            'party' => $this->partyProps($party, true),
+            'playerState' => $party->stateFor($request->user()),
+            'member' => $this->memberProps($user),
+            'isSelf' => $request->user()?->id === $user->user_id,
+            'roles' => $this->orderedRoles()->map(fn (PartyMemberRole $role): array => ['code' => $role->code, 'name' => $role->name])->values(),
         ]);
     }
 
-    public function update(PartyMemberUpdateRequest $request, Party $party, PartyMember $user)
+    public function update(PartyMemberUpdateRequest $request, Party $party, PartyMember $user): RedirectResponse
     {
         $role = PartyMemberRole::whereCode($request->input('role'))->first();
         $user->role()->associate($role);
         $user->save();
-        return response()->redirectToRoute('parties.users.show', [$party->code, $user->id])->with('successMessage', 'The user has been updated');
+
+        return response()->redirectToRoute('parties.users.show', [$party->code, $user->id])->with('successMessage', 'Member saved.');
+    }
+
+    /**
+     * @return Collection<int, PartyMemberRole>
+     */
+    private function orderedRoles(): Collection
+    {
+        return PartyMemberRole::all()
+            ->sortBy(fn (PartyMemberRole $role): int|false => array_search($role->code, ['owner', 'moderator', 'vip', 'user', 'banned'], true))
+            ->values();
+    }
+
+    /**
+     * @return array{songName: string, albumName: string, imageUrl: string, artists: list<string>, url: string}
+     */
+    private function trackProps(Party $party, UpcomingSong $song): array
+    {
+        return [
+            'songName' => $song->song->name,
+            'albumName' => $song->song->album->name,
+            'imageUrl' => $song->song->album->image_url,
+            'artists' => array_values($song->song->artists->pluck('name')->all()),
+            'url' => route('parties.songs.show', [$party->code, $song->id]),
+        ];
+    }
+
+    private function flagReason(UpcomingSong $song): string
+    {
+        $review = $song->aiReview;
+        if ($review !== null && $review->criterion !== null && $review->criterion_confidence !== null) {
+            return sprintf('AI review: %s, %d%% confident.', strtolower($review->criterion->label()), round($review->criterion_confidence * 100));
+        }
+
+        return $song->flag_reason ?? 'Flagged for review.';
+    }
+
+    /**
+     * @return array{code: string, name: string, canManage: bool, canModerate: bool, ownerName: string}
+     */
+    private function partyProps(Party $party, bool $canManage): array
+    {
+        return ['code' => $party->code, 'name' => $party->name, 'canManage' => $canManage, 'canModerate' => true, 'ownerName' => $party->user->nickname];
+    }
+
+    /**
+     * @return array{id: int, nickname: string, avatar: string, role: string, roleCode: string, createdAt: array{iso: string, human: string}|null}
+     */
+    private function memberProps(PartyMember $member): array
+    {
+        return [
+            'id' => $member->id,
+            'nickname' => $member->user->nickname,
+            'avatar' => $member->user->avatarUrl(),
+            'role' => $member->role->name,
+            'roleCode' => $member->role->code,
+            'createdAt' => format_moment($member->created_at),
+        ];
     }
 }

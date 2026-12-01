@@ -15,25 +15,23 @@ class UpdatedEvent implements ShouldBroadcast
     use InteractsWithSockets;
     use SerializesModels;
 
-    /**
-     * Create a new event instance.
-     */
+    /** @var array<string, mixed> */
+    protected array $state;
+
     public function __construct(protected Party $party)
     {
+        $this->state = (array) $party->getPublicState();
     }
 
+    /** @return array<string, mixed> */
     public function broadcastWith(): array
     {
-        $state = $this->party->getState();
-        return (array)$state;
+        return $this->state;
     }
 
     /**
-     * Get the channels the event should broadcast on.
-     *
-     * @return array<int, \Illuminate\Broadcasting\Channel>
+     * @return array<int, Channel>
      */
-
     public function broadcastOn()
     {
         return [

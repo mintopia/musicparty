@@ -4,7 +4,4 @@ namespace App\Exceptions;
 
 use Exception;
 
-class SocialProviderException extends Exception
-{
-    //
-}
+class SocialProviderException extends Exception {}

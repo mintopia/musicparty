@@ -2,7 +2,9 @@
 
 namespace App\Events\UpcomingSong;
 
+use App\Http\Resources\V1\UpcomingSongResource;
 use App\Models\UpcomingSong;
+use App\Services\Queue\QueueListing;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
@@ -15,21 +17,20 @@ class UpdatedEvent implements ShouldBroadcast
     use InteractsWithSockets;
     use SerializesModels;
 
-    /**
-     * Create a new event instance.
-     */
+    protected int $version;
+
     public function __construct(protected UpcomingSong $song)
     {
-        //
+        $this->version = (int) (microtime(true) * 1_000_000);
     }
 
-    public function broadcastWith()
+    /** @return array<string, mixed> */
+    public function broadcastWith(): array
     {
-        $data = $this->song->toApi();
-        $data['id'] = $this->song->id;
-        $data['created_at'] = $this->song->created_at->toIso8601String();
-        $data['updated_at'] = $this->song->updated_at->toIso8601String();
-        $data['vote'] = null;
+        $placement = app(QueueListing::class)->placement($this->song->party, $this->song->id);
+        $data = UpcomingSongResource::forQueue($this->song, $placement)->resolve();
+        $data['version'] = $this->version;
+
         return $data;
     }
 

@@ -2,226 +2,306 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\PartyPlayYouTubeRequest;
+use App\Enums\Purpose;
+use App\Exceptions\ProviderBackoffException;
+use App\Exceptions\ProviderRelinkRequiredException;
 use App\Http\Requests\PartyRequest;
-use App\Http\Requests\SearchRequest;
 use App\Http\Resources\V1\UpcomingSongResource;
-use App\Jobs\PartyPlayYouTubeVideo;
-use App\Models\Mod;
-use App\Models\ModSetting;
+use App\Jobs\PartyUpdate;
 use App\Models\Party;
 use App\Models\UpcomingSong;
-use App\Services\SpotifySearchService;
+use App\Models\User;
+use App\Services\ModSettingsStore;
+use App\Services\Music\MusicProviderFactory;
+use App\Services\Notifications\NotificationPresenter;
+use App\Services\PartyHeaderProps;
+use App\Services\PartyProviderOptions;
+use App\Services\PartyTimezone;
+use App\Services\Playback\ContextPlaylist;
+use App\Services\PlaybackControl;
+use App\Services\Queue\QueueListing;
 use App\Services\UpcomingSongAugmentService;
+use App\Support\QrCode;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class PartyController extends Controller
 {
+    private const array SETTINGS_TABS = ['general', 'requests', 'playlists', 'playback', 'mods', 'integrations'];
+
     public function __construct()
     {
         $this->authorizeResource(Party::class, 'party');
     }
 
-    public function create(Request $request)
+    public function index(): RedirectResponse
     {
-        // Check if they have Spotify links
-        if (!$request->user()->hasSpotifyLinks()) {
+        return response()->redirectToRoute('home');
+    }
+
+    public function create(Request $request, PartyProviderOptions $options): RedirectResponse|Response
+    {
+        $user = $this->resolveAuthenticatedUser($request);
+        $factory = app(MusicProviderFactory::class);
+        $providerId = $request->query('provider_id');
+        $providerId = is_string($providerId) && in_array($providerId, $factory->selectableIds(), true)
+            ? $providerId
+            : MusicProviderFactory::DEFAULT_PROVIDER_ID;
+
+        if (! $factory->forUser($providerId, $user, Purpose::Control)->isLinked()) {
             return response()->redirectToRoute('user.spotify');
         }
 
-        $party = new Party();
-        return view('parties.create', [
-            'party' => $party,
-            'mods' => Mod::all(),
-            'playlists' => $request->user()->getPlaylists(),
-            'devices' => $request->user()->getDevices(),
+        $draft = $options->draft($user, $providerId);
+
+        return Inertia::render('Parties/Create', $this->formProps($options, $draft, $user) + [
+            'party' => $this->formValues(new Party),
+            'hostName' => $user->nickname,
+            'providerIds' => $factory->selectableIds(),
+            'createdParty' => $request->session()->get('createdParty'),
         ]);
     }
 
-    public function store(PartyRequest $request)
+    public function store(PartyRequest $request): RedirectResponse
     {
-        $party = new Party();
-        $party->user()->associate($request->user());
+        $party = new Party;
+        $party->user()->associate($this->resolveAuthenticatedUser($request));
+        $party->provider_id = $request->string('provider_id')->toString();
         $this->updateObject($party, $request);
-        return response()->redirectToRoute('parties.show', $party->code)->with('successMessage', 'The party has been created');
-    }
+        $party->getMember($party->user);
+        PartyUpdate::dispatch($party);
 
-    public function show(UpcomingSongAugmentService $augmentService, Request $request, Party $party)
-    {
-        $member = $party->getMember($request->user());
-        $upcomingSongs = $party->upcoming()
-            ->with(['user', 'song', 'song.album', 'song.artists'])
-            ->whereNull('queued_at')
-            ->orderBy('score', 'DESC')
-            ->orderBy('created_at', 'ASC')
-            ->orderBy('id', 'ASC')
-            ->take(20)
-            ->get();
+        $joinUrl = route('parties.show', $party->code);
 
-        $augmentData = $augmentService->augmentCollection($upcomingSongs, $request->user());
-        $upcoming = $upcomingSongs->map(function (UpcomingSong $song) use ($request, $augmentData) {
-            $resource = new UpcomingSongResource($song);
-            $resource->augment($augmentData[$song->id] ?? null);
-            return $resource->toArray($request);
-        });
-
-        return view('parties.show', [
-            'party' => $party,
-            'member' => $member,
-            'upcoming' => $upcoming->toArray(),
-            'canManage' => $party->canBeManagedBy($request->user()),
+        return response()->redirectToRoute('parties.create', ['provider_id' => $party->provider_id])->with('createdParty', [
+            'code' => $party->code,
+            'name' => $party->name,
+            'joinUrl' => $joinUrl,
+            'qr' => QrCode::svg($joinUrl),
         ]);
     }
 
-    public function player(Request $request, Party $party)
+    public function show(UpcomingSongAugmentService $augmentService, QueueListing $queue, Request $request, Party $party, PartyHeaderProps $headerProps): Response
     {
-        return view('parties.player', [
-            'party' => $party,
-            'canManage' => $party->canBeManagedBy($request->user()),
+        $member = $party->getMember($this->resolveAuthenticatedUser($request));
+        $listing = $queue->page($party, 0, 20);
+        $upcomingSongs = $listing['items'];
+
+        $augmentData = $augmentService->augmentCollection($upcomingSongs, $this->resolveAuthenticatedUser($request));
+        $upcoming = $upcomingSongs->map(fn (UpcomingSong $song) => UpcomingSongResource::forQueue($song, $listing['placements'][$song->id] ?? null, $augmentData[$song->id] ?? null)->toArray($request));
+
+        $header = $headerProps->for($party, $request->user());
+        $canManage = $header['canManage'];
+
+        return Inertia::render('Parties/Show', [
+            'party' => $header,
+            'member' => ['id' => $member->id],
+            'upcoming' => $upcoming->values()->all(),
+            'timezone' => app(PartyTimezone::class)->for($party),
+            'spotifyNeedsRelink' => $canManage && $request->user()?->can('link-spotify') && app(MusicProviderFactory::class)->partyNeedsRelink($party),
+            'relinkUrl' => route('linkedaccounts.create', 'spotify'),
+            'searchUrl' => route('parties.search', $party->code),
+            'playerState' => $party->stateFor($request->user()),
+            'myRating' => $party->ratingBy($this->resolveAuthenticatedUser($request)),
         ]);
     }
 
-    public function tv(Party $party)
+    public function tv(Request $request, Party $party): Response
     {
-        return view('parties.tv', [
-            'party' => $party,
+        return Inertia::render('Parties/Tv', [
+            'party' => [
+                'code' => $party->code,
+                'name' => $party->name,
+                'qrSvg' => QrCode::svg(route('parties.show', $party->code)),
+            ],
+            'state' => fn (): object => $party->stateFor($request->user()),
         ]);
     }
 
-    public function youtube(Request $request, Party $party)
+    public function edit(Request $request, Party $party, PartyProviderOptions $options, ModSettingsStore $mods): Response
     {
-        return view('parties.youtube', [
-            'party' => $party,
-            'canManage' => $party->canBeManagedBy($request->user()),
+        $reverbApp = config('reverb.apps.apps.0');
+        $isAdmin = $request->user()?->can('admin') ?? false;
+
+        return Inertia::render('Parties/Edit', $this->formProps($options, $party, $this->resolveAuthenticatedUser($request)) + [
+            'party' => $this->formValues($party) + ['code' => $party->code],
+            'canEditCode' => $isAdmin,
+            'providerName' => ucfirst((string) $party->provider_id),
+            'hostName' => $party->user->nickname,
+            'playerState' => $party->stateFor($request->user()),
+            'tab' => $this->settingsTab($request->query('tab')),
+            'mods' => fn () => $mods->presentFor($party),
+            'notifications' => fn () => app(NotificationPresenter::class)->for($party),
+            'notificationSecret' => fn () => [
+                'exists' => $party->notification_secret !== null,
+                'revealed' => $request->session()->get('notificationSecret'),
+            ],
+            'encore' => [
+                'host' => $request->getHost(),
+                'key' => $reverbApp['key'] ?? null,
+                'channel' => "private-encore.{$party->code}",
+                'secret' => $isAdmin ? ($reverbApp['secret'] ?? null) : null,
+            ],
         ]);
     }
 
-    public function youtube_play(PartyPlayYouTubeRequest $request, Party $party)
+    protected function settingsTab(mixed $requested): string
     {
-        $videoId = null;
-        $url = parse_url($request->input('video'));
-        if ($url['host'] === 'youtu.be') {
-            // https://youtu.be/Lp__P8VBR5o?si=teYIzjNQoHuD7SEU
-            $videoId = substr($url['path'] ?? '', 1);
-        } else {
-            $query = [];
-            parse_str($url['query'] ?? '', $query);
-            $videoId = $query['v'] ?? null;
+        if ($requested === 'screens') {
+            return 'playback';
         }
-        if ($videoId === null || !$videoId) {
-            return response()->redirectToRoute('parties.youtube', ['party' => $party->code])
-                ->with('failureMessage', 'Unable to identify video');
-        }
-        PartyPlayYouTubeVideo::dispatch($party, $videoId)->afterResponse();
-        return response()->redirectToRoute('parties.youtube', ['party' => $party->code])
-            ->with('successMessage', 'Video requested');
+
+        return is_string($requested) && in_array($requested, self::SETTINGS_TABS, true) ? $requested : 'general';
     }
 
-    public function ytplayer(Party $party)
+    /**
+     * @return array<string, mixed>
+     */
+    protected function formProps(PartyProviderOptions $options, Party $source, User $user): array
     {
-        return view('parties.ytplayer', [
-            'party' => $party,
-        ]);
-    }
-
-    public function search(SearchRequest $request, Party $party)
-    {
-        $member = $party->getMember($request->user());
-
-        $params = [
-            'query' => $request->input('query'),
+        return [
+            'playlists' => array_map(fn ($playlist): array => [
+                'id' => $playlist->id,
+                'name' => $playlist->name,
+                'imageUrl' => $playlist->imageUrl,
+                'trackCount' => $playlist->trackCount,
+                'ownerName' => $playlist->ownerName,
+            ], $options->playlists($source)),
+            'devices' => array_map(fn ($device): array => ['id' => $device->id, 'name' => $device->name], $options->devices($source)),
+            'contextPlaylistName' => $this->contextPlaylistName($source),
+            'defaultCountry' => $user->market ?: 'GB',
+            'instanceTimezone' => app(PartyTimezone::class)->instance(),
+            'timezones' => \DateTimeZone::listIdentifiers(),
         ];
-        $page = LengthAwarePaginator::resolveCurrentPage();
-        $perPage = $request->input('perPage', 20);
-        if ($perPage !== 20) {
-            $params['perPage'] = $perPage;
-        }
-
-        $results = null;
-        if ($params['query']) {
-            $searchService = new SpotifySearchService($party, $member);
-            $results = $searchService->search($request->input('query'), $page, $perPage)->setPath(route('parties.search', $party->code))->appends($params);
-        }
-
-        return view('parties.search', [
-            'party' => $party,
-            'member' => $member,
-            'canManage' => $party->canBeManagedBy($request->user()),
-            'params' => (object)$params,
-            'results' => $results,
-        ]);
     }
 
-    public function edit(Party $party)
+    protected function contextPlaylistName(Party $party): ?string
     {
-        return view('parties.edit', [
-            'party' => $party,
-            'mods' => Mod::all(),
-            'canManage' => true,
-            'playlists' => $party->user->getPlaylists(),
-            'devices' => $party->user->getDevices(),
-        ]);
+        if (! $party->exists || $party->context_playlist_id === null) {
+            return null;
+        }
+
+        try {
+            return app(MusicProviderFactory::class)->forParty($party, Purpose::Control)->ownedPlaylist($party->context_playlist_id)?->name;
+        } catch (ProviderRelinkRequiredException|ProviderBackoffException) {
+            return null;
+        }
     }
 
-    public function update(PartyRequest $request, Party $party)
+    /**
+     * @return array<string, mixed>
+     */
+    protected function formValues(Party $party): array
     {
-        $this->updateObject($party, $request);
-        $party->save();
-        return response()->redirectToRoute('parties.show', $party->code)->with('successMessage', 'The party has been updated');
+        return [
+            'name' => $party->name,
+            'country' => $party->country,
+            'timezone' => $party->timezone,
+            'backup_playlist_id' => $party->backup_playlist_id,
+            'history_playlist_id' => $party->history_playlist_id,
+            'context_playlist_id' => $party->context_playlist_id,
+            'device_id' => $party->device_id,
+            'active' => (bool) $party->active,
+            'allow_requests' => (bool) $party->allow_requests,
+            'downvotes' => (bool) $party->downvotes,
+            'weighted' => (bool) $party->weighted,
+            'show_qrcode' => (bool) $party->show_qrcode,
+            'flag_requests' => (bool) $party->flag_requests,
+            'explicit' => (bool) $party->explicit,
+            'poll' => (bool) $party->poll,
+            'force' => (bool) $party->force,
+            'min_song_length' => $party->min_song_length,
+            'max_song_length' => $party->max_song_length,
+            'no_repeat_interval' => $party->no_repeat_interval,
+            'downvotes_per_hour' => $party->downvotes_per_hour,
+            'max_requests' => $party->max_requests,
+            'max_artist_in_queue' => $party->max_artist_in_queue,
+            'max_album_in_queue' => $party->max_album_in_queue,
+        ];
+    }
+
+    public function update(PartyRequest $request, Party $party): RedirectResponse
+    {
+        if ($request->user()?->can('admin') && $request->filled('code')) {
+            $party->code = $request->string('code')->toString();
+        }
+        try {
+            $this->updateObject($party, $request);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['code' => 'That party code is already in use.']);
+        }
+
+        if ($party->wasChanged('code')) {
+            return redirect()->route('parties.edit', $party->code)->with('successMessage', 'Party saved.');
+        }
+
+        return redirect()->to(url()->previous(route('parties.edit', $party->code)))->with('successMessage', 'Party saved.');
     }
 
     protected function updateObject(Party $party, Request $request): void
     {
         $party->name = $request->input('name');
+        if ($request->filled('country')) {
+            $party->country = strtoupper($request->string('country')->toString());
+        } elseif (! $party->exists) {
+            $party->country = strtoupper($party->user->market ?: 'GB');
+        }
+        $party->timezone = $request->input('timezone') ?: null;
         if ($request->input('backup_playlist_id') === 'other') {
-            $party->backup_playlist_id = $request->input('custom_backup_playlist_id');
+            $party->backup_playlist_id = PartyRequest::normalisePlaylistId((string) $request->input('custom_backup_playlist_id'));
         } else {
             $party->backup_playlist_id = $request->input('backup_playlist_id');
         }
-        $party->allow_requests = (bool)$request->input('allow_requests');
-        $party->active = (bool)$request->input('active');
-        $party->explicit = (bool)$request->input('explicit');
-        $party->downvotes = (bool)$request->input('downvotes');
-        $party->force = (bool)$request->input('force');
-        $party->poll = (bool)$request->input('poll');
-        $party->show_qrcode = (bool)$request->input('show_qrcode');
-        $party->device_name = null;
-        $party->device_id = $request->input('device_id');
-        $party->weighted = (bool)$request->input('weighted');
-        if ($request->input('downvotes_per_hour')) {
-            $party->downvotes_per_hour = $request->input('downvotes_per_hour');
-        } else {
-            $party->downvotes_per_hour = null;
+        foreach (['allow_requests', 'active', 'explicit', 'downvotes', 'force', 'poll', 'show_qrcode', 'flag_requests', 'weighted'] as $flag) {
+            if ($party->exists || $request->has($flag)) {
+                $party->{$flag} = $request->boolean($flag);
+            }
         }
-        if ($request->input('max_requests')) {
-            $party->max_requests = $request->input('max_requests');
-        } else {
-            $party->max_requests = null;
+        $deviceId = $request->input('device_id') ?: null;
+        if ($deviceId === null) {
+            $party->device_name = null;
+        } elseif ($deviceId !== $party->device_id || $party->device_name === null) {
+            $party->device_name = app(PlaybackControl::class)->deviceName($party, $deviceId);
         }
-        if ($request->has('min_song_length') && $request->input('min_song_length') > 0) {
-            $party->min_song_length = $request->input('min_song_length');
+        $party->device_id = $deviceId;
+        foreach (['downvotes_per_hour', 'max_requests', 'max_artist_in_queue', 'max_album_in_queue', 'min_song_length', 'max_song_length', 'no_repeat_interval'] as $limit) {
+            if ($request->has($limit)) {
+                $party->{$limit} = $request->input($limit) ?: null;
+            }
         }
-        if ($request->has('max_song_length') && $request->input('max_song_length') > 0) {
-            $party->max_song_length = $request->input('max_song_length');
+        if ($party->exists && $request->has('context_playlist_id')) {
+            $contextPlaylistId = $request->input('context_playlist_id') ?: null;
+            if ($contextPlaylistId !== $party->context_playlist_id) {
+                app(ContextPlaylist::class)->forgetVerified($party);
+            }
+            $party->context_playlist_id = $contextPlaylistId;
         }
-        if ($request->has('no_repeat_interval') && $request->input('no_repeat_interval') > 0) {
-            $party->no_repeat_interval = $request->input('no_repeat_interval');
-        }
-        if ($request->has('history_playlist_id') && $request->input('history_playlist_id') !== 'none') {
+        if ($party->exists && $request->input('history_playlist_id') === PartyRequest::NEW_HISTORY_PLAYLIST) {
+            $party->history_playlist_id = $this->createHistoryPlaylist($party, trim($request->string('history_playlist_name')->toString()));
+        } elseif ($request->has('history_playlist_id') && $request->input('history_playlist_id') !== 'none') {
             $party->history_playlist_id = $request->input('history_playlist_id');
         } else {
             $party->history_playlist_id = null;
         }
-        $party->save();
+        if ($party->exists) {
+            $party->save();
+        } else {
+            $party->saveWithGeneratedCode();
+        }
+    }
 
-        $modSettings = ModSetting::wherePrivate(false)->with('mod')->get();
-        foreach ($modSettings as $modSetting) {
-            $currentValue = $party->getModSetting($modSetting->mod, $modSetting->code);
-            $value = $request->input("mods_{$modSetting->mod->code}_{$modSetting->code}");
-            if ($value !== $currentValue) {
-                $party->setModSetting($modSetting->mod, $modSetting->code, $value);
-            }
+    protected function createHistoryPlaylist(Party $party, string $name): string
+    {
+        try {
+            $provider = app(MusicProviderFactory::class)->forParty($party, Purpose::Control);
+
+            return $provider->createPrivatePlaylist($name !== '' ? $name : "{$party->name} History", "Tracks played at {$party->name}, saved by Music Party.")->id;
+        } catch (ProviderRelinkRequiredException|ProviderBackoffException) {
+            throw ValidationException::withMessages(['history_playlist_id' => 'Could not create the playlist. Try again shortly, or relink your music account.']);
         }
     }
 }

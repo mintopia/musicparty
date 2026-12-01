@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\SocialProvider;
 use App\Services\SocialProviders\DiscordProvider;
 use Illuminate\Console\Command;
+
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\password;
 use function Laravel\Prompts\table;
@@ -13,32 +14,25 @@ use function Laravel\Prompts\text;
 class SetupDiscord extends Command
 {
     /**
-     * The name and signature of the console command.
-     *
      * @var string
      */
     protected $signature = 'setup:discord';
 
     /**
-     * The console command description.
-     *
      * @var string
      */
     protected $description = 'Configure the Discord Social Provider';
 
-    /**
-     * Execute the console command.
-     */
-    public function handle()
+    public function handle(): int
     {
         $provider = SocialProvider::whereCode('discord')->first();
-        if (!$provider) {
-            $prov = new DiscordProvider();
+        if (! $provider) {
+            $prov = new DiscordProvider;
             $provider = $prov->install();
         }
 
-        $clientId = $provider->settings()->whereCode('client_id')->first();
-        $secret = $provider->settings()->whereCode('client_secret')->first();
+        $clientId = $provider->settings()->whereCode('client_id')->firstOrFail();
+        $secret = $provider->settings()->whereCode('client_secret')->firstOrFail();
 
         $clientId->value = text(
             label: 'Discord Client ID',
@@ -46,7 +40,7 @@ class SetupDiscord extends Command
             default: $clientId->value ?? ''
         );
 
-        if (!$secret->value || confirm('Do you want to change the Client Secret?', false)) {
+        if (! $secret->value || confirm('Do you want to change the Client Secret?', false)) {
             $secret->value = password(
                 label: 'Discord Client Secret'
             );
@@ -73,5 +67,7 @@ class SetupDiscord extends Command
                 [route('linkedaccounts.store', 'discord')],
             ],
         );
+
+        return self::SUCCESS;
     }
 }

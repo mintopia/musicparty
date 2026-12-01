@@ -2,43 +2,45 @@
 
 namespace App\Observers;
 
-use App\Events\Party\UpdatedEvent;
+use App\Jobs\RefreshFallbackPlaylist;
 use App\Models\Party;
-use Illuminate\Support\Str;
+use App\Services\ModDataStore;
+use App\Services\PartyCodeGenerator;
 
 class PartyObserver
 {
     public function creating(Party $party): void
     {
-        if (!$party->code) {
-            $party->code = Str::upper(Str::password(4, numbers: false, symbols: false));
-        }
-    }
-    /**
-     * Handle the Party "created" event.
-     */
-    public function created(Party $party): void
-    {
-        $party->updateState();
-    }
-
-    public function saved(Party $party): void
-    {
-        if ($party->isDirty('backup_playlist_id')) {
-            $party->getBackupPlaylistTracks(true);
+        if (! $party->code) {
+            $party->code = app(PartyCodeGenerator::class)->unused();
         }
     }
 
     public function saving(Party $party): void
     {
-        $party->updateDeviceName();
+        if ($party->exists && $party->isDirty('user_id')) {
+            $party->context_playlist_id = null;
+        }
     }
 
-    /**
-     * Handle the Party "updated" event.
-     */
+    public function saved(Party $party): void
+    {
+        if ($party->isDirty('backup_playlist_id')) {
+            RefreshFallbackPlaylist::dispatch($party);
+        }
+    }
+
+    public function deleting(Party $party): void
+    {
+        $store = app(ModDataStore::class);
+        $party->members->each(fn ($member) => $store->purge($member));
+        $store->purge($party);
+    }
+
     public function updated(Party $party): void
     {
-        UpdatedEvent::dispatch($party);
+        if ($party->wasChanged(Party::RENDERED_ATTRIBUTES)) {
+            $party->broadcastRenderedChange();
+        }
     }
 }

@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Middleware\AllowListedIps;
+use Spatie\Prometheus\Actions\RenderCollectorsAction;
+
 return [
-    'enabled' => env('PROMETHEUS_ENABLED', true),
+    'enabled' => env('PROMETHEUS_ENABLED', false),
     /*
      * The urls that will return metrics.
      */
@@ -11,9 +14,8 @@ return [
 
     /*
      * Only these IP's will be allowed to visit the above urls.
-     * All IP's are allowed when empty.
      */
-    'allowed_ips' => array_filter(explode(',', env('PROMETHEUS_ALLOWED_IPS', ''))),
+    'allowed_ips' => array_filter(explode(',', (string) env('PROMETHEUS_ALLOWED_IPS', ''))),
 
     /*
      * This is the default namespace that will be
@@ -25,7 +27,7 @@ return [
      * The middleware that will be applied to the urls above
      */
     'middleware' => [
-        Spatie\Prometheus\Http\Middleware\AllowIps::class,
+        AllowListedIps::class,
     ],
 
     /*
@@ -33,6 +35,6 @@ return [
      * In most cases, you can just use the defaults.
      */
     'actions' => [
-        'render_collectors' => Spatie\Prometheus\Actions\RenderCollectorsAction::class,
+        'render_collectors' => RenderCollectorsAction::class,
     ],
 ];

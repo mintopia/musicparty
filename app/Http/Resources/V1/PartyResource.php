@@ -12,8 +12,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class PartyResource extends JsonResource
 {
     /**
-     * Transform the resource into an array.
-     *
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
@@ -21,7 +19,7 @@ class PartyResource extends JsonResource
         return [
             'code' => $this->code,
             'name' => $this->name,
-            'status' => $this->getState(),
+            'status' => $this->stateFor($request->user('sanctum')),
         ];
     }
 }

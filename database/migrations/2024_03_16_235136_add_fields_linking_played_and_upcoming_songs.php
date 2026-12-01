@@ -6,22 +6,16 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::table('played_songs', function(Blueprint $table) {
+        Schema::table('played_songs', function (Blueprint $table) {
             $table->foreignId('upcoming_song_id')->nullable()->constrained()->nullOnDelete();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table('played_songs', function(Blueprint $table) {
+        Schema::table('played_songs', function (Blueprint $table) {
             $table->dropConstrainedForeignId('upcoming_song_id');
         });
     }

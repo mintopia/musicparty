@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          ".visual-companion/brainstorm/44811-1795710329/content/search-results-layouts.html"
+        ],
+        "createdAt": "2026-11-26T17:47:05.698Z",
+        "reason": "Mockup reproduces the StratLAN theme's own custom CSS (card/button purple shadows) from scratchpad/stratlan-theme.md, the established instance theme"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          ".visual-companion/brainstorm/1402951-1795889203/content/footers-v1.html"
+        ],
+        "createdAt": "2026-11-28T18:10:33.392Z",
+        "reason": "assistant: throwaway review-sheet chrome for the visual companion, not product UI; the app previews inside the iframes use the real app type scale"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          ".visual-companion/brainstorm/2703681-1795949345/content/dash-top-v1.html"
+        ],
+        "createdAt": "2026-11-29T10:56:17.251Z",
+        "reason": "Claude: throwaway visual-companion review sheet, not product UI; the mockups inside use the app's own type scale"
+      }
+    ]
+  }
+}

@@ -8,13 +8,11 @@ use Illuminate\Support\Facades\Log;
 
 class PartyMemberRoleSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
         $roles = [
             'owner' => 'Owner',
+            'moderator' => 'Moderator',
             'vip' => 'VIP',
             'user' => 'User',
             'banned' => 'Banned',
@@ -22,8 +20,8 @@ class PartyMemberRoleSeeder extends Seeder
 
         foreach ($roles as $code => $name) {
             $role = PartyMemberRole::whereCode($code)->first();
-            if (!$role) {
-                $role = new PartyMemberRole();
+            if (! $role) {
+                $role = new PartyMemberRole;
                 $role->code = $code;
             }
             $role->name = $name;

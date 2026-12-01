@@ -1,0 +1,95 @@
+import {computed, onBeforeUnmount, ref, toValue, watch, type MaybeRefOrGetter} from 'vue';
+import {formatMs} from '@/lib/dashboard';
+import type {LegacyPlaybackStatus, PlaybackState} from '@/types';
+
+export function useTicker(active: MaybeRefOrGetter<boolean>, restartOn: MaybeRefOrGetter<unknown>) {
+    const now = ref(Date.now());
+    let timer: ReturnType<typeof setInterval> | null = null;
+
+    function stop(): void {
+        if (timer !== null) {
+            clearInterval(timer);
+            timer = null;
+        }
+    }
+
+    watch(
+        [() => toValue(active), () => toValue(restartOn)],
+        ([isActive]) => {
+            stop();
+            now.value = Date.now();
+            if (isActive) {
+                timer = setInterval(() => {
+                    now.value = Date.now();
+                }, 1000);
+            }
+        },
+        {immediate: true},
+    );
+
+    onBeforeUnmount(stop);
+
+    return now;
+}
+
+export function useProgress(state: MaybeRefOrGetter<PlaybackState | null>) {
+    const now = useTicker(
+        () => toValue(state)?.isPlaying ?? false,
+        () => toValue(state),
+    );
+
+    const progressMs = computed(() => {
+        const current = toValue(state);
+        if (!current) {
+            return 0;
+        }
+
+        const elapsed = current.isPlaying ? Math.max(0, now.value - Date.parse(current.sampledAt)) : 0;
+        const position = current.progressMs + elapsed;
+
+        return current.durationMs === null ? position : Math.min(position, current.durationMs);
+    });
+
+    const progressPercent = computed(() => {
+        const duration = toValue(state)?.durationMs;
+        return duration ? Math.min(100, (progressMs.value / duration) * 100) : 0;
+    });
+
+    const elapsedLabel = computed(() => formatMs(progressMs.value));
+
+    return {progressMs, progressPercent, elapsedLabel};
+}
+
+export function useStatusProgress(status: MaybeRefOrGetter<LegacyPlaybackStatus | null | undefined>) {
+    const playback = computed<PlaybackState | null>(() => {
+        const current = toValue(status);
+        if (!current) {
+            return null;
+        }
+
+        return {
+            isPlaying: current.isPlaying === true,
+            trackId: null,
+            linkedFromId: null,
+            durationMs: current.length ? current.length : null,
+            progressMs: current.progressMs ?? 0,
+            sampledAt: current.sampledAt,
+            shuffle: false,
+            repeat: 'off',
+            deviceId: null,
+            deviceName: null,
+            source: 'legacy',
+        };
+    });
+
+    const {progressMs, progressPercent} = useProgress(playback);
+    const hasLength = computed(() => (playback.value?.durationMs ?? 0) > 0);
+
+    return {
+        hasLength,
+        paused: computed(() => playback.value !== null && !playback.value.isPlaying),
+        progressPercent,
+        elapsedLabel: computed(() => (hasLength.value ? formatMs(progressMs.value) : '')),
+        totalLabel: computed(() => (hasLength.value ? formatMs(playback.value!.durationMs!) : '')),
+    };
+}
