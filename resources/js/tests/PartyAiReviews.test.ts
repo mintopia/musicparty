@@ -412,6 +412,14 @@ describe('AI review page', () => {
         expect(wrapper.get('[data-test="detail-no-answers"]').text()).toContain('No response was received');
     });
 
+    it('hides the no-answers note on openai-compatible reviews that got a response', () => {
+        const wrapper = mountShow(
+            detail(1, {driver: 'openai-compatible', response: {verdict: 'allow', reason: 'Fine'}}),
+        );
+
+        expect(wrapper.find('[data-test="detail-no-answers"]').exists()).toBe(false);
+    });
+
     it('renders a compact verdict row when there is no reason', () => {
         const compact = mountShow(detail(1, {reason: null}));
         expect(compact.get('[data-test="verdict-body"]').classes()).toContain('d-flex');

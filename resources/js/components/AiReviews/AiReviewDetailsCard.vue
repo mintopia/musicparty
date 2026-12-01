@@ -6,6 +6,9 @@ import type {AiReviewDetail} from '@/types';
 const props = defineProps<{review: AiReviewDetail; criterionLabels: Record<string, string>}>();
 
 const showsAnswers = computed(() => props.review.driver !== 'decision-model');
+const showsNoAnswersNote = computed(
+    () => showsAnswers.value && (props.review.response === null || props.review.driver !== 'openai-compatible'),
+);
 const answers = computed(() => (showsAnswers.value ? answerRows(props.review.response, props.criterionLabels) : []));
 const tokens = computed(
     () => `${formatTokens(props.review.promptTokens)} in, ${formatTokens(props.review.completionTokens)} out`,
@@ -51,7 +54,7 @@ const tokens = computed(
                     </div>
                 </dl>
             </details>
-            <p v-else-if="showsAnswers" class="text-secondary small mb-0" data-test="detail-no-answers">
+            <p v-else-if="showsNoAnswersNote" class="text-secondary small mb-0" data-test="detail-no-answers">
                 {{ review.response ? 'The model returned no per-question answers.' : 'No response was received.' }}
             </p>
         </div>
