@@ -83,7 +83,8 @@ class AiRequestReviewRule implements RequestRule
             $log += ['provider' => $provider, 'model' => $model, 'timeout' => $timeout, 'party_context_included' => $partyContext !== null];
             $trace->model = $model;
             $trace->endpointHost = is_string($endpoint) ? (parse_url($endpoint, PHP_URL_HOST) ?: null) : null;
-            [$verdict, $reason] = $this->prompt($track, $guidelines, $provider, $model, $timeout, $partyContext, $log, $trace);
+            $queue = $this->includesPartyContext($context->party) ? $this->queue->forReview($context, $track) : null;
+            [$verdict, $reason] = $this->prompt($track, $guidelines, $provider, $model, $timeout, $partyContext, $queue, $log, $trace);
 
             $decision = $this->logged($this->interpret($verdict, $reason), $log, $startedAt, is_string($verdict) ? "verdict:{$verdict}" : 'no_verdict', $trace);
 
@@ -213,13 +214,14 @@ class AiRequestReviewRule implements RequestRule
     }
 
     /**
+     * @param  array<string, mixed>|null  $queue
      * @param  array<string, mixed>  $log
      * @return array{0: mixed, 1: mixed}
      */
-    protected function prompt(Track $track, ?string $guidelines, string $provider, string $model, int $timeout, ?string $partyContext, array $log, AiReviewTrace $trace): array
+    protected function prompt(Track $track, ?string $guidelines, string $provider, string $model, int $timeout, ?string $partyContext, ?array $queue, array $log, AiReviewTrace $trace): array
     {
         $agent = new RequestReviewAgent($guidelines);
-        $message = $this->describe($track, $partyContext);
+        $message = $this->describe($track, $partyContext, $queue);
         $system = (string) $agent->instructions();
         $this->log->debug('ai-review.request', $log + ['system' => $system, 'user' => $message]);
         $trace->request = ['model' => $model, 'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $message]]];
@@ -270,9 +272,12 @@ class AiRequestReviewRule implements RequestRule
         return $this->settings->value($party, AiRequestReviewMod::CODE, $code);
     }
 
-    protected function describe(Track $track, ?string $partyContext = null): string
+    /**
+     * @param  array<string, mixed>|null  $queue
+     */
+    protected function describe(Track $track, ?string $partyContext = null, ?array $queue = null): string
     {
-        return json_encode($this->trackDetails($track, $partyContext), JSON_THROW_ON_ERROR);
+        return json_encode($this->trackDetails($track, $partyContext) + ($queue !== null ? ['queue' => $queue] : []), JSON_THROW_ON_ERROR);
     }
 
     protected function includesPartyContext(Party $party): bool

@@ -121,3 +121,43 @@ it('tells the decision model the queue is context and not a quota', function () 
     Http::assertSent(fn (Request $request): bool => str_contains($request['questions']['suitability']['instructions'], DecisionModelReviewer::QUEUE_NOTE)
         && str_contains($request['questions']['criterion']['instructions'], DecisionModelReviewer::QUEUE_NOTE));
 });
+
+function queueContextLlmReview(Party $party, PartyMember $member): array
+{
+    $party->refresh();
+    app(ModSettingsStore::class)->set($party, AiRequestReviewMod::CODE, 'driver', 'openai-compatible');
+    app(ModSettingsStore::class)->set($party, AiRequestReviewMod::CODE, 'model', 'review-1');
+    app(ModSettingsStore::class)->set($party, AiRequestReviewMod::CODE, 'endpoint', 'https://llm.example.test/v1');
+    $content = json_encode(['verdict' => 'allow', 'reason' => 'Fine']);
+    Http::fake(['llm.example.test/*' => Http::response(['id' => 'c', 'object' => 'chat.completion', 'model' => 'review-1', 'choices' => [['index' => 0, 'finish_reason' => 'stop', 'message' => ['role' => 'assistant', 'content' => $content]]], 'usage' => ['prompt_tokens' => 1, 'completion_tokens' => 1, 'total_tokens' => 2]])]);
+    app(RequestRules::class)->check($party, $member, app(FakeMusicProvider::class)->getTrack('fake-track-1'));
+    $sent = null;
+    Http::assertSent(function (Request $request) use (&$sent): bool {
+        $sent = $request['messages'];
+
+        return true;
+    });
+
+    return $sent;
+}
+
+it('sends the queue lists and the not-a-quota note to the chat driver', function () {
+    [$party, $member] = queueContextSetup();
+    queueContextRequest($party, $member->user, 'Mine', 'Artist A');
+    queueContextRequest($party, User::factory()->create(), 'Theirs', 'Artist B', ['flagged_at' => now()]);
+
+    $messages = queueContextLlmReview($party, $member);
+    $user = json_decode($messages[1]['content'], true);
+
+    expect($user['queue'])->toBe(['requester_waiting' => [['title' => 'Mine', 'artist' => 'Artist A']], 'upcoming' => [['title' => 'Mine', 'artist' => 'Artist A']]])
+        ->and($messages[0]['content'])->toContain(DecisionModelReviewer::QUEUE_NOTE);
+});
+
+it('omits the queue from the chat driver when party context is off', function () {
+    [$party, $member] = queueContextSetup(includeContext: false);
+    queueContextRequest($party, $member->user, 'Mine', 'Artist A');
+
+    $user = json_decode(queueContextLlmReview($party, $member)[1]['content'], true);
+
+    expect($user)->not->toHaveKey('queue');
+});
