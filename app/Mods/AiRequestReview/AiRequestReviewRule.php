@@ -2,6 +2,7 @@
 
 namespace App\Mods\AiRequestReview;
 
+use App\Enums\AiReviewCriterion;
 use App\Models\Party;
 use App\Mods\PartyMods;
 use App\Services\ModSettingsStore;
@@ -79,14 +80,13 @@ class AiRequestReviewRule implements RequestRule
             $addresses = is_string($endpoint) && $endpoint !== '' ? $this->guard->assertSafe($endpoint, $this->allowsInternalEndpoints()) : [];
             $options = $this->guard->pinnedOptions(is_string($endpoint) && $endpoint !== '' ? $endpoint : 'https://api.openai.com', $addresses);
             $provider = $this->providerName($context->party, $options);
-            $partyContext = $this->partyContext($context->party);
-            $log += ['provider' => $provider, 'model' => $model, 'timeout' => $timeout, 'party_context_included' => $partyContext !== null];
+            $partyData = $this->partyData($context, $track);
+            $log += ['provider' => $provider, 'model' => $model, 'timeout' => $timeout, 'party_context_included' => $partyData !== null];
             $trace->model = $model;
             $trace->endpointHost = is_string($endpoint) ? (parse_url($endpoint, PHP_URL_HOST) ?: null) : null;
-            $queue = $this->includesPartyContext($context->party) ? $this->queue->forReview($context, $track) : null;
-            [$verdict, $reason] = $this->prompt($track, $guidelines, $provider, $model, $timeout, $partyContext, $queue, $log, $trace);
+            [$verdict, $reason, $criterion] = $this->prompt($track, $guidelines, $provider, $model, $timeout, $partyData, $log, $trace);
 
-            $decision = $this->logged($this->interpret($verdict, $reason), $log, $startedAt, is_string($verdict) ? "verdict:{$verdict}" : 'no_verdict', $trace);
+            $decision = $this->logged($this->interpret($verdict, $reason, $criterion), $log, $startedAt, is_string($verdict) ? "verdict:{$verdict}" : 'no_verdict', $trace);
 
             return $this->succeeded($context->party, $track, $decision);
         } catch (Throwable $e) {
@@ -186,12 +186,8 @@ class AiRequestReviewRule implements RequestRule
             $model = $this->setting($party, 'decision_model');
             $percentage = $this->setting($party, 'confidence_percentage');
 
-            $partyState = $this->partyState($party);
-            $log['party_context_included'] = $partyState !== null;
-            $stateWithQueue = $partyState;
-            if ($this->includesPartyContext($party)) {
-                $stateWithQueue = ($partyState ?? []) + $this->queue->forReview($context, $track);
-            }
+            $stateWithQueue = $this->partyData($context, $track);
+            $log['party_context_included'] = $this->partyState($party) !== null;
             $decision = $this->decisionModel->review(
                 is_string($endpoint) && $endpoint !== '' ? $endpoint : DecisionModelReviewer::OPENROUTER_ENDPOINT,
                 $apiKey,
@@ -214,14 +210,14 @@ class AiRequestReviewRule implements RequestRule
     }
 
     /**
-     * @param  array<string, mixed>|null  $queue
+     * @param  array<string, mixed>|null  $partyData
      * @param  array<string, mixed>  $log
-     * @return array{0: mixed, 1: mixed}
+     * @return array{0: mixed, 1: mixed, 2: ?AiReviewCriterion}
      */
-    protected function prompt(Track $track, ?string $guidelines, string $provider, string $model, int $timeout, ?string $partyContext, ?array $queue, array $log, AiReviewTrace $trace): array
+    protected function prompt(Track $track, ?string $guidelines, string $provider, string $model, int $timeout, ?array $partyData, array $log, AiReviewTrace $trace): array
     {
         $agent = new RequestReviewAgent($guidelines);
-        $message = $this->describe($track, $partyContext, $queue);
+        $message = $this->describe($track, $partyData);
         $system = (string) $agent->instructions();
         $this->log->debug('ai-review.request', $log + ['system' => $system, 'user' => $message]);
         $trace->request = ['model' => $model, 'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $message]]];
@@ -233,22 +229,26 @@ class AiRequestReviewRule implements RequestRule
             'latency_ms' => $this->log->elapsedMs($startedAt),
             'verdict' => $response['verdict'] ?? null,
             'reason' => $response['reason'] ?? null,
+            'criterion' => $response['criterion'] ?? null,
         ]);
-        $trace->response = ['verdict' => $response['verdict'] ?? null, 'reason' => $response['reason'] ?? null];
+        $trace->response = ['verdict' => $response['verdict'] ?? null, 'reason' => $response['reason'] ?? null, 'criterion' => $response['criterion'] ?? null];
+        $criterion = is_string($response['criterion'] ?? null) ? AiReviewCriterion::tryFrom($response['criterion']) : null;
+        $trace->criterion = $criterion;
         if ($response->usage->totalTokens() > 0) {
             $trace->usage($response->usage->inputTokens, $response->usage->outputTokens, $response->usage->totalTokens());
         }
 
-        return [$response['verdict'] ?? null, $response['reason'] ?? null];
+        return [$response['verdict'] ?? null, $response['reason'] ?? null, $criterion];
     }
 
-    protected function interpret(mixed $verdict, mixed $reason): RequestDecision
+    protected function interpret(mixed $verdict, mixed $reason, ?AiReviewCriterion $criterion = null): RequestDecision
     {
         $reason = is_string($reason) && trim($reason) !== '' ? trim($reason) : null;
+        $failed = $criterion !== AiReviewCriterion::None ? $criterion : null;
 
         return match ($verdict) {
-            'reject' => RequestDecision::reject($reason ?? 'This song was rejected by the AI review'),
-            'flag' => RequestDecision::flag($reason ?? 'Flagged by the AI review'),
+            'reject' => RequestDecision::reject(AiReviewCriterion::prefixReason($failed, $reason ?? 'This song was rejected by the AI review')),
+            'flag' => RequestDecision::flag(AiReviewCriterion::prefixReason($failed, $reason ?? 'Flagged by the AI review')),
             default => RequestDecision::allow(),
         };
     }
@@ -273,11 +273,24 @@ class AiRequestReviewRule implements RequestRule
     }
 
     /**
-     * @param  array<string, mixed>|null  $queue
+     * @param  array<string, mixed>|null  $partyData
      */
-    protected function describe(Track $track, ?string $partyContext = null, ?array $queue = null): string
+    protected function describe(Track $track, ?array $partyData = null): string
     {
-        return json_encode($this->trackDetails($track, $partyContext) + ($queue !== null ? ['queue' => $queue] : []), JSON_THROW_ON_ERROR);
+        return json_encode(['request' => $this->trackDetails($track)] + ($partyData !== null ? ['party' => $partyData] : []), JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    protected function partyData(RequestContext $context, Track $track): ?array
+    {
+        $partyState = $this->partyState($context->party);
+        if (! $this->includesPartyContext($context->party)) {
+            return $partyState;
+        }
+
+        return ($partyState ?? []) + $this->queue->forReview($context, $track);
     }
 
     protected function includesPartyContext(Party $party): bool
@@ -319,15 +332,15 @@ class AiRequestReviewRule implements RequestRule
     }
 
     /**
-     * @return array{title: string, artists: string, album: string, explicit: bool, party_context?: string}
+     * @return array{title: string, artists: string, album: string, explicit: bool}
      */
-    protected function trackDetails(Track $track, ?string $partyContext = null): array
+    protected function trackDetails(Track $track): array
     {
         return [
             'title' => $track->name,
             'artists' => implode(', ', array_map(fn (ArtistRef $artist): string => $artist->name, $track->artists)),
             'album' => $track->album->name,
             'explicit' => $track->explicit,
-        ] + ($partyContext !== null ? ['party_context' => $partyContext] : []);
+        ];
     }
 }

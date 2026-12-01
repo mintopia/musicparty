@@ -2,11 +2,13 @@
 
 namespace App\Mods\AiRequestReview;
 
+use App\Enums\AiReviewCriterion;
 use App\Enums\SettingType;
 use App\Jobs\RefreshPartyVibeSummary;
 use App\Models\Party;
 use App\Mods\Contracts\ContributesRequestRules;
 use App\Mods\Contracts\Mod;
+use App\Mods\Contracts\ProvidesSettingPreviews;
 use App\Mods\Contracts\ValidatesSettings;
 use App\Mods\SettingDefinition;
 use App\Services\ModSettingsStore;
@@ -14,7 +16,7 @@ use App\Support\Outbound\EndpointGuard;
 use App\Support\Outbound\UnsafeEndpointException;
 use Illuminate\Support\Facades\Cache;
 
-class AiRequestReviewMod implements ContributesRequestRules, Mod, ValidatesSettings
+class AiRequestReviewMod implements ContributesRequestRules, Mod, ProvidesSettingPreviews, ValidatesSettings
 {
     public const CODE = 'ai-request-review';
 
@@ -45,9 +47,34 @@ class AiRequestReviewMod implements ContributesRequestRules, Mod, ValidatesSetti
             new SettingDefinition('confidence_percentage', 'Confidence threshold (%)', SettingType::stInteger, DecisionModelReviewer::DEFAULT_CONFIDENCE_PERCENTAGE, 'TypeSafe only. When the model is at least this confident, its rating is acted on; below it, the request is allowed.', validation: ['min:0', 'max:100']),
             new SettingDefinition('include_party_context', 'Include party context', SettingType::stBoolean, true, 'Sends the model a short music-only summary of this Party: recent, best-rated and most downvoted tracks, the most upvoted and downvoted requests, top artists and a few stats. No names or user data.'),
             new SettingDefinition('timeout', 'Timeout (seconds)', SettingType::stInteger, 10, 'Capped at 20 seconds.', validation: ['min:1', 'max:20']),
-            new SettingDefinition('guidelines', 'Guidelines', SettingType::stText, null, 'What this Party does and does not want to hear, passed to the model.'),
+            new SettingDefinition('guidelines', 'Guidelines', SettingType::stText, DecisionModelReviewer::DEFAULT_GUIDELINES, 'Instructions for the AI reviewer: what this Party does and does not want. Starts with a sensible default you can edit.'),
             new SettingDefinition('allow_internal_endpoints', 'Allow internal endpoints', SettingType::stBoolean, false, 'Site admins only. Allows private, loopback or link-local endpoints, for self-hosted models. Off by default; otherwise a LAN IP or docker service name is refused when saving.', instanceOnly: true),
         ];
+    }
+
+    public function settingPreviews(): array
+    {
+        $levels = [];
+        foreach (DecisionModelReviewer::CRITERIA as $level => $label) {
+            $levels[] = ['key' => (string) $level, 'label' => $label];
+        }
+        $criteria = [];
+        foreach (AiReviewCriterion::definitions() as $key => $description) {
+            $criteria[] = ['key' => $key, 'label' => $description];
+        }
+
+        return ['guidelines' => [
+            'prefix' => DecisionModelReviewer::PARTY_INSTRUCTIONS_PREFIX,
+            'drivers' => [
+                AiRequestReviewRule::DRIVER_DECISION_MODEL => [
+                    ['title' => DecisionModelReviewer::QUESTION_ID, 'instructions' => DecisionModelReviewer::SCORE_STEM, 'options' => $levels],
+                    ['title' => DecisionModelReviewer::CRITERION_QUESTION_ID, 'instructions' => DecisionModelReviewer::CRITERION_STEM, 'options' => $criteria],
+                ],
+                AiRequestReviewRule::DRIVER_OPENAI_COMPATIBLE => [
+                    ['title' => 'System prompt', 'instructions' => RequestReviewAgent::fixedInstructions(), 'options' => []],
+                ],
+            ],
+        ]];
     }
 
     public function validateSettings(array $submitted): array

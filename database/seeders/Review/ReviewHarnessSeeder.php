@@ -268,7 +268,7 @@ class ReviewHarnessSeeder extends Seeder
         $rows = [
             ['review-track-1', 'Fake Track 1', AiReviewOutcome::Allow, AiReviewCriterion::None, 4.5, 0.93],
             ['review-track-2', 'Fake Track 2', AiReviewOutcome::Flag, AiReviewCriterion::Vibe, 2.0, 0.71],
-            ['review-track-3', 'Fake Track 3', AiReviewOutcome::Reject, AiReviewCriterion::Explicit, 1.0, 0.88],
+            ['review-track-3', 'Fake Track 3', AiReviewOutcome::Reject, AiReviewCriterion::Offensive, 1.0, 0.88],
             ['review-track-4', 'Fake Track 4', AiReviewOutcome::Flag, AiReviewCriterion::Troll, 1.5, 0.64],
             ['review-track-5', 'Fake Track 5', AiReviewOutcome::Reject, AiReviewCriterion::Guidelines, 0.5, 0.97],
         ];

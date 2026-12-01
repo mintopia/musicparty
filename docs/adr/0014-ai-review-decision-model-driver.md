@@ -37,3 +37,22 @@ A refusal, a missing answer, a non-`choice` answer or an unknown key leaves the 
 **Circuit breaker.** After 3 consecutive failures for a Party, the AI stage is skipped for 60 seconds and the Request is allowed and logged (`circuit_open`), consistent with fail-open. A success resets the count.
 
 **Verdict cache.** Successful verdicts are cached per Party and track for 5 minutes, so retrying a rejected track does not bill the model again. Failures are never cached.
+
+## Amendment: the guidance moves into the editable prompt
+
+The prose that steered the model (lean towards allowing, what to reject or flag, that explicit tracks and per-person, per-artist, per-album, length and repeat limits are enforced elsewhere, how to read the party data) used to be split between code and the owner's `guidelines`. It now lives in one place: `DecisionModelReviewer::DEFAULT_GUIDELINES`, the default of the `guidelines` setting, which owners can edit. `QUEUE_NOTE` is gone.
+
+Code keeps only what must not be editable: the question stems, the untrusted-data warnings and the criterion list. The editable text is appended to every instruction as `\n\nParty instructions:\n<text>`, for both drivers, and nothing is appended when it is empty.
+
+A data migration sets `guidelines` to the new default for every party that has a stored value or has the mod enabled, replacing custom text. This is deliberate and there is no merging.
+
+The settings screen shows a read-only prompt preview under the field for the selected driver. The fixed parts come from the backend (`ProvidesSettingPreviews`, `AiRequestReviewMod::settingPreviews()`) and the browser only appends the current text, so the preview cannot drift from what the reviewers send.
+
+## Amendment: score levels, `offensive` and OpenAI-compatible parity
+
+The five `suitability` levels now read: offensive, a troll request or clearly forbidden by the party instructions; probably against them; unsure or a strong clash with the party's vibe, for a human to decide; probably fine; clearly fine. The bands are unchanged (below 0.75 reject, below 2.5 flag).
+
+The criterion `explicit` is renamed `offensive` (hateful, slur-laden or otherwise offensive content, or explicit content the party instructions rule out), since explicit tracks are already handled by the party's explicit setting. A migration rewrites stored `ai_reviews.criterion` values. `troll` now names novelty and non-music requests and `guidelines` is "breaks the party instructions".
+
+The OpenAI-compatible driver now matches the decision-model driver. Its structured response has a required `criterion` enum (`AiReviewCriterion` values, `none` when acceptable). It is stored on the review (`criterion_confidence` stays null) and its label prefixes the reason on flag or reject through `AiReviewCriterion::prefixReason()`. The user message carries `{request, party}` with the same structured party object as the decision model (stats, recent, top_rated, downvoted, most_upvoted_requests, most_downvoted_requests, artists, requester_waiting, upcoming) in place of the former `party_context` text, so both drivers reason over the keys the default prompt describes.
+

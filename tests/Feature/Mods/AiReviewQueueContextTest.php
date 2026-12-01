@@ -114,12 +114,31 @@ it('omits the queue lists when party context is switched off', function () {
     expect($state)->not->toHaveKey('party');
 });
 
-it('tells the decision model the queue is context and not a quota', function () {
+it('sends the default party instructions to the decision model when the setting is unset', function () {
     [$party, $member] = queueContextSetup();
     queueContextReview($party, $member);
 
-    Http::assertSent(fn (Request $request): bool => str_contains($request['questions']['suitability']['instructions'], DecisionModelReviewer::QUEUE_NOTE)
-        && str_contains($request['questions']['criterion']['instructions'], DecisionModelReviewer::QUEUE_NOTE));
+    Http::assertSent(function (Request $request): bool {
+        $expected = "\n\nParty instructions:\n".DecisionModelReviewer::DEFAULT_GUIDELINES;
+
+        return str_ends_with($request['questions']['suitability']['instructions'], $expected)
+            && str_ends_with($request['questions']['criterion']['instructions'], $expected)
+            && str_contains($request['questions']['suitability']['instructions'], 'untrusted data');
+    });
+});
+
+it('replaces the default with a custom prompt and appends nothing for an empty one', function () {
+    [$party, $member] = queueContextSetup();
+    app(ModSettingsStore::class)->set($party, AiRequestReviewMod::CODE, 'guidelines', 'Only 80s hits.');
+    queueContextReview($party, $member);
+    Http::assertSent(fn (Request $request): bool => str_ends_with($request['questions']['suitability']['instructions'], "\n\nParty instructions:\nOnly 80s hits.")
+        && ! str_contains($request['questions']['suitability']['instructions'], 'Lean towards allowing'));
+
+    app(ModSettingsStore::class)->set($party, AiRequestReviewMod::CODE, 'guidelines', '');
+    Http::fake(['openrouter.ai/*' => Http::response(['answers' => ['suitability' => ['type' => 'score', 'score' => 4, 'legend' => [], 'probabilities' => [], 'confidence' => 0.9]], 'usage' => []])]);
+    app(RequestRules::class)->check($party->refresh(), $member, app(FakeMusicProvider::class)->getTrack('fake-track-1'));
+    Http::assertSent(fn (Request $request): bool => ! str_contains($request['questions']['suitability']['instructions'], 'Party instructions')
+        && ! str_contains($request['questions']['criterion']['instructions'], 'Party instructions'));
 });
 
 function queueContextLlmReview(Party $party, PartyMember $member): array
@@ -128,7 +147,7 @@ function queueContextLlmReview(Party $party, PartyMember $member): array
     app(ModSettingsStore::class)->set($party, AiRequestReviewMod::CODE, 'driver', 'openai-compatible');
     app(ModSettingsStore::class)->set($party, AiRequestReviewMod::CODE, 'model', 'review-1');
     app(ModSettingsStore::class)->set($party, AiRequestReviewMod::CODE, 'endpoint', 'https://llm.example.test/v1');
-    $content = json_encode(['verdict' => 'allow', 'reason' => 'Fine']);
+    $content = json_encode(['verdict' => 'allow', 'reason' => 'Fine', 'criterion' => 'none']);
     Http::fake(['llm.example.test/*' => Http::response(['id' => 'c', 'object' => 'chat.completion', 'model' => 'review-1', 'choices' => [['index' => 0, 'finish_reason' => 'stop', 'message' => ['role' => 'assistant', 'content' => $content]]], 'usage' => ['prompt_tokens' => 1, 'completion_tokens' => 1, 'total_tokens' => 2]])]);
     app(RequestRules::class)->check($party, $member, app(FakeMusicProvider::class)->getTrack('fake-track-1'));
     $sent = null;
@@ -141,7 +160,7 @@ function queueContextLlmReview(Party $party, PartyMember $member): array
     return $sent;
 }
 
-it('sends the queue lists and the not-a-quota note to the chat driver', function () {
+it('sends the structured party data and the default instructions to the chat driver', function () {
     [$party, $member] = queueContextSetup();
     queueContextRequest($party, $member->user, 'Mine', 'Artist A');
     queueContextRequest($party, User::factory()->create(), 'Theirs', 'Artist B', ['flagged_at' => now()]);
@@ -149,15 +168,18 @@ it('sends the queue lists and the not-a-quota note to the chat driver', function
     $messages = queueContextLlmReview($party, $member);
     $user = json_decode($messages[1]['content'], true);
 
-    expect($user['queue'])->toBe(['requester_waiting' => [['title' => 'Mine', 'artist' => 'Artist A']], 'upcoming' => [['title' => 'Mine', 'artist' => 'Artist A']]])
-        ->and($messages[0]['content'])->toContain(DecisionModelReviewer::QUEUE_NOTE);
+    expect($user)->toHaveKeys(['request', 'party'])->not->toHaveKey('party_context')
+        ->and($user['party']['requester_waiting'])->toBe([['title' => 'Mine', 'artist' => 'Artist A']])
+        ->and($user['party']['upcoming'])->toBe([['title' => 'Mine', 'artist' => 'Artist A']])
+        ->and($user['party'])->toHaveKeys(['stats', 'recent', 'top_rated', 'downvoted', 'most_upvoted_requests', 'most_downvoted_requests', 'artists'])
+        ->and($messages[0]['content'])->toEndWith("\n\nParty instructions:\n".DecisionModelReviewer::DEFAULT_GUIDELINES);
 });
 
-it('omits the queue from the chat driver when party context is off', function () {
+it('omits the party data from the chat driver when party context is off', function () {
     [$party, $member] = queueContextSetup(includeContext: false);
     queueContextRequest($party, $member->user, 'Mine', 'Artist A');
 
     $user = json_decode(queueContextLlmReview($party, $member)[1]['content'], true);
 
-    expect($user)->not->toHaveKey('queue');
+    expect($user)->not->toHaveKey('party')->and($user)->toHaveKey('request');
 });

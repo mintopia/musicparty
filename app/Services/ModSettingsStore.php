@@ -9,6 +9,8 @@ use App\Models\ModSetting;
 use App\Models\Party;
 use App\Models\PartyModSetting;
 use App\Models\User;
+use App\Mods\Contracts\ProvidesSettingPreviews;
+use App\Mods\ModRegistry;
 use App\Services\Music\MusicProviderFactory;
 use Carbon\CarbonInterface;
 use Closure;
@@ -172,13 +174,14 @@ class ModSettingsStore
                 $stored = $setting->exists && $setting->getRawOriginal('value') !== null;
                 $rows[] = $this->presentSetting($definition, $setting->value, $stored);
             }
+            $manifest = app(ModRegistry::class)->find($mod->code);
             $result[] = [
                 'code' => $mod->code,
                 'name' => $mod->name,
                 'description' => $mod->description,
                 'enabled' => in_array($mod->code, $enabled, true),
                 'settings' => $rows,
-            ];
+            ] + ($manifest instanceof ProvidesSettingPreviews ? ['previews' => $manifest->settingPreviews()] : []);
         }
 
         return $result;

@@ -1,10 +1,13 @@
 <?php
 
+use App\Enums\AiReviewCriterion;
+use App\Models\AiReview;
 use App\Models\Mod;
 use App\Models\ModSetting;
 use App\Models\Party;
 use App\Models\PartyModSetting;
 use App\Mods\AiRequestReview\AiRequestReviewMod;
+use App\Mods\AiRequestReview\DecisionModelReviewer;
 use App\Mods\PartyMods;
 use App\Services\ModSettingsStore;
 use Illuminate\Support\Facades\Artisan;
@@ -99,4 +102,46 @@ it('converts a stored confidence fraction to a percentage and back', function ()
 
     expect(ModSetting::whereMod_id($modId)->whereCode('confidence_threshold')->exists())->toBeTrue()
         ->and(DB::table('party_mod_settings')->where('party_id', $party->id)->value('value'))->toBe(serialize(0.65));
+});
+
+function guidelinesMigration(): object
+{
+    return require database_path('migrations/2026_12_01_120000_overwrite_ai_review_guidelines_with_default_prompt.php');
+}
+
+it('overwrites custom guidelines and sets the default for enabled parties', function () {
+    $custom = Party::factory()->create();
+    storeRawAiSetting($custom, 'guidelines', 'Only polka');
+    $enabled = Party::factory()->create();
+    app(PartyMods::class)->enable($enabled, AiRequestReviewMod::CODE);
+    $untouched = Party::factory()->create();
+
+    guidelinesMigration()->up();
+
+    expect(aiReviewValue($custom, 'guidelines'))->toBe(DecisionModelReviewer::DEFAULT_GUIDELINES)
+        ->and(aiReviewValue($enabled, 'guidelines'))->toBe(DecisionModelReviewer::DEFAULT_GUIDELINES)
+        ->and(PartyModSetting::query()->where('party_id', $untouched->id)->exists())->toBeFalse();
+});
+
+it('overwrites a deliberately emptied guidelines setting too', function () {
+    $party = Party::factory()->create();
+    app(PartyMods::class)->enable($party, AiRequestReviewMod::CODE);
+    app(ModSettingsStore::class)->set($party, AiRequestReviewMod::CODE, 'guidelines', '');
+
+    guidelinesMigration()->up();
+
+    expect(aiReviewValue($party, 'guidelines'))->toBe(DecisionModelReviewer::DEFAULT_GUIDELINES);
+});
+
+it('renames the explicit review criterion to offensive', function () {
+    $party = Party::factory()->create();
+    $explicit = AiReview::factory()->for($party)->create();
+    $vibe = AiReview::factory()->for($party)->create();
+    DB::table('ai_reviews')->where('id', $explicit->id)->update(['criterion' => 'explicit']);
+    DB::table('ai_reviews')->where('id', $vibe->id)->update(['criterion' => 'vibe']);
+
+    (require database_path('migrations/2026_12_01_120100_rename_explicit_ai_review_criterion_to_offensive.php'))->up();
+
+    expect(AiReview::find($explicit->id)->criterion)->toBe(AiReviewCriterion::Offensive)
+        ->and(AiReview::find($vibe->id)->criterion)->toBe(AiReviewCriterion::Vibe);
 });

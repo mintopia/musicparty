@@ -54,13 +54,13 @@ function aiReviewSetup(bool $flagRequests = true, bool $enabled = true, string $
     return [$party->refresh(), $member];
 }
 
-function chatCompletion(string $verdict, string $reason = 'Fine', int $promptTokens = 11, int $completionTokens = 7): array
+function chatCompletion(string $verdict, string $reason = 'Fine', int $promptTokens = 11, int $completionTokens = 7, string $criterion = 'none'): array
 {
     return [
         'id' => 'chatcmpl-1',
         'object' => 'chat.completion',
         'model' => 'review-1',
-        'choices' => [['index' => 0, 'finish_reason' => 'stop', 'message' => ['role' => 'assistant', 'content' => json_encode(['verdict' => $verdict, 'reason' => $reason])]]],
+        'choices' => [['index' => 0, 'finish_reason' => 'stop', 'message' => ['role' => 'assistant', 'content' => json_encode(['verdict' => $verdict, 'reason' => $reason, 'criterion' => $criterion])]]],
         'usage' => ['prompt_tokens' => $promptTokens, 'completion_tokens' => $completionTokens, 'total_tokens' => $promptTokens + $completionTokens],
     ];
 }
@@ -277,7 +277,7 @@ describe('Decision model', function () {
             $question = $request['questions']['criterion'] ?? [];
 
             return $question['type'] === 'choice'
-                && array_keys($question['criteria']) === ['none', 'guidelines', 'explicit', 'vibe', 'troll', 'other']
+                && array_keys($question['criteria']) === ['none', 'guidelines', 'offensive', 'vibe', 'troll', 'other']
                 && str_contains($question['instructions'], 'No explicit lyrics')
                 && str_contains($question['instructions'], 'untrusted data');
         });
@@ -540,7 +540,7 @@ describe('Debug logging', function () {
         $request = aiReviewLogged($handler, 'ai-review.request');
         $outcome = aiReviewLogged($handler, 'ai-review.outcome');
         expect($request)->toMatchArray(['party_id' => $party->id, 'party_code' => $party->code, 'driver' => 'openai-compatible', 'model' => 'review-1', 'track_id' => aiReviewTrack()->id])
-            ->and($request['system'])->toContain('Party guidelines: No explicit lyrics')
+            ->and($request['system'])->toContain("Party instructions:\nNo explicit lyrics")
             ->and($request['user'])->toContain('"title"')
             ->and(aiReviewLogged($handler, 'ai-review.response'))->toMatchArray(['verdict' => 'reject', 'reason' => 'Not for this party'])->toHaveKey('latency_ms')
             ->and($outcome)->toMatchArray(['outcome' => 'reject', 'why' => 'verdict:reject']);
@@ -597,6 +597,70 @@ describe('Debug logging', function () {
     });
 });
 
+describe('OpenAI-compatible criterion', function () {
+    it('records the criterion and prefixes the reason on a flag or reject', function (string $verdict, RequestOutcome $expected) {
+        Http::fake(['llm.example.test/*' => Http::response(chatCompletion($verdict, 'Ten hour loop', criterion: 'troll'))]);
+        [$party, $member] = aiReviewSetup();
+
+        $decision = app(RequestRules::class)->check($party, $member, aiReviewTrack());
+
+        $review = AiReview::sole();
+        expect($decision->outcome)->toBe($expected)
+            ->and($decision->reason)->toBe('Troll: Ten hour loop')
+            ->and($review->criterion)->toBe(AiReviewCriterion::Troll)
+            ->and($review->criterion_confidence)->toBeNull();
+    })->with([['flag', RequestOutcome::Flag], ['reject', RequestOutcome::Reject]]);
+
+    it('keeps the plain reason for the none criterion', function () {
+        Http::fake(['llm.example.test/*' => Http::response(chatCompletion('flag', 'Borderline', criterion: 'none'))]);
+        [$party, $member] = aiReviewSetup();
+
+        $decision = app(RequestRules::class)->check($party, $member, aiReviewTrack());
+
+        expect($decision->reason)->toBe('Borderline')->and(AiReview::sole()->criterion)->toBe(AiReviewCriterion::None);
+    });
+
+    it('requires a criterion enum in the response schema and tells the model to pick one', function () {
+        Http::fake(['llm.example.test/*' => Http::response(chatCompletion('allow'))]);
+        [$party, $member] = aiReviewSetup();
+
+        app(RequestRules::class)->check($party, $member, aiReviewTrack());
+
+        Http::assertSent(function (Request $request): bool {
+            $schema = $request['response_format']['json_schema']['schema'] ?? [];
+
+            return ($schema['properties']['criterion']['enum'] ?? null) === AiReviewCriterion::values()
+                && in_array('criterion', $schema['required'] ?? [], true)
+                && str_contains($request['messages'][0]['content'], 'single criterion');
+        });
+    });
+});
+
+describe('Guidelines default', function () {
+    it('defaults the setting to the editable default prompt', function () {
+        $definition = collect(new AiRequestReviewMod()->settings())->first(fn ($setting): bool => $setting->code === 'guidelines');
+
+        expect($definition->default)->toBe(DecisionModelReviewer::DEFAULT_GUIDELINES);
+    });
+
+    it('sends the default prompt to the chat driver when unset, a custom prompt instead of it, and nothing when empty', function () {
+        Http::fake(['llm.example.test/*' => Http::response(chatCompletion('allow'))]);
+        [$party, $member] = aiReviewSetup();
+        $system = fn (): string => Http::recorded()->last()[0]['messages'][0]['content'];
+
+        app(RequestRules::class)->check($party, $member, aiReviewTrack());
+        expect($system())->toEndWith("\n\nParty instructions:\n".DecisionModelReviewer::DEFAULT_GUIDELINES);
+
+        app(ModSettingsStore::class)->set($party, AiRequestReviewMod::CODE, 'guidelines', 'Only 80s hits');
+        app(RequestRules::class)->check($party->refresh(), $member, aiReviewTrack());
+        expect($system())->toEndWith("\n\nParty instructions:\nOnly 80s hits")->not->toContain('Lean towards allowing');
+
+        app(ModSettingsStore::class)->set($party, AiRequestReviewMod::CODE, 'guidelines', '');
+        app(RequestRules::class)->check($party->refresh(), $member, aiReviewTrack());
+        expect($system())->not->toContain('Party instructions');
+    });
+});
+
 describe('Party context', function () {
     it('sends the party context to the decision model and logs it', function () {
         Http::fake(['*' => Http::response(decisionAnswer(4))]);
@@ -619,7 +683,7 @@ describe('Party context', function () {
 
         app(RequestRules::class)->check($party, $member, aiReviewTrack());
 
-        expect(aiReviewLogged($handler, 'ai-review.request')['user'])->toContain('party_context')->toContain($played->song->name);
+        expect(aiReviewLogged($handler, 'ai-review.request')['user'])->toContain('"party"')->toContain($played->song->name);
     });
 
     it('sends recent history and top tracks in the chat user message over the wire', function () {
@@ -634,9 +698,8 @@ describe('Party context', function () {
             $user = json_decode($messages[1]['content'], true);
 
             return $messages[1]['role'] === 'user'
-                && str_contains($user['party_context'], 'Most recently played')
-                && str_contains($user['party_context'], 'Highest rated by guests')
-                && str_contains($user['party_context'], $played->song->name)
+                && array_keys($user['party']) === ['stats', 'recent', 'top_rated', 'downvoted', 'most_upvoted_requests', 'most_downvoted_requests', 'artists', 'requester_waiting', 'upcoming']
+                && str_contains(json_encode($user['party']['top_rated']), $played->song->name)
                 && ! str_contains($messages[0]['content'], $played->song->name);
         });
     });
@@ -704,7 +767,7 @@ describe('History', function () {
             ->total_tokens->toBe(30)
             ->error_class->toBeNull()
             ->and($review->latency_ms)->toBeInt()
-            ->and($review->request['messages'][0]['content'])->toContain('Party guidelines: No explicit lyrics')
+            ->and($review->request['messages'][0]['content'])->toContain("Party instructions:\nNo explicit lyrics")
             ->and($review->request['messages'][1]['content'])->toContain('"title"')
             ->and($review->response)->toMatchArray(['verdict' => 'reject', 'reason' => 'Not for this party']);
     });
@@ -858,5 +921,34 @@ describe('History', function () {
         Artisan::call('model:prune', ['--model' => [AiReview::class]]);
 
         expect(AiReview::pluck('id')->all())->toBe([$recent->id])->and(AiReview::find($old->id))->toBeNull();
+    });
+});
+
+describe('Prompt preview data', function () {
+    it('exposes the fixed prompt parts the reviewers actually send', function () {
+        [$party] = aiReviewSetup();
+        $mod = collect(app(ModSettingsStore::class)->presentFor($party))->firstWhere('code', AiRequestReviewMod::CODE);
+        $preview = $mod['previews']['guidelines'];
+        $compile = fn (array $section, string $text): string => $section['instructions'].($text === '' ? '' : $preview['prefix'].$text);
+
+        foreach (['Only 80s hits', ''] as $text) {
+            $payload = app(DecisionModelReviewer::class)->payload('m', $text, []);
+            [$suitability, $criterion] = $preview['drivers']['decision-model'];
+            $system = $preview['drivers']['openai-compatible'][0];
+
+            expect($compile($suitability, $text))->toBe($payload['questions']['suitability']['instructions'])
+                ->and($compile($criterion, $text))->toBe($payload['questions']['criterion']['instructions'])
+                ->and($compile($system, $text))->toBe((string) (new RequestReviewAgent($text))->instructions())
+                ->and(array_column($suitability['options'], 'label'))->toBe($payload['questions']['suitability']['criteria'])
+                ->and(array_column($criterion['options'], 'label', 'key'))->toBe($payload['questions']['criterion']['criteria']);
+        }
+    });
+
+    it('leaves mods without previews unchanged', function () {
+        [$party] = aiReviewSetup();
+
+        $others = collect(app(ModSettingsStore::class)->presentFor($party))->where('code', '!=', AiRequestReviewMod::CODE);
+
+        expect($others->every(fn (array $mod): bool => ! array_key_exists('previews', $mod)))->toBeTrue();
     });
 });

@@ -154,7 +154,7 @@ it('paginates twenty at a time and keeps the filters in the links', function () 
 
 it('renders the review as its own page with the request, response and error', function () {
     $review = AiReview::factory()->for($this->party)->outcome(AiReviewOutcome::Error)->create([
-        'request' => ['model' => 'jev-latest', 'state' => json_encode(['title' => 'x', 'party' => ['artists' => [['name' => 'Wham!', 'plays' => 2]]], 'party_context' => 'Tracks played: 3']), 'questions' => []],
+        'request' => ['model' => 'jev-latest', 'state' => json_encode(['request' => ['title' => 'x'], 'party' => ['artists' => [['name' => 'Wham!', 'plays' => 2]], 'stats' => ['tracks_played' => 3]]]), 'questions' => []],
         'response' => ['status' => 500, 'body' => 'boom'],
         'score' => null,
         'error_class' => 'RuntimeException',

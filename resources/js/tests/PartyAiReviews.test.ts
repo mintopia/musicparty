@@ -61,7 +61,7 @@ function detail(id: number, extra: Partial<AiReviewDetail> = {}): AiReviewDetail
         confidence: 0.9,
         request: {
             model: 'jev-latest',
-            state: JSON.stringify({title: 'x', party_context: 'Tracks played: 3'}),
+            state: JSON.stringify({request: {title: 'x'}, party: {stats: {tracks_played: 3}}}),
             questions: {},
         },
         response: {answers: {suitability: {score: 4}}},
@@ -352,7 +352,7 @@ describe('AI review page', () => {
         expect(answers[0]).toContain('4');
         expect(answers[1]).toContain('low');
 
-        expect(wrapper.get('[data-test="raw-request"]').text()).toContain('"party_context"');
+        expect(wrapper.get('[data-test="raw-request"]').text()).toContain('"party"');
         expect(wrapper.get('[data-test="raw-response"]').text()).toContain('"suitability"');
         expect(wrapper.find('details[data-test="raw-request"]').exists()).toBe(true);
     });
@@ -480,13 +480,13 @@ describe('AI review helpers', () => {
             model: 'review-1',
             messages: [
                 {role: 'system', content: 'You review song requests'},
-                {role: 'user', content: JSON.stringify({title: 'x', party_context: 'ctx'})},
+                {role: 'user', content: JSON.stringify({request: {title: 'x'}, party: {upcoming: []}})},
             ],
         });
 
         expect(blocks.map((block) => block.title)).toEqual(['System message', 'User message']);
         expect(blocks[0]?.text).toBe('You review song requests');
-        expect(blocks[1]?.text).toContain('"party_context": "ctx"');
+        expect(blocks[1]?.text).toContain('"party"');
     });
 
     it('formats latency in ms and seconds', () => {
