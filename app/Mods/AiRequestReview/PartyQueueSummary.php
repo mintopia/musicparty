@@ -16,6 +16,8 @@ class PartyQueueSummary
 
     public const REQUESTER_WAITING_LIMIT = 10;
 
+    protected const ROOM_FOR_REVIEWED_TRACK = 1;
+
     public function __construct(protected QueueSelector $queue) {}
 
     /**
@@ -34,20 +36,18 @@ class PartyQueueSummary
     }
 
     /**
-     * Fetches one extra row of each list so the track under review can be dropped without leaving a gap.
-     *
      * @return array{requester_waiting: list<array{track_id: string, title: string, artist: string}>, upcoming: list<array{track_id: string, title: string, artist: string}>}
      */
     protected function lists(Party $party, ?int $userId): array
     {
-        $upcoming = $this->queue->rankedQueue($party)['ready']->take(self::UPCOMING_LIMIT + 1)->values();
+        $upcoming = $this->queue->rankedQueue($party)['ready']->take(self::UPCOMING_LIMIT + self::ROOM_FOR_REVIEWED_TRACK)->values();
         $waiting = $userId === null ? new Collection : $party->upcoming()
             ->whereNull('queued_at')
             ->whereNull('flagged_at')
             ->whereUserId($userId)
             ->with('song.artists')
             ->orderBy('id')
-            ->limit(self::REQUESTER_WAITING_LIMIT + 1)
+            ->limit(self::REQUESTER_WAITING_LIMIT + self::ROOM_FOR_REVIEWED_TRACK)
             ->get();
         new EloquentCollection($upcoming->all())->loadMissing('song.artists');
 

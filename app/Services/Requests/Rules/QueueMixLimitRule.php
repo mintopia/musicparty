@@ -19,7 +19,7 @@ final class QueueMixLimitRule implements RequestRule
         }
 
         if ($party->max_artist_in_queue !== null) {
-            $counts = $context->remember('queue-artist-counts', fn (): array => $this->artistCounts($context));
+            $counts = $context->remember('queue-artist-counts', fn (): array => $this->waitingRequestsByProviderArtist($context));
             foreach ($track->artists as $artist) {
                 $waiting = $counts[$artist->id] ?? 0;
                 if ($waiting >= $party->max_artist_in_queue) {
@@ -29,7 +29,7 @@ final class QueueMixLimitRule implements RequestRule
         }
 
         if ($party->max_album_in_queue !== null) {
-            $counts = $context->remember('queue-album-counts', fn (): array => $this->albumCounts($context));
+            $counts = $context->remember('queue-album-counts', fn (): array => $this->waitingRequestsByProviderAlbum($context));
             $waiting = $counts[$track->album->id] ?? 0;
             if ($waiting >= $party->max_album_in_queue) {
                 return RequestDecision::reject("There are already {$waiting} ".($waiting === 1 ? 'track' : 'tracks')." from {$track->album->name} in the queue");
@@ -40,9 +40,9 @@ final class QueueMixLimitRule implements RequestRule
     }
 
     /**
-     * @return array<string, int> Waiting human Requests keyed by provider artist id
+     * @return array<string, int>
      */
-    protected function artistCounts(RequestContext $context): array
+    protected function waitingRequestsByProviderArtist(RequestContext $context): array
     {
         $ids = array_values(array_unique(array_merge(...array_map(fn (Track $track): array => array_map(fn ($artist): string => $artist->id, $track->artists), $context->tracks))));
 
@@ -59,9 +59,9 @@ final class QueueMixLimitRule implements RequestRule
     }
 
     /**
-     * @return array<string, int> Waiting human Requests keyed by provider album id
+     * @return array<string, int>
      */
-    protected function albumCounts(RequestContext $context): array
+    protected function waitingRequestsByProviderAlbum(RequestContext $context): array
     {
         $ids = array_values(array_unique(array_map(fn (Track $track): string => $track->album->id, $context->tracks)));
 
