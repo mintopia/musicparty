@@ -233,12 +233,24 @@ export interface ModSetting {
     value_avatar?: string | null;
 }
 
+export interface PromptPreviewSection {
+    title: string;
+    instructions: string;
+    options: {key: string; label: string}[];
+}
+
+export interface PromptPreview {
+    prefix: string;
+    drivers: Record<string, PromptPreviewSection[]>;
+}
+
 export interface PartyMod {
     code: string;
     name: string;
     description: string;
     enabled: boolean;
     settings: ModSetting[];
+    previews?: Record<string, PromptPreview>;
 }
 
 export interface AdminReviewStats {

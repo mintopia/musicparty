@@ -351,3 +351,57 @@ fieldset.ai-field {
         padding-inline: 1rem;
     }
 }
+
+.ai-preview {
+    margin-top: 0.75rem;
+    border: 1px solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+}
+
+.ai-preview summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    min-block-size: 44px;
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+    list-style: none;
+}
+
+.ai-preview summary::-webkit-details-marker {
+    display: none;
+}
+
+.ai-preview[open] summary .ti-chevron-down {
+    transform: rotate(180deg);
+}
+
+.ai-preview-section {
+    padding: 0 0.75rem 0.75rem;
+}
+
+.ai-preview-title {
+    font-weight: 600;
+    margin-block-end: 0.25rem;
+}
+
+.ai-preview-text {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--tblr-font-monospace);
+    font-size: 0.8125rem;
+    color: var(--tblr-body-color);
+    background: var(--tblr-bg-surface-secondary);
+    border: 1px solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+}
+
+.ai-preview-options {
+    margin: 0.5rem 0 0;
+    padding-inline-start: 1.25rem;
+    font-size: 0.8125rem;
+    color: var(--tblr-secondary);
+}

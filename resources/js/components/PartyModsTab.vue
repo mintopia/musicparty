@@ -116,6 +116,7 @@ function generalErrors(modCode: string): string[] {
                         :id="`mod-${mod.code}`"
                         v-model="drafts[mod.code]!.settings"
                         :settings="mod.settings"
+                        :previews="mod.previews"
                         :errors="settingErrors(mod.code)"
                     />
                     <ModSettingSections

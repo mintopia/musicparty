@@ -7,11 +7,12 @@ import AiReviewKeySetup from '@/components/AiReview/AiReviewKeySetup.vue';
 import ModSettingField from '@/components/ModSettingField.vue';
 import {hasSavedApiKey, settingByCode, visibleAiReviewSettings} from '@/lib/mods';
 import type {ModSettingValue} from '@/lib/mods';
-import type {ModSetting} from '@/types';
+import type {ModSetting, PromptPreview} from '@/types';
 
 const props = defineProps<{
     id: string;
     settings: ModSetting[];
+    previews?: Record<string, PromptPreview>;
     errors: Record<string, string | undefined>;
 }>();
 
@@ -56,6 +57,8 @@ const advancedHasError = computed(() => advanced.value.some((s) => props.errors[
                 v-model="values"
                 :locked="locked"
                 :has-context-setting="hasContextSetting"
+                :preview="previews?.guidelines"
+                :engine="engine"
                 :errors="errors"
             />
         </fieldset>

@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import {computed} from 'vue';
+import AiReviewPromptPreview from '@/components/AiReview/AiReviewPromptPreview.vue';
 import type {ModSettingValue} from '@/lib/mods';
+import type {PromptPreview} from '@/types';
 
 defineProps<{
     id: string;
     locked: boolean;
     hasContextSetting: boolean;
+    preview?: PromptPreview;
+    engine: string;
     errors: Record<string, string | undefined>;
 }>();
 
@@ -85,6 +89,7 @@ function addExample(text: string): void {
             <div v-if="errors.guidelines" class="invalid-feedback d-block" data-test="setting-error">
                 {{ errors.guidelines }}
             </div>
+            <AiReviewPromptPreview v-if="preview" :preview="preview" :engine="engine" :text="guidelines" />
         </div>
         <div class="ai-section-body ai-context-wrap">
             <label v-if="hasContextSetting" class="ai-context" data-setting="include_party_context">
