@@ -87,7 +87,7 @@ function key(event: KeyboardEvent): void {
     border-radius: 3px;
     background: var(--mp-deck-raised-hover);
     cursor: pointer;
-    margin: 14px 0 8px;
+    margin: 14px 0 var(--mp-space-2);
     touch-action: none;
 }
 .seek::before {

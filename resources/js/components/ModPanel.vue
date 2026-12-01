@@ -95,13 +95,13 @@ function submit(): void {
 
 <style scoped>
 .mod-panel-form {
-    padding: 0.25rem 1.25rem 1rem;
+    padding: var(--mp-space-1) 1.25rem var(--mp-space-4);
 }
 
 .mod-panel-actions {
     display: flex;
     justify-content: flex-end;
-    padding-top: 0.75rem;
+    padding-top: var(--mp-space-3);
 }
 
 @media (max-width: 767.98px) {

@@ -2,7 +2,7 @@
     img.mp-art {
         inline-size: 32px;
         block-size: 32px;
-        border-radius: 6px;
+        border-radius: var(--mp-radius);
         object-fit: cover;
         flex: none;
     }

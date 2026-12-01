@@ -25,8 +25,8 @@ defineProps<{title: string; imageUrl: string | null; round?: boolean; imageTest?
 .detail-head {
     display: flex;
     align-items: center;
-    gap: 1.5rem;
-    margin-bottom: 2rem;
+    gap: var(--mp-space-5);
+    margin-bottom: var(--mp-space-6);
 }
 
 .detail-art {
@@ -44,7 +44,7 @@ defineProps<{title: string; imageUrl: string | null; round?: boolean; imageTest?
 }
 
 .detail-title {
-    margin: 0 0 0.25rem;
+    margin: 0 0 var(--mp-space-1);
     font-size: var(--mp-fs-h1);
     font-weight: 800;
     line-height: 1.1;
@@ -55,8 +55,8 @@ defineProps<{title: string; imageUrl: string | null; round?: boolean; imageTest?
 
 @media (max-width: 575.98px) {
     .detail-head {
-        gap: 1rem;
-        margin-bottom: 1.5rem;
+        gap: var(--mp-space-4);
+        margin-bottom: var(--mp-space-5);
     }
 
     .detail-art {

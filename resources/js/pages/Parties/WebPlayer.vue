@@ -81,7 +81,7 @@ const {errorTitle, errorCopy, errorIcon, spotifyCheck, checks, pillLabel, pillWa
                     </div>
                     <div class="wp-main">
                         <img v-if="track && art && !takenOver && !error" class="wp-art" :src="art" alt="" />
-                        <div v-else class="wp-art wp-art-blank">
+                        <div v-else class="wp-art wp-art-blank mp-art-blank">
                             <i
                                 class="ti"
                                 :class="takenOver ? 'ti-switch-horizontal' : error ? errorIcon : 'ti-music'"

@@ -456,7 +456,7 @@ function err(field: string): string | undefined {
 <style scoped>
 .settings-heading {
     margin: 0;
-    padding-bottom: 0.5rem;
+    padding-bottom: var(--mp-space-2);
     border-bottom: 1px solid var(--tblr-border-color);
     color: var(--tblr-secondary);
     font-size: 0.75rem;
@@ -466,16 +466,16 @@ function err(field: string): string | undefined {
 }
 
 .settings-heading-spaced {
-    margin-top: 2rem;
+    margin-top: var(--mp-space-6);
 }
 
 .settings-note {
-    margin: 0.75rem 0 0;
+    margin: var(--mp-space-3) 0 0;
     color: var(--tblr-secondary-color);
     font-size: 0.875rem;
 }
 
 .setting-advanced {
-    padding-top: 0.25rem;
+    padding-top: var(--mp-space-1);
 }
 </style>

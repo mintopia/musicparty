@@ -249,7 +249,7 @@ const castVote = (value: -1 | 0 | 1): void => emit('vote', props.track, value);
 }
 
 .whamageddon {
-    padding-top: 2rem;
+    padding-top: var(--mp-space-6);
 }
 
 .whamageddon::before {
@@ -259,7 +259,7 @@ const castVote = (value: -1 | 0 | 1): void => emit('vote', props.track, value);
     left: 0;
     width: 100%;
     box-sizing: border-box;
-    padding: 0.25rem 1rem;
+    padding: var(--mp-space-1) var(--mp-space-4);
     background-color: #990000;
     color: #fff;
     font-size: 0.8125rem;

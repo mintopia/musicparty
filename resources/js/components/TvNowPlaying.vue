@@ -59,7 +59,7 @@ const isCurrentTrack = computed(
             decoding="async"
             @error="failedArt = artUrl"
         />
-        <div v-else class="tv-art tv-art-blank" data-test="art-blank">
+        <div v-else class="tv-art tv-art-blank mp-art-blank" data-test="art-blank">
             <i class="ti ti-vinyl" aria-hidden="true"></i>
         </div>
         <div class="tv-now-body">
@@ -125,7 +125,7 @@ const isCurrentTrack = computed(
     border-radius: calc(6 * var(--u));
     object-fit: cover;
     box-shadow:
-        0 0 0 calc(2 * var(--u)) rgba(255, 255, 255, 0.9),
+        0 0 0 calc(2 * var(--u)) var(--mp-stage-strong),
         0 calc(8 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 0, 0.35);
 }
 
@@ -137,7 +137,7 @@ const isCurrentTrack = computed(
 }
 
 .tv-wham-track span {
-    color: rgba(255, 255, 255, 0.9);
+    color: var(--mp-stage-strong);
     font-size: calc(20 * var(--u));
     font-variant-numeric: tabular-nums;
 }
@@ -161,10 +161,6 @@ const isCurrentTrack = computed(
 }
 
 .tv-art-blank {
-    display: grid;
-    place-items: center;
-    background: rgba(255, 255, 255, 0.08);
-    color: rgba(255, 255, 255, 0.5);
     font-size: calc(80 * var(--u));
 }
 
@@ -201,7 +197,7 @@ const isCurrentTrack = computed(
 .tv-artists {
     margin-block-start: calc(10 * var(--u));
     font-size: calc(21 * var(--u));
-    color: rgba(255, 255, 255, 0.9);
+    color: var(--mp-stage-strong);
 }
 
 .tv-album {
@@ -224,7 +220,7 @@ const isCurrentTrack = computed(
     flex: 1;
     min-inline-size: 0;
     font-size: calc(16 * var(--u));
-    color: rgba(255, 255, 255, 0.78);
+    color: var(--mp-stage-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -264,7 +260,7 @@ const isCurrentTrack = computed(
     min-inline-size: 3em;
     font-size: calc(14 * var(--u));
     font-variant-numeric: tabular-nums;
-    color: rgba(255, 255, 255, 0.75);
+    color: var(--mp-stage-muted);
 }
 
 .tv-time.end {

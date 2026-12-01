@@ -8,7 +8,7 @@
     img.mp-art {
         inline-size: 64px;
         block-size: 64px;
-        border-radius: 6px;
+        border-radius: var(--mp-radius);
         object-fit: cover;
         flex: none;
     }
@@ -32,12 +32,12 @@
 
 .mp-flag-actions {
     display: flex;
-    gap: 0.5rem;
+    gap: var(--mp-space-2);
 }
 
 .mp-reason {
     display: flex;
-    gap: 0.5rem;
+    gap: var(--mp-space-2);
     align-items: flex-start;
     margin-block-start: var(--mp-space-2);
     font-size: var(--mp-fs-small);

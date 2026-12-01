@@ -13,7 +13,7 @@
 .mp-who {
     display: inline-flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: var(--mp-space-3);
     white-space: nowrap;
 }
 
@@ -26,10 +26,10 @@
 
 .mp-roles .form-selectgroup-label {
     display: flex;
-    gap: 0.75rem;
+    gap: var(--mp-space-3);
     align-items: flex-start;
     text-align: start;
-    padding: 0.875rem 1rem;
+    padding: 0.875rem var(--mp-space-4);
 
     b {
         display: block;
@@ -43,7 +43,7 @@
 
 .mp-readonly {
     display: flex;
-    gap: 0.75rem;
+    gap: var(--mp-space-3);
     align-items: center;
 }
 
@@ -64,7 +64,7 @@
 .mp-tbl img.mp-art {
     inline-size: 40px;
     block-size: 40px;
-    border-radius: 6px;
+    border-radius: var(--mp-radius);
     object-fit: cover;
     flex: none;
 }
@@ -79,7 +79,7 @@
     img.mp-art {
         inline-size: 56px;
         block-size: 56px;
-        border-radius: 6px;
+        border-radius: var(--mp-radius);
         object-fit: cover;
         flex: none;
     }

@@ -179,7 +179,7 @@ function decide(url: string | null): void {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'main' 'side' 'raw';
-    gap: 1.5rem;
+    gap: var(--mp-space-5);
 }
 
 .review-main {
@@ -240,14 +240,14 @@ function decide(url: string | null): void {
     display: grid;
     grid-template-columns: minmax(5rem, 12rem) minmax(0, 1fr) 3.25rem;
     align-items: center;
-    column-gap: 0.75rem;
-    margin-bottom: 0.5rem;
+    column-gap: var(--mp-space-3);
+    margin-bottom: var(--mp-space-2);
 }
 
 @media (max-width: 575.98px) {
     .probability-row {
         grid-template-columns: minmax(4.5rem, 7rem) minmax(0, 1fr) 3rem;
-        column-gap: 0.5rem;
+        column-gap: var(--mp-space-2);
     }
 }
 </style>

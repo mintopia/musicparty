@@ -129,6 +129,7 @@ function formatPlaysAt(iso: string): string {
         <div class="q-len text-secondary">{{ formatMs(song.length) }}</div>
         <div class="q-votes">
             <VoteControl
+                class="mp-vote-pill"
                 :score="song.score"
                 :vote="song.vote"
                 :can-downvote="canDownvote"
@@ -203,11 +204,11 @@ function formatPlaysAt(iso: string): string {
 .list-group-flush > .mp-qrow.wham-row {
     grid-template-columns: 2ch 72px minmax(0, 1fr) auto auto;
     grid-template-areas: 'pos art main votes manage';
-    gap: 6px 16px;
-    padding: 16px 18px;
-    margin-block: 8px;
+    gap: 6px var(--mp-space-4);
+    padding: var(--mp-space-4) 18px;
+    margin-block: var(--mp-space-2);
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--mp-radius-tile);
     background: linear-gradient(100deg, var(--wham-from), var(--wham-to));
     color: #fff;
     position: relative;
@@ -221,7 +222,7 @@ function formatPlaysAt(iso: string): string {
 .wham-row .q-art img {
     inline-size: 72px;
     block-size: 72px;
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
+    box-shadow: 0 0 0 2px var(--mp-stage-strong);
 }
 
 .wham-row .q-len {
@@ -233,7 +234,7 @@ function formatPlaysAt(iso: string): string {
 }
 
 .wham-sub {
-    margin-block-start: 4px;
+    margin-block-start: var(--mp-space-1);
     color: #fff;
 }
 
@@ -256,13 +257,13 @@ function formatPlaysAt(iso: string): string {
 }
 
 .wham-row .plays-at {
-    background: rgba(255, 255, 255, 0.2);
+    background: var(--mp-deck-raised-hover);
     color: #fff;
 }
 
 .wham-row .q-votes :deep(.vote-control) {
     background: transparent;
-    gap: 12px !important;
+    gap: var(--mp-space-3) !important;
     padding: 0;
 }
 
@@ -298,10 +299,10 @@ function formatPlaysAt(iso: string): string {
 
 .wham-row .q-votes :deep(.vote-down-prominent) {
     min-block-size: 52px;
-    padding: 0 20px 0 16px;
+    padding: 0 20px 0 var(--mp-space-4);
     gap: 0.5em;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--mp-radius-pill);
     background: #fff;
     color: var(--wham-ink);
     font-weight: 700;
@@ -336,7 +337,7 @@ function formatPlaysAt(iso: string): string {
 
 .wham-row .q-manage .btn.sched.is-set {
     color: #fff;
-    background: rgba(255, 255, 255, 0.2);
+    background: var(--mp-deck-raised-hover);
 }
 
 .wham-row .q-manage .btn:hover,
@@ -349,8 +350,8 @@ function formatPlaysAt(iso: string): string {
     grid-template-columns: 2ch 48px minmax(0, 1fr) auto auto auto;
     grid-template-areas: 'pos art main len votes manage';
     align-items: center;
-    gap: 8px 14px;
-    padding: 10px 12px;
+    gap: var(--mp-space-2) 14px;
+    padding: 10px var(--mp-space-3);
 }
 
 .q-pos {
@@ -416,12 +417,6 @@ function formatPlaysAt(iso: string): string {
     grid-area: votes;
 }
 
-.q-votes :deep(.vote-control) {
-    background: var(--tblr-bg-surface-secondary);
-    border-radius: 99px;
-    padding: 2px 4px;
-}
-
 .q-votes :deep(.vote-button) {
     min-width: 44px;
     min-height: 44px;
@@ -441,17 +436,17 @@ function formatPlaysAt(iso: string): string {
     align-self: stretch;
     display: flex;
     align-items: center;
-    margin-inline-start: 4px;
-    padding-inline-start: 16px;
+    margin-inline-start: var(--mp-space-1);
+    padding-inline-start: var(--mp-space-4);
     border-inline-start: 1px solid var(--tblr-border-color);
 }
 
 .plays-at {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 1px 8px;
-    border-radius: 99px;
+    gap: var(--mp-space-1);
+    padding: 1px var(--mp-space-2);
+    border-radius: var(--mp-radius-pill);
     font-size: 0.75rem;
     font-weight: 600;
     background: color-mix(in oklab, var(--tblr-yellow) 22%, var(--tblr-bg-surface));
@@ -511,8 +506,8 @@ function formatPlaysAt(iso: string): string {
         grid-template-areas:
             'art main menu'
             'art votes votes';
-        gap: 4px 12px;
-        padding: 12px 10px;
+        gap: var(--mp-space-1) var(--mp-space-3);
+        padding: var(--mp-space-3) 10px;
     }
 
     .list-group-flush > .mp-qrow.wham-row {
@@ -521,7 +516,7 @@ function formatPlaysAt(iso: string): string {
             'art main menu'
             'votes votes votes';
         padding: 14px;
-        gap: 10px 12px;
+        gap: 10px var(--mp-space-3);
     }
 
     .wham-row .q-art img {

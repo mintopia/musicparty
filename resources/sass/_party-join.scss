@@ -46,7 +46,7 @@
     align-items: center;
     padding: var(--mp-space-4);
     border: 1px solid var(--tblr-border-color);
-    border-radius: 12px;
+    border-radius: var(--mp-radius-tile);
     background: var(--tblr-bg-surface);
     margin-block-end: var(--mp-space-5);
 }

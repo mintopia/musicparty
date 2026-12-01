@@ -110,7 +110,7 @@ const href = (target: LinkTarget): string => (typeof target === 'string' ? targe
 <style scoped>
 .notice {
     display: flex;
-    gap: 0.75rem;
+    gap: var(--mp-space-3);
     align-items: flex-start;
     color: var(--tblr-body-color);
 }

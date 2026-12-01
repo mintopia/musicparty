@@ -6,7 +6,7 @@
     color: var(--ae-footer-muted);
     font-size: 14px;
     line-height: 1.5;
-    padding-block: 32px;
+    padding-block: var(--mp-space-6);
 
     a {
         color: inherit;
@@ -32,14 +32,14 @@
 
 .ae-footer__stack {
     display: grid;
-    gap: 0.75rem;
+    gap: var(--mp-space-3);
     justify-items: center;
     text-align: center;
 }
 
 .ae-footer__pair {
     display: grid;
-    gap: 0.5rem;
+    gap: var(--mp-space-2);
 }
 
 .ae-footer__site-links,
@@ -64,7 +64,7 @@
 
     .ae-footer__site-links + .ae-footer__meta::before {
         content: '\00B7';
-        margin-inline: 0.5rem;
+        margin-inline: var(--mp-space-2);
         opacity: 0.55;
     }
 }
@@ -72,7 +72,7 @@
 .ae-credit {
     align-items: center;
     display: inline-flex;
-    gap: 0.5rem;
+    gap: var(--mp-space-2);
 }
 
 .ae-credit__mark {
@@ -95,7 +95,7 @@
 .ae-sidebar-credit {
     justify-content: center;
     margin-top: auto;
-    padding: 1.25rem 0.75rem 1.5rem;
+    padding: 1.25rem var(--mp-space-3) var(--mp-space-5);
     color: rgb(255 255 255 / 60%);
     font-size: 0.75rem;
     font-weight: 500;
@@ -127,10 +127,10 @@
 
 .ae-cover-chip {
     position: absolute;
-    right: 1.5rem;
-    bottom: 1.5rem;
-    padding: 0.5rem 0.875rem 0.5rem 0.625rem;
-    border-radius: 999px;
+    right: var(--mp-space-5);
+    bottom: var(--mp-space-5);
+    padding: var(--mp-space-2) 0.875rem var(--mp-space-2) 0.625rem;
+    border-radius: var(--mp-radius-pill);
     background: rgb(10 14 22 / 72%);
     box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
     color: #fff;

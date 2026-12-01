@@ -22,9 +22,9 @@ const clamped = computed(() => Math.min(100, Math.max(0, Number.isFinite(props.p
 <style scoped>
 .playback-progress {
     height: var(--playback-progress-height, 5px);
-    border-radius: 999px;
+    border-radius: var(--mp-radius-pill);
     overflow: hidden;
-    background: var(--playback-progress-track, rgba(255, 255, 255, 0.2));
+    background: var(--playback-progress-track, var(--mp-deck-track));
 }
 
 .playback-progress-fill {

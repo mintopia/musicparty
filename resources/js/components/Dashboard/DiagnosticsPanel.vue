@@ -36,7 +36,7 @@ const pollingDetail = computed(
 .diag-list {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
-    gap: 4px 14px;
+    gap: var(--mp-space-1) 14px;
     font-size: 0.875rem;
 }
 .diag-list dt {

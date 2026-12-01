@@ -76,7 +76,7 @@
 .mp-wizard .mp-sec {
     margin: 0;
     padding-inline: 0;
-    padding-block: 1rem 0.5rem;
+    padding-block: var(--mp-space-4) var(--mp-space-2);
     border-block-end: 1px solid var(--tblr-border-color);
     color: var(--tblr-secondary-color);
     font-size: 0.75rem;
@@ -88,8 +88,8 @@
 .mp-pick { position: relative; inline-size: 100%; max-inline-size: 28rem; }
 .mp-pick .form-select { display: flex; align-items: center; gap: 0.625rem; min-block-size: 44px; text-align: start; }
 .mp-pick .form-select > small { color: var(--tblr-secondary-color); font-size: 0.8125rem; flex: none; }
-.mp-pick img.mp-cover, .mp-pick .mp-cover { inline-size: 32px; block-size: 32px; border-radius: 4px; object-fit: cover; flex: none; }
-.mp-cover-empty { display: block; flex: none; inline-size: 36px; block-size: 36px; border-radius: 4px; background: var(--tblr-bg-surface-secondary); border: 1px solid var(--tblr-border-color); }
+.mp-pick img.mp-cover, .mp-pick .mp-cover { inline-size: 32px; block-size: 32px; border-radius: var(--mp-radius-sm); object-fit: cover; flex: none; }
+.mp-cover-empty { display: block; flex: none; inline-size: 36px; block-size: 36px; border-radius: var(--mp-radius-sm); background: var(--tblr-bg-surface-secondary); border: 1px solid var(--tblr-border-color); }
 .mp-pick .mp-cover.mp-cover-empty { inline-size: 32px; block-size: 32px; }
 .mp-pick .mp-pick-label { flex: 1; min-inline-size: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -97,7 +97,7 @@
     position: static;
     display: block;
     inline-size: 100%;
-    margin-block-start: 0.25rem;
+    margin-block-start: var(--mp-space-1);
     padding: 0;
     box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
     border: 1px solid var(--tblr-border-color);
@@ -111,10 +111,10 @@
 .mp-opt {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: var(--mp-space-3);
     inline-size: 100%;
     min-block-size: 52px;
-    padding: 0.5rem 0.75rem;
+    padding: var(--mp-space-2) var(--mp-space-3);
     border: 0;
     background: none;
     color: var(--tblr-body-color);
@@ -122,7 +122,7 @@
 }
 
 .mp-opt:hover { background: var(--tblr-bg-surface-secondary); }
-.mp-opt img { inline-size: 36px; block-size: 36px; border-radius: 4px; object-fit: cover; flex: none; }
+.mp-opt img { inline-size: 36px; block-size: 36px; border-radius: var(--mp-radius-sm); object-fit: cover; flex: none; }
 .mp-opt .mp-opt-text { flex: 1; min-inline-size: 0; }
 .mp-opt .mp-opt-name { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mp-opt small { display: block; color: var(--tblr-secondary-color); }
@@ -138,8 +138,8 @@
     .mp-pick { max-inline-size: none; }
 }
 
-.mp-qr { display: block; border-radius: 6px; }
-.mp-qr svg { display: block; inline-size: 168px; block-size: 168px; border-radius: 6px; background: #fff; }
+.mp-qr { display: block; border-radius: var(--mp-radius); }
+.mp-qr svg { display: block; inline-size: 168px; block-size: 168px; border-radius: var(--mp-radius); background: #fff; }
 .mp-done { display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; }
 .mp-done-card { overflow: hidden; border: 0; }
 .mp-done-card > .mp-stage { border-radius: 0; padding: 2.5rem; }

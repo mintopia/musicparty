@@ -113,7 +113,7 @@ const wham = computed(() => isWhamageddon(props.state.now));
     --pad-x: max(calc(64 * var(--u)), 5vw);
     --pad-y: max(calc(40 * var(--u)), 5vh);
     --playback-progress-height: calc(6 * var(--u));
-    --playback-progress-track: rgba(255, 255, 255, 0.2);
+    --playback-progress-track: var(--mp-deck-track);
     --playback-progress-fill-color: #fff;
     min-block-size: 100vh;
     min-block-size: 100dvh;
@@ -176,7 +176,7 @@ const wham = computed(() => isWhamageddon(props.state.now));
     flex-direction: column;
     align-items: flex-end;
     font-size: calc(13 * var(--u));
-    color: rgba(255, 255, 255, 0.75);
+    color: var(--mp-stage-muted);
 }
 
 .tv-join-code {

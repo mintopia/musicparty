@@ -26,7 +26,7 @@ const nextArtists = computed(() => combineArtists(props.next?.artists));
                 loading="lazy"
                 decoding="async"
             />
-            <span v-else class="player-next-art player-next-blank" aria-hidden="true">
+            <span v-else class="player-next-art player-next-blank mp-art-blank" aria-hidden="true">
                 <i class="ti ti-vinyl"></i>
             </span>
             <span class="player-next-meta" :title="`${next.name} · ${nextArtists}`">
@@ -55,9 +55,9 @@ const nextArtists = computed(() => combineArtists(props.next?.artists));
     align-items: center;
     gap: 10px;
     padding: 9px 20px;
-    border-block-start: 1px solid rgba(255, 255, 255, 0.14);
+    border-block-start: 1px solid var(--mp-deck-border);
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.75);
+    color: var(--mp-stage-muted);
 }
 
 .player-next.wham-next {
@@ -71,7 +71,7 @@ const nextArtists = computed(() => combineArtists(props.next?.artists));
 }
 
 .wham-next .wham-tag {
-    margin-inline: 8px;
+    margin-inline: var(--mp-space-2);
 }
 
 .player-next-label {
@@ -83,15 +83,11 @@ const nextArtists = computed(() => combineArtists(props.next?.artists));
     flex: none;
     inline-size: 32px;
     block-size: 32px;
-    border-radius: 4px;
+    border-radius: var(--mp-radius-sm);
     object-fit: cover;
 }
 
 .player-next-blank {
-    display: grid;
-    place-items: center;
-    background: rgba(255, 255, 255, 0.08);
-    color: rgba(255, 255, 255, 0.5);
     font-size: 16px;
 }
 
@@ -109,9 +105,9 @@ const nextArtists = computed(() => combineArtists(props.next?.artists));
 }
 
 .player-next-tag {
-    margin-inline: 8px;
+    margin-inline: var(--mp-space-2);
     padding: 1px 7px;
-    border-radius: 4px;
+    border-radius: var(--mp-radius-sm);
     background: rgba(255, 255, 255, 0.18);
     color: #fff;
     font-size: 11px;
@@ -122,7 +118,7 @@ const nextArtists = computed(() => combineArtists(props.next?.artists));
     min-inline-size: 2.6em;
     font-variant-numeric: tabular-nums;
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.72);
+    color: var(--mp-deck-muted);
 }
 
 .player-time.end {

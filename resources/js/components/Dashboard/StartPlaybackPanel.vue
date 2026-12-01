@@ -294,8 +294,8 @@ onBeforeUnmount(stopCountdown);
 .deck-panel {
     background: var(--mp-deck-surface);
     border: 1px solid var(--mp-deck-border);
-    border-radius: 12px;
-    padding: 16px 18px;
+    border-radius: var(--mp-radius-tile);
+    padding: var(--mp-space-4) 18px;
     color: var(--mp-deck-text);
     --tblr-secondary: var(--mp-deck-muted);
     --tblr-muted: var(--mp-deck-muted);
@@ -313,16 +313,16 @@ onBeforeUnmount(stopCountdown);
 .will-art {
     width: 40px;
     height: 40px;
-    border-radius: 4px;
+    border-radius: var(--mp-radius-sm);
     object-fit: cover;
 }
 .deck-lock {
     display: flex;
-    gap: 0.75rem;
+    gap: var(--mp-space-3);
     align-items: flex-start;
-    padding: 12px 14px;
+    padding: var(--mp-space-3) 14px;
     border: 1px solid var(--mp-deck-border);
-    border-radius: 8px;
+    border-radius: var(--mp-radius-control);
     color: var(--mp-deck-muted);
 }
 .deck-lock .ti {

@@ -141,16 +141,16 @@ const wham = computed(() => isWhamageddon(props.state.now));
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 6px 16px;
+    gap: 6px var(--mp-space-4);
     margin: 0 0 22px;
 }
 .band-head .mini {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 6px 8px;
+    gap: 6px var(--mp-space-2);
     margin-inline-start: auto;
-    margin-inline-end: 4px;
+    margin-inline-end: var(--mp-space-1);
     font-size: 0.75rem;
     color: var(--mp-deck-muted);
 }
@@ -167,7 +167,7 @@ const wham = computed(() => isWhamageddon(props.state.now));
     height: 22px;
     padding: 0;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--mp-radius);
     background: transparent;
     color: var(--mp-deck-muted);
     font-size: 0.9rem;

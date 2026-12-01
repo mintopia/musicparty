@@ -7,6 +7,10 @@
 :root,
 :host {
     --mp-radius: calc(6px * var(--tblr-border-radius-scale, 1));
+    --mp-radius-sm: calc(4px * var(--tblr-border-radius-scale, 1));
+    --mp-radius-tile: calc(12px * var(--tblr-border-radius-scale, 1));
+    --mp-radius-panel: calc(14px * var(--tblr-border-radius-scale, 1));
+    --mp-radius-pill: 999px;
     --mp-font-family: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
     --mp-brand-fg: #fff;
@@ -20,11 +24,12 @@
     --mp-deck-surface: rgb(255 255 255 / 6%);
     --mp-deck-raised: rgb(255 255 255 / 12%);
     --mp-deck-raised-hover: rgb(255 255 255 / 20%);
+    --mp-deck-track: rgb(255 255 255 / 20%);
     --mp-deck-border: rgb(255 255 255 / 16%);
     --mp-deck-border-strong: rgb(255 255 255 / 30%);
     --mp-deck-divider: rgb(255 255 255 / 10%);
     --mp-deck-text: #fff;
-    --mp-deck-on-text: #16181d;
+    --mp-deck-on-text: var(--mp-stage-bg);
     --mp-deck-muted: rgb(255 255 255 / 72%);
     --mp-deck-disabled: rgb(255 255 255 / 50%);
     --mp-deck-accent-warn: #fde68a;
@@ -34,6 +39,7 @@
     --mp-deck-menu: #23262d;
     --mp-deck-focus: #fff;
     --mp-deck-shadow: rgb(0 0 0 / 45%);
+    --mp-sleeve-shadow: 0 8px 24px var(--mp-deck-shadow);
     --mp-deck-cover-edge: rgb(0 0 0 / 8%);
 }
 

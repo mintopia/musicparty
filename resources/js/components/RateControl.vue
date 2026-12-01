@@ -41,7 +41,7 @@ function choose(direction: 1 | -1): void {
     align-items: center;
     gap: 2px;
     padding: 2px;
-    border-radius: 999px;
+    border-radius: var(--mp-radius-pill);
     background: var(--rate-bg, rgba(255, 255, 255, 0.1));
     color: var(--rate-fg, #fff);
     flex: none;
@@ -56,7 +56,7 @@ function choose(direction: 1 | -1): void {
     block-size: 32px;
     padding: 0;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--mp-radius-pill);
     background: transparent;
     color: inherit;
     cursor: pointer;
@@ -70,7 +70,7 @@ function choose(direction: 1 | -1): void {
 }
 
 .rate-button:hover {
-    background: rgba(255, 255, 255, 0.14);
+    background: var(--mp-deck-raised);
 }
 
 .rate-button:focus-visible {
@@ -80,7 +80,7 @@ function choose(direction: 1 | -1): void {
 
 .rate-button[aria-pressed='true'] {
     background: var(--rate-pressed-bg, #fff);
-    color: var(--rate-pressed-fg, #111);
+    color: var(--rate-pressed-fg, var(--mp-deck-on-text));
 }
 
 .rate-button .icon {
@@ -89,8 +89,8 @@ function choose(direction: 1 | -1): void {
 
 .rate-count {
     min-inline-size: 1.6em;
-    padding-inline-end: 4px;
-    border-inline-end: 1px solid var(--rate-divider, rgba(255, 255, 255, 0.2));
+    padding-inline-end: var(--mp-space-1);
+    border-inline-end: 1px solid var(--rate-divider, var(--mp-deck-raised-hover));
     text-align: center;
     font-variant-numeric: tabular-nums;
     font-size: 14px;

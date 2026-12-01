@@ -73,7 +73,7 @@ html #nprogress .peg {
 .mp-link-card .card-body {
     display: grid;
     align-content: start;
-    gap: 12px;
+    gap: var(--mp-space-3);
 }
 
 .mp-link-card p {
@@ -83,7 +83,7 @@ html #nprogress .peg {
 .mp-link-head {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--mp-space-3);
 
     .avatar {
         flex: none;
@@ -93,7 +93,7 @@ html #nprogress .peg {
 .mp-link-state {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--mp-space-2);
     color: var(--tblr-secondary-color);
     font-size: 0.8125rem;
 }
@@ -101,7 +101,7 @@ html #nprogress .peg {
 .mp-who {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: var(--mp-space-4);
 
     .avatar {
         flex: none;

@@ -31,8 +31,8 @@ defineProps<{
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
     align-items: center;
-    gap: 0.25rem 1.5rem;
-    padding: 0.75rem 0;
+    gap: var(--mp-space-1) var(--mp-space-5);
+    padding: var(--mp-space-3) 0;
     border-bottom: 1px solid var(--tblr-border-color);
 }
 
@@ -68,7 +68,7 @@ defineProps<{
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 0.5rem;
+    gap: var(--mp-space-2);
     min-width: 0;
 }
 

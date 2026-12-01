@@ -93,7 +93,7 @@ const pill = computed<ModStatus | undefined>(() => {
 
 <style scoped>
 .mod-card {
-    margin-top: 0.75rem;
+    margin-top: var(--mp-space-3);
     border: 1px solid var(--tblr-border-color);
     border-radius: var(--tblr-border-radius-lg, 0.5rem);
     background: var(--tblr-bg-surface);
@@ -104,13 +104,13 @@ const pill = computed<ModStatus | undefined>(() => {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: start;
-    gap: 0.75rem 1rem;
-    padding: 1rem 1.25rem;
+    gap: var(--mp-space-3) var(--mp-space-4);
+    padding: var(--mp-space-4) 1.25rem;
 }
 
 .mod-card-off .mod-card-head {
     align-items: center;
-    padding-block: 0.75rem;
+    padding-block: var(--mp-space-3);
 }
 
 .mod-card-icon {
@@ -138,7 +138,7 @@ const pill = computed<ModStatus | undefined>(() => {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.25rem 0.5rem;
+    gap: var(--mp-space-1) var(--mp-space-2);
 }
 
 .mod-card-name {
@@ -152,8 +152,8 @@ const pill = computed<ModStatus | undefined>(() => {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    padding: 0.0625rem 0.5rem;
-    border-radius: 999px;
+    padding: 0.0625rem var(--mp-space-2);
+    border-radius: var(--mp-radius-pill);
     font-size: 0.75rem;
     font-weight: 600;
 }
@@ -182,7 +182,7 @@ const pill = computed<ModStatus | undefined>(() => {
 
 .mod-card-description {
     max-width: 65ch;
-    margin: 0.25rem 0 0;
+    margin: var(--mp-space-1) 0 0;
     color: var(--tblr-secondary);
     font-size: 0.9375rem;
     line-height: 1.5;
@@ -205,13 +205,13 @@ const pill = computed<ModStatus | undefined>(() => {
 .mod-card-actions {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: var(--mp-space-3);
 }
 
 .mod-card-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: var(--mp-space-1);
     border: 1px solid var(--tblr-border-color);
     background: var(--tblr-bg-surface);
     color: var(--tblr-body-color);
@@ -267,7 +267,7 @@ const pill = computed<ModStatus | undefined>(() => {
 @media (max-width: 767.98px) {
     .mod-card-head {
         grid-template-columns: auto minmax(0, 1fr);
-        padding: 0.875rem 1rem;
+        padding: 0.875rem var(--mp-space-4);
     }
 
     .mod-card-actions {
@@ -290,7 +290,7 @@ const pill = computed<ModStatus | undefined>(() => {
     }
 
     .mod-card-stat {
-        padding-inline: 1rem;
+        padding-inline: var(--mp-space-4);
     }
 
     .mod-card-stat:nth-child(odd) {

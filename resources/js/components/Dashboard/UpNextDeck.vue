@@ -103,8 +103,8 @@ async function playNow(request: DashboardRequest): Promise<void> {
 .deck-panel {
     background: var(--mp-deck-surface);
     border: 1px solid var(--mp-deck-border);
-    border-radius: 12px;
-    padding: 16px 18px;
+    border-radius: var(--mp-radius-tile);
+    padding: var(--mp-space-4) 18px;
     color: var(--mp-deck-text);
     --tblr-secondary: var(--mp-deck-muted);
     --tblr-muted: var(--mp-deck-muted);
@@ -121,8 +121,8 @@ async function playNow(request: DashboardRequest): Promise<void> {
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
     align-items: center;
-    column-gap: 12px;
-    padding: 8px 4px 8px 8px;
+    column-gap: var(--mp-space-3);
+    padding: var(--mp-space-2) var(--mp-space-1) var(--mp-space-2) var(--mp-space-2);
     border-radius: 10px;
     background: transparent;
     border: 0;
@@ -141,7 +141,7 @@ async function playNow(request: DashboardRequest): Promise<void> {
 .und-cover {
     width: 44px;
     height: 44px;
-    border-radius: 4px;
+    border-radius: var(--mp-radius-sm);
     object-fit: cover;
 }
 .und-text {

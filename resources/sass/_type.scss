@@ -75,18 +75,18 @@
 // Above Tabler's fixed sidebar (z-index 1030) so focus never lands behind it.
 .mp-skip {
     position: fixed;
-    inset-block-start: 8px;
-    inset-inline-start: 8px;
+    inset-block-start: var(--mp-space-2);
+    inset-inline-start: var(--mp-space-2);
     z-index: 1090;
-    padding: 8px 16px;
-    border-radius: 8px;
+    padding: var(--mp-space-2) var(--mp-space-4);
+    border-radius: var(--mp-radius-control);
     background: var(--tblr-primary);
     color: #fff;
     font-weight: 600;
     text-decoration: none;
     box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
     transform: translateY(calc(-100% - 16px));
-    transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 160ms var(--mp-ease);
 
     &:focus-visible {
         color: #fff;
@@ -130,7 +130,7 @@
 // Tabler's phone gutter is 8px, which put setting hints against the screen edge.
 @media (max-width: 575.98px) {
     .page-body > .container-xl {
-        padding-inline: 16px;
+        padding-inline: var(--mp-space-4);
     }
 }
 

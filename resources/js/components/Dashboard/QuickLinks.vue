@@ -115,6 +115,6 @@ onBeforeUnmount(() => clearTimeout(timer));
 }
 .ql-grid .btn .ti {
     font-size: 1.25rem;
-    margin-right: 0.5rem;
+    margin-right: var(--mp-space-2);
 }
 </style>

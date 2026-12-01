@@ -198,7 +198,7 @@ const {pressed, score, rate} = useRating({
     container-type: inline-size;
     background: var(--mp-deck-surface);
     border: 1px solid var(--mp-deck-border);
-    border-radius: 14px;
+    border-radius: var(--mp-radius-panel);
     padding: 20px;
     color: var(--mp-deck-text);
     --tblr-secondary: var(--mp-deck-muted);
@@ -208,7 +208,7 @@ const {pressed, score, rate} = useRating({
 }
 .pu-status {
     position: absolute;
-    inset-block-start: 12px;
+    inset-block-start: var(--mp-space-3);
     inset-inline-end: 14px;
     z-index: 1;
 }
@@ -222,7 +222,7 @@ const {pressed, score, rate} = useRating({
     display: block;
     width: 168px;
     height: 168px;
-    border-radius: 4px;
+    border-radius: var(--mp-radius-sm);
     object-fit: cover;
     box-shadow: inset 0 0 0 1px var(--mp-deck-cover-edge);
 }
@@ -241,7 +241,7 @@ const {pressed, score, rate} = useRating({
 .pu-head {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: var(--mp-space-4);
     --mp-state: var(--tblr-secondary);
 }
 .pu-head.is-playing {
@@ -261,7 +261,7 @@ const {pressed, score, rate} = useRating({
     flex: 0 0 auto;
     width: 88px;
     height: 88px;
-    border-radius: 14px;
+    border-radius: var(--mp-radius-panel);
     background: var(--mp-deck-raised);
     color: var(--mp-deck-accent-warn);
     font-size: 2.4rem;
@@ -269,7 +269,7 @@ const {pressed, score, rate} = useRating({
 .pu-headline {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--mp-space-3);
     margin: 0;
     font-size: 2.6rem;
     font-weight: 700;
@@ -287,7 +287,7 @@ const {pressed, score, rate} = useRating({
 .pu-detail {
     display: -webkit-box;
     min-block-size: 2lh;
-    margin: 4px 0 0;
+    margin: var(--mp-space-1) 0 0;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -299,7 +299,7 @@ const {pressed, score, rate} = useRating({
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     column-gap: 14px;
     align-items: center;
-    margin-top: 12px;
+    margin-top: var(--mp-space-3);
 }
 .tp {
     display: flex;
@@ -344,7 +344,7 @@ const {pressed, score, rate} = useRating({
     --rate-pressed-fg: var(--mp-deck-on-text);
 }
 .pu-hint {
-    margin-top: 12px;
+    margin-top: var(--mp-space-3);
     font-size: 0.8rem;
     color: var(--mp-deck-accent-warn);
     display: flex;
@@ -354,7 +354,7 @@ const {pressed, score, rate} = useRating({
 @container (max-width: 420px) {
     .pu-headline {
         font-size: 1.65rem;
-        gap: 8px;
+        gap: var(--mp-space-2);
     }
 }
 @container (max-width: 620px) {
@@ -378,7 +378,7 @@ const {pressed, score, rate} = useRating({
         order: -1;
     }
     .tp {
-        gap: 12px;
+        gap: var(--mp-space-3);
     }
     .tp .btn {
         width: 52px;

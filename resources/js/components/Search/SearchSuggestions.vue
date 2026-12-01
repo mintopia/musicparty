@@ -58,7 +58,7 @@ const hasAny = computed(() => props.suggestions.nowPlaying !== null || props.sug
 .seed {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: var(--mp-space-4);
     flex-wrap: wrap;
 }
 

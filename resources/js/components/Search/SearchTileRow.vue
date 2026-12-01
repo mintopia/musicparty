@@ -43,7 +43,7 @@ onBeforeUnmount(() => observer?.disconnect());
     grid-template-columns: repeat(auto-fill, minmax(var(--tile-min), 1fr));
     grid-template-rows: auto;
     grid-auto-rows: 0;
-    column-gap: 1rem;
+    column-gap: var(--mp-space-4);
     row-gap: 0;
     overflow: hidden;
 }

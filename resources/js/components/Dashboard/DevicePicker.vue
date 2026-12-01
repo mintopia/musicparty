@@ -56,7 +56,7 @@ const name = `dev-${useId()}`;
 .dev-grid {
     display: grid !important;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    gap: var(--mp-space-2);
     margin: 0;
 }
 .dev-grid .form-selectgroup-item {
@@ -74,7 +74,7 @@ const name = `dev-${useId()}`;
 }
 .dev .ti-dev {
     font-size: 1.5rem;
-    margin-right: 0.75rem;
+    margin-right: var(--mp-space-3);
 }
 .dev {
     --tblr-secondary: var(--mp-deck-muted);

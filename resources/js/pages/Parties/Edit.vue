@@ -414,6 +414,6 @@ function holdFlagged(): void {
 
 <style scoped>
 .settings-panel {
-    padding: 1.5rem 0 2rem;
+    padding: var(--mp-space-5) 0 var(--mp-space-6);
 }
 </style>

@@ -24,7 +24,7 @@ const accent = computed(() =>
     >
         <span class="tv-next-label">Up next</span>
         <img v-if="art" class="tv-next-art" :src="art" alt="" width="112" height="112" decoding="async" />
-        <span v-else class="tv-next-art tv-next-blank" aria-hidden="true">
+        <span v-else class="tv-next-art tv-next-blank mp-art-blank" aria-hidden="true">
             <i class="ti ti-vinyl"></i>
         </span>
         <span class="tv-next-meta">
@@ -58,7 +58,7 @@ const accent = computed(() =>
     padding-block-start: calc(18 * var(--u));
     border-block-start: 1px solid rgba(255, 255, 255, 0.15);
     font-size: calc(17 * var(--u));
-    color: rgba(255, 255, 255, 0.78);
+    color: var(--mp-stage-muted);
 }
 
 .tv-next.decorated {
@@ -74,7 +74,7 @@ const accent = computed(() =>
 }
 
 .wham-next .tv-next-label {
-    color: rgba(255, 255, 255, 0.9);
+    color: var(--mp-stage-strong);
 }
 
 .wham-next .wham-tag {
@@ -99,10 +99,6 @@ const accent = computed(() =>
 }
 
 .tv-next-blank {
-    display: grid;
-    place-items: center;
-    background: rgba(255, 255, 255, 0.08);
-    color: rgba(255, 255, 255, 0.5);
     font-size: calc(28 * var(--u));
 }
 
@@ -133,7 +129,7 @@ const accent = computed(() =>
     min-inline-size: 3em;
     font-size: calc(14 * var(--u));
     font-variant-numeric: tabular-nums;
-    color: rgba(255, 255, 255, 0.75);
+    color: var(--mp-stage-muted);
 }
 
 .tv-time.end {

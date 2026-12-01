@@ -1,6 +1,6 @@
 .mp-error {
     text-align: center;
-    padding-block: 48px 32px;
+    padding-block: var(--mp-space-7) var(--mp-space-6);
     max-inline-size: 560px;
     margin-inline: auto;
 
@@ -11,7 +11,7 @@
         font-weight: 800;
         letter-spacing: -0.04em;
         color: var(--tblr-primary);
-        margin-block-end: 8px;
+        margin-block-end: var(--mp-space-2);
     }
 
     .mp-error-icon {
@@ -20,7 +20,7 @@
         inline-size: 72px;
         block-size: 72px;
         border-radius: 50%;
-        margin-block-end: 16px;
+        margin-block-end: var(--mp-space-4);
         background: color-mix(in oklab, var(--tblr-primary) 12%, transparent);
         color: var(--tblr-primary);
         font-size: 2rem;
@@ -37,7 +37,7 @@
 
     p {
         color: var(--tblr-secondary-color);
-        margin-block-end: 24px;
+        margin-block-end: var(--mp-space-5);
     }
 
     .btn-list {
@@ -136,7 +136,7 @@
 
 @media (max-width: 575.98px) {
     .mp-error.mp-stage {
-        padding: 40px 20px 32px;
+        padding: 40px 20px var(--mp-space-6);
         margin-block-start: var(--mp-space-2);
 
         h1 {

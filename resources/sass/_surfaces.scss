@@ -37,6 +37,12 @@
 }
 
 .btn:focus-visible,
+.mp-vote-pill {
+    background: var(--tblr-bg-surface-secondary);
+    border-radius: var(--mp-radius-pill);
+    padding: 2px var(--mp-space-1);
+}
+
 .form-control:focus-visible,
 .form-select:focus-visible,
 .form-check-input:focus-visible {

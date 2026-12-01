@@ -180,12 +180,12 @@ async function act(action: () => Promise<unknown>): Promise<void> {
 
 <style scoped>
 .na-body {
-    padding: 4px 0;
+    padding: var(--mp-space-1) 0;
 }
 .na-row {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    column-gap: 12px;
+    column-gap: var(--mp-space-3);
     align-items: center;
     padding: 10px 20px;
 }
@@ -213,7 +213,7 @@ async function act(action: () => Promise<unknown>): Promise<void> {
 }
 .na-acts {
     display: flex;
-    gap: 8px;
+    gap: var(--mp-space-2);
 }
 .na-acts .btn {
     min-height: 44px;
@@ -243,9 +243,9 @@ async function act(action: () => Promise<unknown>): Promise<void> {
 .na-ghead {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--mp-space-3);
     width: 100%;
-    padding: 12px 20px;
+    padding: var(--mp-space-3) 20px;
     background: none;
     border: 0;
     color: inherit;
@@ -258,12 +258,12 @@ async function act(action: () => Promise<unknown>): Promise<void> {
 .na-list {
     list-style: none;
     margin: 0;
-    padding: 0 0 4px;
+    padding: 0 0 var(--mp-space-1);
 }
 .na-list .na-row {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 10px;
-    padding-block: 12px;
+    padding-block: var(--mp-space-3);
     padding-left: 56px;
     border-top: 0;
 }

@@ -78,7 +78,7 @@ defineProps<{
 .tv-empty-copy p {
     font-size: calc(19 * var(--u));
     line-height: 1.4;
-    color: rgba(255, 255, 255, 0.78);
+    color: var(--mp-stage-muted);
 }
 
 .tv-empty-code {

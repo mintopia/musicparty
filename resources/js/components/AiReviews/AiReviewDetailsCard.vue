@@ -71,7 +71,7 @@ const tokens = computed(
 }
 
 .answer {
-    padding: 0.5rem 0;
+    padding: var(--mp-space-2) 0;
     border-bottom: 1px solid var(--tblr-border-color);
     overflow-wrap: anywhere;
 }
@@ -79,14 +79,14 @@ const tokens = computed(
 .probabilities {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 0.75rem;
+    gap: 0 var(--mp-space-3);
 }
 
 .raw > summary::before {
     content: '';
     width: 0.45rem;
     height: 0.45rem;
-    margin-inline-end: 0.75rem;
+    margin-inline-end: var(--mp-space-3);
     border: solid currentcolor;
     border-width: 0 2px 2px 0;
     transform: rotate(-45deg);

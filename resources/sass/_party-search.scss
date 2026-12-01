@@ -62,7 +62,7 @@
     min-block-size: 32px;
     padding: 0 var(--mp-space-3);
     border: 1px solid var(--tblr-border-color);
-    border-radius: 999px;
+    border-radius: var(--mp-radius-pill);
     background: var(--tblr-bg-surface);
     color: var(--tblr-body-color);
     font: inherit;

@@ -59,7 +59,7 @@
     min-inline-size: 28px;
     block-size: 24px;
     padding-inline: var(--mp-space-2);
-    border-radius: 999px;
+    border-radius: var(--mp-radius-pill);
     background: color-mix(in oklab, var(--tblr-body-color) 9%, transparent);
     color: var(--tblr-body-color);
     font-size: var(--mp-fs-small, 0.8125rem);
@@ -84,7 +84,7 @@
     inline-size: 72px;
     block-size: 72px;
     margin-block-end: var(--mp-space-5);
-    border-radius: 14px;
+    border-radius: var(--mp-radius-panel);
     background: none;
     color: #fff;
     font-size: 2rem;
@@ -138,8 +138,8 @@
     display: inline-flex;
     align-items: center;
     gap: 0.45em;
-    padding: 2px 10px 2px 8px;
-    border-radius: 999px;
+    padding: 2px 10px 2px var(--mp-space-2);
+    border-radius: var(--mp-radius-pill);
     background: color-mix(in oklab, var(--mp-state, var(--tblr-secondary)) 14%, transparent);
     color: var(--mp-state-text, var(--tblr-secondary-color));
     font-size: var(--mp-fs-small, 0.8125rem);

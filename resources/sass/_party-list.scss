@@ -17,8 +17,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px var(--mp-space-2);
-    margin-block-start: 4px;
+    gap: var(--mp-space-1) var(--mp-space-2);
+    margin-block-start: var(--mp-space-1);
     color: var(--tblr-secondary-color);
     font-size: var(--mp-fs-small);
 }

@@ -264,7 +264,7 @@ onBeforeUnmount(cancelTimer);
 .user-picker-menu {
     top: 100%;
     z-index: 1050;
-    margin-top: 0.25rem;
+    margin-top: var(--mp-space-1);
     background-color: var(--tblr-bg-surface);
     border: var(--tblr-border-width, 1px) solid var(--tblr-border-color);
     box-shadow: var(--tblr-box-shadow-dropdown, var(--tblr-box-shadow));

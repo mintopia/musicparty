@@ -114,7 +114,7 @@ onBeforeUnmount(clearNotice);
 
 .player-status {
     position: absolute;
-    inset-block-start: 12px;
+    inset-block-start: var(--mp-space-3);
     inset-inline-end: 14px;
     z-index: 2;
 }
@@ -135,7 +135,7 @@ onBeforeUnmount(clearNotice);
 }
 
 .player-empty-title {
-    margin: 8px 0 0;
+    margin: var(--mp-space-2) 0 0;
     font-size: 20px;
     font-weight: 650;
     color: #fff;
@@ -154,7 +154,7 @@ onBeforeUnmount(clearNotice);
 
     .player-status {
         inset-block-start: 6px;
-        inset-inline-end: 8px;
+        inset-inline-end: var(--mp-space-2);
     }
 }
 </style>

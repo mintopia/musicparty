@@ -8,6 +8,7 @@
     --mp-space-7: 48px;
     --mp-stage-bg: #16181d;
     --mp-stage-text: #fff;
+    --mp-stage-strong: rgb(255 255 255 / 90%);
     --mp-stage-muted: rgb(255 255 255 / 74%);
     --mp-stage-veil: linear-gradient(rgb(10 10 14 / 50%), rgb(10 10 14 / 78%));
     --mp-art-wash: linear-gradient(135deg, oklch(55% 0.2 250), oklch(62% 0.16 137) 55%, oklch(80% 0.15 25));
@@ -96,13 +97,20 @@
     margin-inline-end: -0.12em;
 }
 
+.mp-art-blank {
+    display: grid;
+    place-items: center;
+    background: var(--mp-deck-surface);
+    color: var(--mp-deck-disabled);
+}
+
 .mp-stage-art {
     flex: none;
     inline-size: 88px;
     block-size: 88px;
     border-radius: 10px;
     background: var(--np-image, var(--mp-art-wash)) center / cover;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+    box-shadow: var(--mp-sleeve-shadow);
 }
 
 @media (max-width: 575.98px) {

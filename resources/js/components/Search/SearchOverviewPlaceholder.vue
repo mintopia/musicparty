@@ -58,7 +58,7 @@ import TrackRowPlaceholder from '@/components/TrackRowPlaceholder.vue';
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: 1rem;
+    gap: var(--mp-space-4);
     text-align: center;
 }
 
@@ -75,7 +75,7 @@ import TrackRowPlaceholder from '@/components/TrackRowPlaceholder.vue';
         align-content: center;
         align-items: center;
         justify-items: start;
-        gap: 0.75rem 1.5rem;
+        gap: var(--mp-space-3) var(--mp-space-5);
         text-align: start;
     }
 

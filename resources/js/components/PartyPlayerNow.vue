@@ -88,7 +88,7 @@ const isCurrentTrack = computed(
             decoding="async"
             @error="failedArt = artUrl"
         />
-        <div v-else class="player-art player-art-blank" data-test="art-blank">
+        <div v-else class="player-art player-art-blank mp-art-blank" data-test="art-blank">
             <i class="ti ti-vinyl" aria-hidden="true"></i>
         </div>
         <div class="player-text">
@@ -120,7 +120,7 @@ const isCurrentTrack = computed(
 
 <style scoped>
 .wham-stage {
-    padding: 26px 24px 8px;
+    padding: 26px var(--mp-space-5) var(--mp-space-2);
     text-align: center;
 }
 
@@ -148,10 +148,10 @@ const isCurrentTrack = computed(
 .wham-track img {
     inline-size: 72px;
     block-size: 72px;
-    border-radius: 6px;
+    border-radius: var(--mp-radius);
     object-fit: cover;
     box-shadow:
-        0 0 0 2px rgba(255, 255, 255, 0.9),
+        0 0 0 2px var(--mp-stage-strong),
         0 8px 20px rgba(0, 0, 0, 0.35);
 }
 
@@ -163,7 +163,7 @@ const isCurrentTrack = computed(
 }
 
 .wham-track span {
-    color: rgba(255, 255, 255, 0.9);
+    color: var(--mp-stage-strong);
     font-size: 0.875rem;
 }
 
@@ -172,7 +172,7 @@ const isCurrentTrack = computed(
     align-items: center;
     justify-content: center;
     gap: 10px;
-    padding: 14px 0 16px;
+    padding: 14px 0 var(--mp-space-4);
     --playback-progress-height: 4px;
     --playback-progress-track: rgba(255, 255, 255, 0.28);
     --playback-progress-fill-color: #fff;
@@ -192,7 +192,7 @@ const isCurrentTrack = computed(
 
 @media (max-width: 575px) {
     .wham-stage {
-        padding: 20px 12px 6px;
+        padding: 20px var(--mp-space-3) 6px;
     }
 
     .wham-stage.has-status {
@@ -214,7 +214,7 @@ const isCurrentTrack = computed(
     grid-template-columns: var(--art) minmax(0, 1fr);
     grid-template-rows: 1fr auto auto;
     column-gap: 20px;
-    padding: 20px 20px 16px;
+    padding: 20px 20px var(--mp-space-4);
 }
 
 .player-art {
@@ -223,16 +223,12 @@ const isCurrentTrack = computed(
     display: block;
     inline-size: var(--art);
     block-size: var(--art);
-    border-radius: 6px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    border-radius: var(--mp-radius);
+    box-shadow: var(--mp-sleeve-shadow);
     object-fit: cover;
 }
 
 .player-art-blank {
-    display: grid;
-    place-items: center;
-    background: rgba(255, 255, 255, 0.08);
-    color: rgba(255, 255, 255, 0.5);
     font-size: calc(var(--art) * 0.33);
 }
 
@@ -274,7 +270,7 @@ const isCurrentTrack = computed(
 }
 
 .player-artists {
-    margin-block-start: 4px;
+    margin-block-start: var(--mp-space-1);
     font-size: 16px;
     color: rgba(255, 255, 255, 0.88);
 }
@@ -291,9 +287,9 @@ const isCurrentTrack = computed(
     gap: 10px;
     grid-column: 2;
     grid-row: 2;
-    margin-block-start: 8px;
+    margin-block-start: var(--mp-space-2);
     --playback-progress-height: 4px;
-    --playback-progress-track: rgba(255, 255, 255, 0.2);
+    --playback-progress-track: var(--mp-deck-track);
     --playback-progress-fill-color: #fff;
 }
 
@@ -309,7 +305,7 @@ const isCurrentTrack = computed(
     min-inline-size: 2.6em;
     font-variant-numeric: tabular-nums;
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.72);
+    color: var(--mp-deck-muted);
 }
 
 .player-time.end {
@@ -330,7 +326,7 @@ const isCurrentTrack = computed(
     flex: 1;
     min-inline-size: 0;
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.75);
+    color: var(--mp-stage-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -343,8 +339,8 @@ const isCurrentTrack = computed(
 
 @media (max-width: 575px) {
     .player-main {
-        column-gap: 12px;
-        padding: 14px 14px 12px;
+        column-gap: var(--mp-space-3);
+        padding: 14px 14px var(--mp-space-3);
     }
 
     .player-art {
@@ -357,7 +353,7 @@ const isCurrentTrack = computed(
     }
 
     .player-progress {
-        margin-block-start: 12px;
+        margin-block-start: var(--mp-space-3);
     }
 
     .player-title {

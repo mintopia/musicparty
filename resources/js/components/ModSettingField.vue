@@ -164,7 +164,7 @@ function onInput(event: Event): void {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 16rem);
     align-items: center;
-    gap: 0.25rem 1.5rem;
+    gap: var(--mp-space-1) var(--mp-space-5);
     padding: 0.625rem 0;
     border-bottom: 1px solid var(--tblr-border-color);
 }

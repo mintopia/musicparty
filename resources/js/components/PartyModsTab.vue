@@ -145,21 +145,21 @@ function generalErrors(modCode: string): string[] {
 
 <style scoped>
 .mod-group + .mod-group {
-    margin-top: 2rem;
+    margin-top: var(--mp-space-6);
 }
 
 .mod-group-heading {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--mp-space-2);
     margin: 0;
     font-size: 1.125rem;
     font-weight: 700;
 }
 
 .mod-group-count {
-    padding: 0 0.5rem;
-    border-radius: 999px;
+    padding: 0 var(--mp-space-2);
+    border-radius: var(--mp-radius-pill);
     background: var(--tblr-bg-surface-secondary);
     color: var(--tblr-secondary);
     font-size: 0.75rem;

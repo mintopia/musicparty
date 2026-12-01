@@ -69,8 +69,8 @@ function regenerate(): void {
 
 <style scoped>
 .notification-secret {
-    margin-top: 1rem;
-    padding: 0.875rem 1rem;
+    margin-top: var(--mp-space-4);
+    padding: 0.875rem var(--mp-space-4);
     border: 1px solid var(--tblr-border-color);
     border-radius: var(--tblr-border-radius);
     background: var(--tblr-bg-surface);
@@ -80,7 +80,7 @@ function regenerate(): void {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: var(--mp-space-2);
 }
 
 .notification-secret-title {
@@ -90,12 +90,12 @@ function regenerate(): void {
 }
 
 .notification-secret-reveal {
-    margin: 0.5rem 0 0;
+    margin: var(--mp-space-2) 0 0;
     word-break: break-all;
 }
 
 .notification-secret-note {
-    margin: 0.5rem 0 0;
+    margin: var(--mp-space-2) 0 0;
     color: var(--tblr-secondary);
     font-size: 0.875rem;
 }

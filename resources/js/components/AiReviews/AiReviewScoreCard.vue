@@ -148,7 +148,7 @@ const scoreExplanation = computed(() => {
     position: relative;
     display: flex;
     justify-content: space-between;
-    margin-top: 0.5rem;
+    margin-top: var(--mp-space-2);
     height: 1.25rem;
 }
 

@@ -48,7 +48,7 @@ const requestParts = computed(() => requestBlocks(props.review.request));
     content: '';
     width: 0.45rem;
     height: 0.45rem;
-    margin-inline-end: 0.75rem;
+    margin-inline-end: var(--mp-space-3);
     border: solid currentcolor;
     border-width: 0 2px 2px 0;
     transform: rotate(-45deg);

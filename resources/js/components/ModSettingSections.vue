@@ -98,7 +98,7 @@ const advancedHasError = computed(() => advanced.value?.fields.some((f) => props
 .mod-section {
     display: grid;
     grid-template-columns: minmax(0, 14.5rem) minmax(0, 1fr);
-    gap: 0.75rem 2.5rem;
+    gap: var(--mp-space-3) 2.5rem;
     padding: 1.375rem 1.25rem;
     border-top: 1px solid var(--tblr-border-color);
 }
@@ -110,7 +110,7 @@ const advancedHasError = computed(() => advanced.value?.fields.some((f) => props
 }
 
 .mod-section-intro p {
-    margin: 0.25rem 0 0;
+    margin: var(--mp-space-1) 0 0;
     color: var(--tblr-secondary);
     font-size: 0.8125rem;
     line-height: 1.5;
@@ -141,7 +141,7 @@ const advancedHasError = computed(() => advanced.value?.fields.some((f) => props
 .mod-advanced > summary {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: var(--mp-space-3);
     min-block-size: 48px;
     padding: 0.875rem 1.25rem;
     cursor: pointer;
@@ -167,7 +167,7 @@ const advancedHasError = computed(() => advanced.value?.fields.some((f) => props
 }
 
 .mod-advanced .mod-section {
-    padding-block-start: 0.25rem;
+    padding-block-start: var(--mp-space-1);
     border-top: 0;
 }
 

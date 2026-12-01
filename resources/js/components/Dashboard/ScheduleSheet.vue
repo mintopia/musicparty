@@ -293,7 +293,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown));
     z-index: 1060;
     max-block-size: 100dvh;
     overflow-y: auto;
-    padding: 12px 16px 16px;
+    padding: var(--mp-space-3) var(--mp-space-4) var(--mp-space-4);
     background: var(--tblr-bg-surface);
     color: var(--tblr-body-color);
     border-radius: 16px 16px 0 0;
@@ -313,14 +313,14 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown));
     inline-size: 40px;
     block-size: 4px;
     margin: 0 auto;
-    border-radius: 4px;
+    border-radius: var(--mp-radius-sm);
     background: var(--tblr-border-color);
 }
 .sched-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--mp-space-3);
 }
 .sched-head h2 {
     margin: 0;
@@ -335,7 +335,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown));
     opacity: 0.7;
 }
 .sched-hint {
-    margin: 6px 0 4px;
+    margin: 6px 0 var(--mp-space-1);
     font-size: 0.8125rem;
     color: var(--tblr-secondary-color);
 }
@@ -343,7 +343,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown));
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 4px;
+    margin-bottom: var(--mp-space-1);
 }
 .cal-nav .btn {
     inline-size: 44px;
@@ -358,7 +358,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown));
 .cal-wk span {
     font-size: 0.75rem;
     color: var(--tblr-secondary-color);
-    padding-block: 4px;
+    padding-block: var(--mp-space-1);
 }
 .cal-day {
     block-size: 44px;
@@ -397,22 +397,22 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown));
     display: block;
     font-size: 0.8125rem;
     font-weight: 600;
-    margin-bottom: 4px;
+    margin-bottom: var(--mp-space-1);
 }
 .sched-chips {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-top: 8px;
+    margin-top: var(--mp-space-2);
 }
 .sched-chips .btn {
     min-block-size: 44px;
 }
 .sched-sum {
     display: flex;
-    gap: 8px;
+    gap: var(--mp-space-2);
     align-items: flex-start;
-    margin: 14px 0 12px;
+    margin: 14px 0 var(--mp-space-3);
     font-size: 0.875rem;
     font-weight: 500;
 }
@@ -424,7 +424,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown));
 .sched-acts {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--mp-space-2);
 }
 .sched-acts .btn {
     min-block-size: 44px;
@@ -439,9 +439,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown));
         inline-size: 340px;
         max-inline-size: calc(100vw - 32px);
         max-block-size: calc(100dvh - 32px);
-        padding: 16px;
+        padding: var(--mp-space-4);
         border: 1px solid var(--tblr-border-color);
-        border-radius: 14px;
+        border-radius: var(--mp-radius-panel);
         box-shadow: 0 12px 40px rgb(0 0 0 / 22%);
     }
     .sched-sheet.is-anchored {

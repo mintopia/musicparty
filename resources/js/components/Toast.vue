@@ -105,7 +105,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout));
     color: inherit;
     font-weight: 600;
     text-decoration: underline;
-    padding: 0.5rem 0.75rem;
+    padding: var(--mp-space-2) var(--mp-space-3);
     min-block-size: 44px;
 }
 

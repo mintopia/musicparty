@@ -20,8 +20,8 @@ const imageVar = computed(() => (props.image ? cssUrl(props.image) : 'none'));
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    background-color: #16181d;
-    color: #fff;
+    background-color: var(--mp-stage-bg);
+    color: var(--mp-stage-text);
 }
 
 .now-playing-backdrop::before {
@@ -29,7 +29,7 @@ const imageVar = computed(() => (props.image ? cssUrl(props.image) : 'none'));
     position: absolute;
     inset: -40px;
     z-index: -2;
-    background: var(--np-image) center / cover no-repeat;
+    background: var(--np-image, var(--mp-art-wash)) center / cover no-repeat;
     filter: blur(36px) saturate(1.2);
     opacity: 0.55;
 }
@@ -39,7 +39,7 @@ const imageVar = computed(() => (props.image ? cssUrl(props.image) : 'none'));
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: linear-gradient(rgba(10, 10, 14, 0.55), rgba(10, 10, 14, 0.8));
+    background: var(--mp-stage-veil);
 }
 
 .now-playing-backdrop.is-wham {

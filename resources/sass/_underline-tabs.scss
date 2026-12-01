@@ -1,6 +1,6 @@
 .underline-tabs {
     display: flex;
-    gap: 1.5rem;
+    gap: var(--mp-space-5);
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
@@ -13,7 +13,7 @@
 
 .underline-tab {
     margin-bottom: -1px;
-    padding: 0.5rem 0;
+    padding: var(--mp-space-2) 0;
     border: 0;
     border-bottom: 2px solid transparent;
     background: none;
@@ -42,7 +42,7 @@
 
 @media (max-width: 575.98px) {
     .underline-tabs {
-        gap: 1rem;
+        gap: var(--mp-space-4);
     }
 }
 
@@ -108,7 +108,7 @@
         min-block-size: 44px;
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: var(--mp-space-2);
         padding-inline-start: 0;
     }
 

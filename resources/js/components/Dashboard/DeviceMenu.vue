@@ -274,7 +274,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick));
     gap: 10px;
     max-width: 100%;
     min-width: 0;
-    padding: 6px 10px 6px 8px;
+    padding: 6px 10px 6px var(--mp-space-2);
     border-radius: 10px;
     border: 1px solid var(--mp-deck-border-strong);
     background: var(--mp-deck-raised);
@@ -295,7 +295,7 @@ button.devchip:hover {
     outline-offset: 2px;
 }
 .devchip.is-static {
-    padding-inline-end: 12px;
+    padding-inline-end: var(--mp-space-3);
 }
 .devchip > .ti:first-child {
     font-size: 1.3rem;
@@ -338,7 +338,7 @@ button.devchip:hover {
     inset-block-end: calc(100% + 12px);
     width: 320px;
     padding: 10px;
-    border-radius: 12px;
+    border-radius: var(--mp-radius-tile);
     background: var(--mp-deck-menu);
     border: 1px solid var(--mp-deck-border-strong);
     box-shadow: 0 16px 40px var(--mp-deck-shadow);
@@ -357,7 +357,7 @@ button.devchip:hover {
 .curdev {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--mp-space-3);
     padding: 10px;
     margin-block-end: 10px;
     border-radius: 10px;
@@ -402,14 +402,14 @@ button.devchip:hover {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 2px 4px 8px;
+    padding: 0 2px var(--mp-space-1) var(--mp-space-2);
 }
 .iconbtn {
     display: inline-grid;
     place-items: center;
     width: 28px;
     height: 28px;
-    border-radius: 6px;
+    border-radius: var(--mp-radius);
     border: 0;
     background: transparent;
     color: var(--mp-deck-muted);
@@ -421,15 +421,15 @@ button.devchip:hover {
 }
 .devs {
     display: grid;
-    gap: 4px;
+    gap: var(--mp-space-1);
 }
 .dev {
     display: flex;
     align-items: center;
     gap: 10px;
     width: 100%;
-    padding: 7px 8px;
-    border-radius: 8px;
+    padding: 7px var(--mp-space-2);
+    border-radius: var(--mp-radius-control);
     border: 1px solid transparent;
     background: transparent;
     color: var(--mp-deck-text);
@@ -481,12 +481,12 @@ button.devchip:hover {
 }
 .none,
 .hint {
-    margin: 8px 8px 2px;
+    margin: var(--mp-space-2) var(--mp-space-2) 2px;
     font-size: 0.72rem;
     color: var(--mp-deck-muted);
 }
 .err {
-    margin: 8px 8px 2px;
+    margin: var(--mp-space-2) var(--mp-space-2) 2px;
     font-size: 0.78rem;
     color: var(--mp-deck-accent-danger);
 }

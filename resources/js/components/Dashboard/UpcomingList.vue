@@ -207,6 +207,7 @@ async function vote(request: DashboardRequest, value: number): Promise<void> {
                         </div>
                         <div v-if="!request.sent" class="col-auto votes">
                             <VoteControl
+                                class="mp-vote-pill"
                                 :score="request.score"
                                 :vote="request.vote"
                                 :can-downvote="canDownvote"
@@ -265,11 +266,6 @@ async function vote(request: DashboardRequest, value: number): Promise<void> {
 .votes {
     min-width: 88px;
 }
-.votes :deep(.vote-control) {
-    background: var(--tblr-bg-surface-secondary);
-    border-radius: 99px;
-    padding: 2px 4px;
-}
 .pos {
     inline-size: 2.5ch;
     padding-inline: 0 !important;
@@ -314,7 +310,7 @@ async function vote(request: DashboardRequest, value: number): Promise<void> {
     align-items: center;
     gap: 6px;
     padding: 2px 10px;
-    border-radius: 99px;
+    border-radius: var(--mp-radius-pill);
     font-size: 0.8125rem;
     font-weight: 600;
     background: color-mix(in oklab, var(--tblr-yellow) 22%, var(--tblr-bg-surface));
@@ -327,14 +323,14 @@ async function vote(request: DashboardRequest, value: number): Promise<void> {
 .by .credit {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--mp-space-1);
 }
 @media (max-width: 767.98px) {
     .qrow {
         --tblr-gutter-x: 0;
         --tblr-gutter-y: 8px;
         margin-inline: 0;
-        column-gap: 12px;
+        column-gap: var(--mp-space-3);
     }
     .qrow > * {
         padding-inline: 0;
@@ -351,11 +347,6 @@ async function vote(request: DashboardRequest, value: number): Promise<void> {
     .qbreak {
         flex-basis: 100%;
         height: 0;
-    }
-    .qrow > .votes :deep(.vote-control) {
-        background: var(--tblr-bg-surface-secondary);
-        border-radius: 99px;
-        padding: 2px 4px;
     }
     .qrow > .votes {
         order: 1;
