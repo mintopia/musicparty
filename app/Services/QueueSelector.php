@@ -58,11 +58,29 @@ class QueueSelector
 
     protected function sendNextRequests(Party $party): void
     {
+        $lock = Cache::lock("party.{$party->id}.queue-select", 30);
+        if (! $lock->get()) {
+            Log::debug("{$party}: Another worker is already selecting");
+
+            return;
+        }
+
+        try {
+            $this->sendNextRequestsLocked($party);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    protected function sendNextRequestsLocked(Party $party): void
+    {
         Log::debug("{$party}: Checking if we need to add tracks to queue");
         $current = $party->fresh() ?? $party;
         $provider = $this->providers->forParty($party, Purpose::Control);
         $state = app(PlaybackStatus::class)->recall($party);
-        $depth = $this->knownDepth($current, $state) ?? $provider->queueDepth($this->playedTrackIds($party));
+        $played = $this->playedTrackIds($party);
+        $inFlight = $this->inFlightTrackIds($party, $state, $played);
+        $depth = $this->knownDepth($current, $state, $inFlight) ?? $this->withInFlight($provider->queueDepth($played), $inFlight);
         $this->rememberDepth($party, $state, $depth);
         Log::debug("{$party}: Queue contains {$depth} tracks after the current one");
         $toAdd = self::QUEUE_LENGTH - $depth;
@@ -96,6 +114,7 @@ class QueueSelector
             Log::info("{$party}: Adding {$request->song} to queue");
             $track = $request->song->toTrack();
             $provider->sendToPlayer($track);
+            $this->rememberInFlight($party, $track->id);
             $request->queued_at = Carbon::now();
             $request->save();
             if ($current->history_playlist_id !== null) {
@@ -108,21 +127,59 @@ class QueueSelector
     /**
      * The queue depth known without asking the provider: a pushed Player reports its own upcoming tracks, and otherwise
      * the last depth read for the same current track stands while it still holds a track.
+     *
+     * @param  list<string>  $inFlight
      */
-    protected function knownDepth(Party $party, ?PlaybackState $state): ?int
+    protected function knownDepth(Party $party, ?PlaybackState $state, array $inFlight): ?int
     {
         if ($state === null) {
             return null;
         }
         if ($state->source === PlaybackSource::Encore && $party->isEncoreActive() && $state->upcomingTrackIds !== null) {
-            return count(array_filter($state->upcomingTrackIds, fn (string $id): bool => $id !== $state->trackId));
+            return count(array_unique([...array_filter($state->upcomingTrackIds, fn (string $id): bool => $id !== $state->trackId), ...$inFlight]));
         }
         $last = Cache::get($this->depthKey($party));
         if (is_array($last) && $last['trackId'] === $state->trackId && $last['depth'] >= self::QUEUE_LENGTH) {
-            return $last['depth'];
+            return $this->withInFlight($last['depth'], $inFlight);
         }
 
         return null;
+    }
+
+    /**
+     * Tracks sent to the player that it may not have reported yet, minus those now current or already played.
+     *
+     * @param  list<string>  $played
+     * @return list<string>
+     */
+    protected function inFlightTrackIds(Party $party, ?PlaybackState $state, array $played): array
+    {
+        $stored = Cache::get($this->inFlightKey($party));
+        $ids = array_values(array_diff(is_array($stored) ? $stored : [], $played, [$state?->trackId]));
+        if ($ids !== $stored) {
+            Cache::put($this->inFlightKey($party), $ids, 120);
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @param  list<string>  $inFlight
+     */
+    protected function withInFlight(int $depth, array $inFlight): int
+    {
+        return $inFlight === [] ? $depth : max($depth, count($inFlight));
+    }
+
+    protected function rememberInFlight(Party $party, string $trackId): void
+    {
+        $stored = Cache::get($this->inFlightKey($party));
+        Cache::put($this->inFlightKey($party), array_values(array_unique([...(is_array($stored) ? $stored : []), $trackId])), 120);
+    }
+
+    protected function inFlightKey(Party $party): string
+    {
+        return "party.{$party->id}.queue-in-flight";
     }
 
     /**

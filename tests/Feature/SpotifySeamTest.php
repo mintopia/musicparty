@@ -147,6 +147,7 @@ it('selects weighted queue songs exactly with a seeded randomizer', function () 
         $s->save();
     }
     $fake->calls = [];
+    Cache::flush();
     app()->forgetInstance(FakeMusicProvider::class);
     app()->bind(Randomizer::class, fn () => new Randomizer(new Mt19937(7)));
     seamQueueTracks($party->refresh());
