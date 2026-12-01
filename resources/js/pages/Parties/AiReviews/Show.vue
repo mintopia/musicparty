@@ -102,8 +102,8 @@ function decide(url: string | null): void {
         </p>
         <span class="visually-hidden" data-test="review-title">{{ review.track.title }}</span>
 
-        <div class="row g-4 mb-4">
-            <div class="col-lg-8 d-flex flex-column gap-4">
+        <div class="review-grid mb-4">
+            <div class="review-main d-flex flex-column gap-4">
                 <div class="card" data-test="verdict">
                     <div
                         class="card-body"
@@ -161,13 +161,13 @@ function decide(url: string | null): void {
                 </div>
             </div>
 
-            <div class="col-lg-4 d-flex flex-column gap-4">
+            <div class="review-side d-flex flex-column gap-4">
                 <AiReviewFateCard :review="review" />
 
                 <AiReviewDetailsCard :review="review" :criterion-labels="criterionLabels" />
             </div>
 
-            <div class="col-lg-8">
+            <div class="review-raw">
                 <AiReviewRawCard :review="review" />
             </div>
         </div>
@@ -175,6 +175,39 @@ function decide(url: string | null): void {
 </template>
 
 <style scoped>
+.review-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'main' 'side' 'raw';
+    gap: 1.5rem;
+}
+
+.review-main {
+    grid-area: main;
+}
+
+.review-side {
+    grid-area: side;
+}
+
+.review-raw {
+    grid-area: raw;
+    min-width: 0;
+}
+
+@media (min-width: 992px) {
+    .review-grid {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        grid-template-areas: 'main side' 'raw side';
+        align-items: start;
+    }
+
+    .review-side {
+        grid-row: 1 / span 2;
+    }
+}
+
 .meta-line {
     margin-top: -0.75rem;
     margin-bottom: 1.5rem;
