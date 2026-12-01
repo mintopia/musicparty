@@ -94,9 +94,9 @@ function decide(url: string | null): void {
         </PageHead>
         <p class="text-secondary meta-line text-break" data-test="review-meta">
             <span data-test="review-artists">{{ review.track.artists }}</span>
-            <span data-test="review-user"> &middot; requested by {{ review.user ?? 'Unknown' }}</span>
-            <span v-if="review.createdAt" :title="review.createdAt.iso" data-test="review-when">
-                , {{ review.createdAt.human }}</span
+            <span data-test="review-user"> &middot; requested by {{ review.user ?? 'Unknown' }}</span
+            ><span v-if="review.createdAt" :title="review.createdAt.iso" data-test="review-when"
+                >, {{ review.createdAt.human }}</span
             >
         </p>
         <span class="visually-hidden" data-test="review-title">{{ review.track.title }}</span>
@@ -104,13 +104,22 @@ function decide(url: string | null): void {
         <div class="row g-4 mb-4">
             <div class="col-lg-8 d-flex flex-column gap-4">
                 <div class="card" data-test="verdict">
-                    <div class="card-body">
-                        <span class="badge fs-4 py-2 px-3 mb-3" :class="badge.class" data-test="review-outcome">
+                    <div
+                        class="card-body"
+                        :class="{'d-flex flex-wrap align-items-center gap-3': !review.reason}"
+                        data-test="verdict-body"
+                    >
+                        <span
+                            class="badge fs-4 py-2 px-3"
+                            :class="[badge.class, {'mb-3': review.reason}]"
+                            data-test="review-outcome"
+                        >
                             <i class="icon ti me-2" :class="badge.icon" aria-hidden="true"></i>{{ review.outcomeLabel }}
                         </span>
-                        <p class="m-0 fs-2 text-break" data-test="detail-reason">
-                            {{ review.reason ?? 'No reason given' }}
+                        <p v-if="review.reason" class="m-0 fs-2 text-break" data-test="detail-reason">
+                            {{ review.reason }}
                         </p>
+                        <span v-else class="text-secondary" data-test="detail-reason">No reason given</span>
                     </div>
                 </div>
 
@@ -134,16 +143,14 @@ function decide(url: string | null): void {
                             <div
                                 v-for="p in criterionBreakdown"
                                 :key="p.key"
-                                class="row align-items-center g-2 mb-2"
+                                class="probability-row"
                                 data-test="criterion-probability"
                             >
-                                <div class="col-4 col-md-3 text-break">{{ p.label }}</div>
-                                <div class="col">
-                                    <div class="progress" role="presentation">
-                                        <div class="progress-bar" :style="{width: `${p.percent}%`}"></div>
-                                    </div>
+                                <div class="text-break">{{ p.label }}</div>
+                                <div class="progress" role="presentation">
+                                    <div class="progress-bar" :style="{width: `${p.percent}%`}"></div>
                                 </div>
-                                <div class="col-auto tabular-nums text-secondary percent-col">{{ p.percent }}%</div>
+                                <div class="tabular-nums text-secondary text-end">{{ p.percent }}%</div>
                             </div>
                         </div>
                         <p class="small text-secondary mt-3 mb-0">
@@ -191,7 +198,18 @@ function decide(url: string | null): void {
     }
 }
 
-.percent-col {
-    min-width: 3.5rem;
+.probability-row {
+    display: grid;
+    grid-template-columns: minmax(5rem, 12rem) minmax(0, 1fr) 3.25rem;
+    align-items: center;
+    column-gap: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+@media (max-width: 575.98px) {
+    .probability-row {
+        grid-template-columns: minmax(4.5rem, 7rem) minmax(0, 1fr) 3rem;
+        column-gap: 0.5rem;
+    }
 }
 </style>

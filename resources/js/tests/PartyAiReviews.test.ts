@@ -332,6 +332,7 @@ describe('AI review page', () => {
                     flaggedAt: null,
                     playedAt: null,
                 },
+                driver: 'openai-compatible',
                 response: {answers: {suitability: {score: 4, confidence: 0.8}, energy: {value: 'low'}}},
             }),
         );
@@ -394,7 +395,37 @@ describe('AI review page', () => {
 
         expect(wrapper.get('[data-test="detail-error"]').text()).toContain('Decision model responded with HTTP 500');
         expect(wrapper.find('[data-test="raw-response"]').exists()).toBe(false);
+        expect(wrapper.find('[data-test="detail-no-answers"]').exists()).toBe(false);
+    });
+
+    it('drops the model answers on decision-model reviews, as the score and criterion cards show them', () => {
+        const wrapper = mountShow(detail(1));
+
+        expect(wrapper.find('[data-test="answers"]').exists()).toBe(false);
+        expect(wrapper.find('[data-test="detail-no-answers"]').exists()).toBe(false);
+        expect(wrapper.find('[data-test="raw-response"]').exists()).toBe(true);
+    });
+
+    it('shows the no-answers note on other drivers without a response', () => {
+        const wrapper = mountShow(detail(1, {driver: 'openai-compatible', response: null}));
+
         expect(wrapper.get('[data-test="detail-no-answers"]').text()).toContain('No response was received');
+    });
+
+    it('renders a compact verdict row when there is no reason', () => {
+        const compact = mountShow(detail(1, {reason: null}));
+        expect(compact.get('[data-test="verdict-body"]').classes()).toContain('d-flex');
+        expect(compact.get('[data-test="detail-reason"]').text()).toBe('No reason given');
+        expect(compact.get('[data-test="detail-reason"]').classes()).toContain('text-secondary');
+
+        const full = mountShow(detail(1, {reason: 'Fits well'}));
+        expect(full.get('[data-test="verdict-body"]').classes()).not.toContain('d-flex');
+        expect(full.get('[data-test="detail-reason"]').text()).toBe('Fits well');
+    });
+
+    it('attaches the comma to the requester in the meta line', () => {
+        const wrapper = mountShow(detail(1));
+        expect(wrapper.get('[data-test="review-meta"]').text()).toMatch(/requested by \S+, \S/);
     });
 
     it('explains the score against the party threshold and shows the Request fate', () => {

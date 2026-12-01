@@ -6,7 +6,8 @@ import type {AiReviewDetail} from '@/types';
 
 const props = defineProps<{review: AiReviewDetail; criterionLabels: Record<string, string>}>();
 
-const answers = computed(() => answerRows(props.review.response, props.criterionLabels));
+const showsAnswers = computed(() => props.review.driver !== 'decision-model');
+const answers = computed(() => (showsAnswers.value ? answerRows(props.review.response, props.criterionLabels) : []));
 const requestParts = computed(() => requestBlocks(props.review.request));
 const tokens = computed(
     () => `${formatTokens(props.review.promptTokens)} in, ${formatTokens(props.review.completionTokens)} out`,
@@ -33,37 +34,26 @@ const tokens = computed(
             </dl>
             <details v-if="answers.length > 0" class="raw" data-test="answers">
                 <summary>Model answers</summary>
-                <div class="table-responsive mt-2">
-                    <table class="table table-vcenter">
-                        <thead>
-                            <tr>
-                                <th>Question</th>
-                                <th>Answer</th>
-                                <th class="text-end">Confidence</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="answer in answers" :key="answer.id" data-test="answer-row">
-                                <td class="text-break">{{ answer.id }}</td>
-                                <td class="tabular-nums text-break">
-                                    {{ answer.value }}
-                                    <div
-                                        v-if="answer.probabilities.length > 0"
-                                        class="small text-secondary mt-1"
-                                        data-test="answer-probabilities"
-                                    >
-                                        <span v-for="p in answer.probabilities" :key="p.key" class="me-3 text-nowrap"
-                                            >{{ p.label }} {{ p.percent }}%</span
-                                        >
-                                    </div>
-                                </td>
-                                <td class="text-end tabular-nums">{{ answer.confidence ?? '-' }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <dl class="answers mt-2 mb-0">
+                    <div v-for="answer in answers" :key="answer.id" class="answer" data-test="answer-row">
+                        <dt class="text-secondary fw-normal">{{ answer.id }}</dt>
+                        <dd class="tabular-nums m-0">
+                            {{ answer.value }}
+                            <span v-if="answer.confidence" class="text-secondary">({{ answer.confidence }})</span>
+                            <div
+                                v-if="answer.probabilities.length > 0"
+                                class="small text-secondary mt-1 probabilities"
+                                data-test="answer-probabilities"
+                            >
+                                <span v-for="p in answer.probabilities" :key="p.key"
+                                    >{{ p.label }} {{ p.percent }}%</span
+                                >
+                            </div>
+                        </dd>
+                    </div>
+                </dl>
             </details>
-            <p v-else class="text-secondary small mb-2" data-test="detail-no-answers">
+            <p v-else-if="showsAnswers" class="text-secondary small mb-2" data-test="detail-no-answers">
                 {{ review.response ? 'The model returned no per-question answers.' : 'No response was received.' }}
             </p>
             <details class="raw" data-test="raw-request">
@@ -89,6 +79,18 @@ const tokens = computed(
     display: flex;
     align-items: center;
     list-style: none;
+}
+
+.answer {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--tblr-border-color);
+    overflow-wrap: anywhere;
+}
+
+.probabilities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
 }
 
 .raw > summary::before {
