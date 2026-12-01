@@ -117,7 +117,7 @@ function decide(url: string | null): void {
                         >
                             <i class="icon ti me-2" :class="badge.icon" aria-hidden="true"></i>{{ review.outcomeLabel }}
                         </span>
-                        <p v-if="review.reason" class="m-0 fs-2 text-break" data-test="detail-reason">
+                        <p v-if="review.reason" class="m-0 text-break" data-test="detail-reason">
                             {{ review.reason }}
                         </p>
                         <span v-else class="text-secondary" data-test="detail-reason">No reason given</span>
