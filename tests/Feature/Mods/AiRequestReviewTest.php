@@ -938,7 +938,7 @@ describe('Prompt preview data', function () {
 
             expect($compile($suitability, $text))->toBe($payload['questions']['suitability']['instructions'])
                 ->and($compile($criterion, $text))->toBe($payload['questions']['criterion']['instructions'])
-                ->and($compile($system, $text))->toBe((string) (new RequestReviewAgent($text))->instructions())
+                ->and($compile($system, $text))->toBe((string) new RequestReviewAgent($text)->instructions())
                 ->and(array_column($suitability['options'], 'label'))->toBe($payload['questions']['suitability']['criteria'])
                 ->and(array_column($criterion['options'], 'label', 'key'))->toBe($payload['questions']['criterion']['criteria']);
         }
