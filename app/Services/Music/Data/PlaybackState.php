@@ -40,7 +40,9 @@ final readonly class PlaybackState
         foreach ($data as $property => $value) {
             $this->{$property} = $value;
         }
-        $this->upcomingTrackIds ??= null;
+        if (! array_key_exists('upcomingTrackIds', $data)) {
+            $this->upcomingTrackIds = null;
+        }
     }
 
     public function withSource(PlaybackSource $source): self

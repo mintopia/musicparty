@@ -136,6 +136,16 @@ it('ignores an empty Encore queue when Encore is connected but not the active pl
         ->and($this->provider->sentToPlayer())->toBe([]);
 });
 
+it('round-trips a cached playback state through serialization', function (?array $upcoming) {
+    $state = depthState(PlaybackSource::Encore, 'T1', $upcoming);
+
+    expect(unserialize(serialize($state)))->toEqual($state);
+})->with([
+    'unreported queue' => [null],
+    'empty queue' => [[]],
+    'reported queue' => [['X1']],
+]);
+
 it('treats a cached playback state serialized without a queue report as unknown', function () {
     $state = depthState(PlaybackSource::Encore, 'T1', ['X1']);
     $payload = preg_replace('/s:16:"upcomingTrackIds";a:1:\{i:0;s:2:"X1";\}/', '', serialize($state));
