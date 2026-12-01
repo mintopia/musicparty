@@ -13,16 +13,26 @@
 
 use App\Models\Party;
 use App\Models\User;
+use App\Services\Playback\WebPlayerGrants;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Gate;
 
-Broadcast::channel('party.{party}', function ($user, Party $party) {
+Broadcast::channel('party.{party}', fn ($user, Party $party) => true);
+
+Broadcast::channel('party.{party}.owner', fn ($user, Party $party) => $party->canBeManagedBy($user));
+
+Broadcast::channel('party.{party}.managers', fn (User $user, Party $party) => Gate::forUser($user)->allows('moderate', $party));
+
+Broadcast::channel('user.{userId}', fn ($user, int $userId) => (int) $user->id === (int) $userId);
+
+Broadcast::channel('webplayer.{party}', function (User $user, Party $party): bool {
+    if (! Gate::forUser($user)->allows('player', $party)) {
+        return false;
+    }
+
+    app(WebPlayerGrants::class)->record((string) request()->input('socket_id'), "private-webplayer.{$party->code}", $user);
+
     return true;
 });
 
-Broadcast::channel('party.{party}.owner', function($user, Party $party) {
-    return $party->canBeManagedBy($user);
-});
-
-Broadcast::channel('spotifytoken.{userId}', function($user, int $userId) {
-    return $user->id === $userId;
-});
+Broadcast::channel('encore.{code}', fn () => false);

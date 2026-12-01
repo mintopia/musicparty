@@ -61,7 +61,7 @@ return [
         'driver' => env('PULSE_STORAGE_DRIVER', 'database'),
 
         'database' => [
-            'connection' => env('PULSE_DB_CONNECTION', null),
+            'connection' => env('PULSE_DB_CONNECTION'),
             'chunk' => 1000,
         ],
     ],
@@ -135,7 +135,6 @@ return [
             'ignore' => [
                 '/^laravel:pulse:/', // Internal Pulse keys...
                 '/^illuminate:/', // Internal Laravel keys...
-                '/^telescope:/', // Internal Telescope keys...
                 '/^nova/', // Internal Nova keys...
                 '/^.+@.+\|(?:(?:\d+\.\d+\.\d+\.\d+)|[0-9a-fA-F:]+)(?::timer)?$/', // Breeze / Jetstream authentication rate limiting...
                 '/^[a-zA-Z0-9]{40}$/', // Session IDs...
@@ -165,7 +164,7 @@ return [
 
         Recorders\Servers::class => [
             'server_name' => env('PULSE_SERVER_NAME', gethostname()),
-            'directories' => explode(':', env('PULSE_SERVER_DIRECTORIES', '/')),
+            'directories' => explode(':', (string) env('PULSE_SERVER_DIRECTORIES', '/')),
         ],
 
         Recorders\SlowJobs::class => [

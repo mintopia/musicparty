@@ -56,7 +56,7 @@ return [
 
     'prefix' => env(
         'HORIZON_PREFIX',
-        Str::slug(env('APP_NAME', 'laravel'), '_').'_horizon:'
+        Str::slug((string) env('APP_NAME', 'laravel'), '_').'_horizon:'
     ),
 
     /*
@@ -85,6 +85,7 @@ return [
 
     'waits' => [
         'redis:default' => 60,
+        'redis:partyupdates' => 30,
     ],
 
     /*
@@ -119,7 +120,6 @@ return [
     */
 
     'silenced' => [
-        \Laravel\Telescope\Jobs\ProcessPendingUpdates::class,
     ],
 
     /*
@@ -182,14 +182,25 @@ return [
     'defaults' => [
         'supervisor-1' => [
             'connection' => 'redis',
-            'queue' => ['default', 'partyupdates'],
-            'balance' => 'auto',
-            'autoScalingStrategy' => 'time',
+            'queue' => ['default'],
+            'balance' => 'simple',
             'maxProcesses' => 1,
             'maxTime' => 0,
             'maxJobs' => 0,
             'memory' => 128,
-            'tries' => 1,
+            'tries' => 3,
+            'timeout' => 60,
+            'nice' => 0,
+        ],
+        'supervisor-partyupdates' => [
+            'connection' => 'redis',
+            'queue' => ['partyupdates'],
+            'balance' => 'simple',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 128,
+            'tries' => 3,
             'timeout' => 60,
             'nice' => 0,
         ],
@@ -198,15 +209,19 @@ return [
     'environments' => [
         'production' => [
             'supervisor-1' => [
-                'maxProcesses' => 10,
-                'balanceMaxShift' => 1,
-                'balanceCooldown' => 3,
+                'maxProcesses' => 6,
+            ],
+            'supervisor-partyupdates' => [
+                'maxProcesses' => 3,
             ],
         ],
 
         'local' => [
             'supervisor-1' => [
                 'maxProcesses' => 3,
+            ],
+            'supervisor-partyupdates' => [
+                'maxProcesses' => 2,
             ],
         ],
     ],

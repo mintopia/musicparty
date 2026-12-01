@@ -10,22 +10,20 @@ use App\Models\PlayedSong;
 
 class SongRatingController extends Controller
 {
-    public function store(SongRatingRequest $request, Party $party, PlayedSong $playedsong)
+    public function store(SongRatingRequest $request, Party $party, PlayedSong $playedsong): PlayedSongResource
     {
+        $user = $this->resolveAuthenticatedUser($request);
+        abort_unless($party->canParticipate($user), 403);
         $current = $playedsong->party->current();
-        if ($current->id != $playedsong->id) {
+        if ($current === null || ! $current->is($playedsong)) {
             abort(400);
         }
-        $rating = null;
-        if ($request->input('rating') < 0) {
-            $rating = $playedsong->dislike($request->user());
-        } elseif ($request->input('rating') > 0) {
-            $rating = $playedsong->like($request->user());
-        }
-        $resource = new PlayedSongResource($playedsong);
-        $resource->augment((object)[
+        $rating = $playedsong->setRating($user, $request->integer('rating'));
+        $resource = new PlayedSongResource($playedsong->refresh());
+        $resource->augment((object) [
             'rating' => $rating,
         ]);
+
         return $resource;
     }
 }

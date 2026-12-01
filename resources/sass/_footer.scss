@@ -1,0 +1,154 @@
+// Applied Entropy compact footer (DESIGN.md "Footers"), in the app's own typeface. Sits in the original footer
+// element and container. Colours follow the active theme's tokens; the mark variant
+// follows the theme's dark mode.
+.ae-footer {
+    --ae-footer-muted: color-mix(in srgb, var(--tblr-body-color) 80%, var(--tblr-body-bg));
+    color: var(--ae-footer-muted);
+    font-size: 14px;
+    line-height: 1.5;
+    padding-block: var(--mp-space-6);
+
+    a {
+        color: inherit;
+        font-weight: 500;
+        text-decoration: none;
+
+        &:hover {
+            color: var(--tblr-body-color);
+            text-decoration: underline;
+        }
+
+        &:focus-visible {
+            border-radius: 2px;
+            outline: 3px solid var(--tblr-body-color);
+            outline-offset: 3px;
+        }
+    }
+}
+
+.ae-footer .container-xl {
+    container-type: inline-size;
+}
+
+.ae-footer__stack {
+    display: grid;
+    gap: var(--mp-space-3);
+    justify-items: center;
+    text-align: center;
+}
+
+.ae-footer__pair {
+    display: grid;
+    gap: var(--mp-space-2);
+}
+
+.ae-footer__site-links,
+.ae-footer__meta {
+    margin: 0;
+}
+
+.ae-footer__dot {
+    margin-inline: 0.375rem;
+    opacity: 0.55;
+}
+
+@container (min-width: 40rem) {
+    .ae-footer__pair {
+        display: block;
+    }
+
+    .ae-footer__site-links,
+    .ae-footer__meta {
+        display: inline;
+    }
+
+    .ae-footer__site-links + .ae-footer__meta::before {
+        content: '\00B7';
+        margin-inline: var(--mp-space-2);
+        opacity: 0.55;
+    }
+}
+
+.ae-credit {
+    align-items: center;
+    display: inline-flex;
+    gap: var(--mp-space-2);
+}
+
+.ae-credit__mark {
+    height: 20px;
+    width: auto;
+}
+
+.ae-footer__mark--dark {
+    display: none;
+}
+
+[data-bs-theme='dark'] .ae-footer__mark--light {
+    display: none;
+}
+
+[data-bs-theme='dark'] .ae-footer__mark--dark {
+    display: block;
+}
+
+.ae-sidebar-credit {
+    justify-content: center;
+    margin-top: auto;
+    padding: 1.25rem var(--mp-space-3) var(--mp-space-5);
+    color: rgb(255 255 255 / 60%);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+        color: #fff;
+    }
+
+    .ae-credit__mark {
+        height: 18px;
+    }
+}
+
+@media (min-width: 992px) {
+    .navbar-vertical.navbar-expand-lg > .container-fluid {
+        min-height: 100%;
+    }
+
+    .navbar-vertical.navbar-expand-lg #sidebar-menu {
+        flex: 1 0 auto;
+    }
+}
+
+.ae-cover {
+    position: relative;
+}
+
+.ae-cover-chip {
+    position: absolute;
+    right: var(--mp-space-5);
+    bottom: var(--mp-space-5);
+    padding: var(--mp-space-2) 0.875rem var(--mp-space-2) 0.625rem;
+    border-radius: var(--mp-radius-pill);
+    background: rgb(10 14 22 / 72%);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover {
+        background: rgb(10 14 22 / 88%);
+        color: #fff;
+    }
+
+    &:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 2px;
+    }
+
+    .ae-credit__mark {
+        height: 18px;
+    }
+}

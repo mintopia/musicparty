@@ -15,14 +15,20 @@ class RemovedEvent implements ShouldBroadcast
     use InteractsWithSockets;
     use SerializesModels;
 
-    public function __construct(protected Party $party, protected int $id)
+    protected int $version;
+
+    public function __construct(protected Party $party, protected int $id, protected bool $played = false)
     {
+        $this->version = (int) (microtime(true) * 1_000_000);
     }
 
-    public function broadcastWith()
+    /** @return array{id: int, played: bool, version: int} */
+    public function broadcastWith(): array
     {
         return [
             'id' => $this->id,
+            'played' => $this->played,
+            'version' => $this->version,
         ];
     }
 

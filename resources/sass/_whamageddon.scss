@@ -1,0 +1,34 @@
+:root {
+    --wham-from: #7a0f1c;
+    --wham-to: #a3122a;
+    --wham-deep: #6b0b18;
+    --wham-ink: #8f1024;
+    --wham-field: linear-gradient(100deg, var(--wham-from), var(--wham-to));
+}
+
+.wham-word {
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1.05;
+    text-transform: uppercase;
+    color: #fff;
+    overflow-wrap: normal;
+}
+
+.wham-tag {
+    display: inline-block;
+    flex: none;
+    padding: 2px 9px;
+    border-radius: var(--mp-radius-sm);
+    background: #fff;
+    color: var(--wham-ink);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.wham-tag .inc {
+    font-weight: 700;
+}

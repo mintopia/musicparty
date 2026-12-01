@@ -1,235 +1,245 @@
-<template>
-    <div class="player p-0 vh-100 w-100 bg-black text-white">
-        <div class="blur-bg p-3 vh-100 w-100" v-bind:style="getBackgroundImageStyle()">
-            <h1 class="d-flex mb-5">
-                <div class="col">
-                    <template v-if="state !== null">{{ state.name }}</template>
-                </div>
-                <div class="col-auto text-end">
-                    {{ code }}
-                </div>
-            </h1>
-            <div class="container-xl-fluid d-flex">
-                <div class="col-xl-8 offset-xl-2 mt-auto">
-                    <template v-if="state && state.now !== null">
-                        <div class="row">
-                            <div class="col-auto">
-                                <img class="albumart" v-bind:src="state.now.album.image_url" />
-                            </div>
-                            <div class="col fs-1 pt-4">
-                                <div class="fs-0 pb-3 overflow-hidden"><strong>{{ state.now.name }}</strong></div>
-                                <div class="pb-2 overflow-hidden">
-                                    <i class="icon-lg ti ti-users fs-1"></i>
-                                    {{ combineArtists(state.now.artists) }}
-                                </div>
-                                <div class="pb-2 overflow-hidden">
-                                    <i class="icon-lg ti ti-vinyl fs-1"></i>
-                                    {{ state.now.album.name }}
-                                </div>
-                                <div class="pb-2 overflow-hidden" v-if="state.current && state.current.spotify_id === state.now.spotify_id">
-                                    <i class="icon-lg ti ti-music-question fs-1"></i>
-                                    <template v-if="state.current.user !== null">
-                                        Requested by {{ state.current.user }}
-                                    </template>
-                                    <template v-else>
-                                        Fallback Track
-                                    </template>
-                                </div>
-                                <div class="pb-3 overflow-hidden">
-                                    <i class="icon-lg fs-1 ti ti-heart"></i>
-                                    {{ state.current.rating }}
-                                </div>
-                                <div class="progress">
-                                    <div class="progress-bar smooth-progress-bar" role="progressbar" v-bind:style="`width: ${progress}%;`"></div>
-                                </div>
-                                <div class="d-flex">
-                                    <div class="col">
-                                        {{ currentTime }}
-                                    </div>
-                                    <div class="col text-end">
-                                        {{  endTime }}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <h2 v-if="state.next !== null" class="mt-4">Next</h2>
-                        <div v-if="state.next !== null" class="row text-muted">
-                            <div class="col-auto">
-                                <img class="albumart-small" v-bind:src="state.next.album.image_url" />
-                            </div>
-                            <div class="col fs-1 pt-4">
-                                <div class="fs-0 pb-3 overflow-hidden"><strong>{{ state.next.name }}</strong></div>
-                                <div class="pb-2 overflow-hidden">
-                                    <i class="icon-lg ti ti-users fs-1"></i>
-                                    {{ combineArtists(state.next.artists) }}
-                                </div>
-                                <div class="pb-2 overflow-hidden">
-                                    <i class="icon-lg ti ti-vinyl fs-1"></i>
-                                    {{ state.next.album.name }}
-                                </div>
-                                <div class="pb-3 overflow-hidden">
-                                    <i class="icon-lg ti ti-music-question fs-1"></i>
-                                    <template v-if="state.next.user !== null">
-                                        Requested by {{ state.next.user }}
-                                    </template>
-                                    <template v-else>
-                                        Fallback Track
-                                    </template>
-                                </div>
-                            </div>
-                        </div>
-                    </template>
-                    <template v-else>
-                        <div class="empty text-muted fs-0">
-                            <i class="icon icon-lg ti ti-music-off"></i>
-                            There is nothing playing
-                        </div>
-                    </template>
-                </div>
-            </div>
-            <div class="qr" v-if="state && state.show_qrcode">
-                <img v-bind:src="qrCodeUrl" />
-            </div>
-        </div>
-    </div>
-</template>
-<style>
-    .player {
-        overflow: hidden;
-        padding: 1em;
+<script setup lang="ts">
+import {computed, onBeforeUnmount, ref, watch} from 'vue';
+import NowPlayingBackdrop from '@/components/NowPlayingBackdrop.vue';
+import PlayerStatusPill from '@/components/PlayerStatusPill.vue';
+import TvEmpty from '@/components/TvEmpty.vue';
+import TvNextTrack from '@/components/TvNextTrack.vue';
+import TvNowPlaying from '@/components/TvNowPlaying.vue';
+import {useStatusProgress} from '@/composables/useProgress';
+import {useWakeLock} from '@/composables/useWakeLock';
+import {isWhamageddon} from '@/lib/decoration';
+import type {LegacyTvPartyState} from '@/types';
+
+const STALE_AFTER_MS = 60000;
+
+const props = withDefaults(
+    defineProps<{
+        code: string;
+        qrSvg?: string;
+        state: LegacyTvPartyState;
+        connected?: boolean;
+    }>(),
+    {qrSvg: undefined, connected: true},
+);
+
+useWakeLock();
+
+const {hasLength, paused, progressPercent, elapsedLabel, totalLabel} = useStatusProgress(() => props.state.status);
+
+const stale = ref(false);
+let staleTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearStaleTimer(): void {
+    if (staleTimer !== null) {
+        clearTimeout(staleTimer);
+        staleTimer = null;
     }
+}
 
-    .qr {
-        position: absolute;
-        bottom: 20px;
-        left: 20px;
-    }
-
-    .blur-bg {
-        backdrop-filter: blur(2px);
-        background-repeat: no-repeat;
-        background-size: 100%;
-        background-position: center center;
-        background-blend-mode: darken;
-        background-color: rgba(0, 0, 0, 0.9);
-    }
-
-    img.albumart {
-        max-width: 22em;
-    }
-
-    img.albumart-small {
-        max-width: 13em;
-    }
-
-    .progress {
-        height: 5px;
-        margin-bottom: 5px;
-    }
-
-    .smooth-progress-bar {
-        transition: width 1s linear;
-    }
-
-    .fs-0 {
-        font-size: 2rem !important;
-    }
-</style>
-<script>
-    export default {
-        props: [
-            'code',
-            'partyurl',
-            'initialstate',
-        ],
-        data() {
-            return {
-                state: null,
-                currentTime: '',
-                endTime: '',
-                progress: '',
-                startedAt: null,
-                intervalId: null,
-                qrCodeUrl: null,
-            }
-        },
-
-        methods: {
-            updateState(state) {
-                this.state = state;
-                this.updateProgressBar();
-            },
-
-            formatMs(ms) {
-                const mins = Math.floor(ms / 60000);
-                const seconds = Math.floor((ms % 60000) / 1000).toFixed(0);
-                return mins + ':' + (seconds < 10 ? '0' : '') + seconds;
-            },
-
-            isPlaying() {
-                if (this.state === null || this.state.status === null || this.state.status.isPlaying === false) {
-                    return false;
-                }
-                return true;
-            },
-
-            getBackgroundImageStyle() {
-                if (this.state === null || this.state.now === null) {
-                    return '';
-                }
-                return `background-image: url('${this.state.now.album.image_url}');`;
-            },
-
-            updateProgressBar() {
-                if (this.isPlaying()) {
-                    this.startedAt = new Date(this.state.status.updatedAt).getTime() - this.state.status.progress;
-                    this.endTime = this.formatMs(this.state.status.length);
-                    this.moveProgressBar();
-                    if (this.intervalId === null) {
-                        this.intervalId = setInterval(this.moveProgressBar, 1000);
-                    }
-                } else {
-                    this.progress = 0;
-                    this.currentTime = '';
-                    this.endTime = '';
-                    this.startedAt = null;
-                    if (this.intervalId !== null) {
-                        clearInterval(this.intervalId);
-                    }
-                }
-            },
-
-            moveProgressBar() {
-                if (!this.isPlaying() || this.startedAt === null) {
-                    return;
-                }
-
-                const progress = new Date().getTime() - this.startedAt;
-                this.progress = Math.min((progress / this.state.status.length) * 100, 100);
-                this.currentTime = this.formatMs(Math.min(progress, this.state.status.length));
-            },
-
-            combineArtists(artists) {
-                return artists.map(artist => artist.name).join(', ');
-            },
-        },
-
-        mounted() {
-            this.updateState(JSON.parse(this.initialstate));
-            let channel = `party.${this.code}`;
-            this.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${this.partyurl}`;
-            window.Echo.channel(channel).listen('Party\\UpdatedEvent', (payload) => {
-                this.updateState(payload);
-            });
-        },
-
-        created() {
-        },
-
-        beforeDestroy() {
-            if (this.intervalId !== null) {
-                clearInterval(this.intervalId);
-            }
+watch(
+    () => props.connected,
+    (connected) => {
+        clearStaleTimer();
+        stale.value = false;
+        if (!connected) {
+            staleTimer = setTimeout(() => {
+                staleTimer = null;
+                stale.value = true;
+            }, STALE_AFTER_MS);
         }
-    }
+    },
+    {immediate: true},
+);
+
+onBeforeUnmount(clearStaleTimer);
+
+const backgroundImage = computed(() => props.state.now?.album?.image_url ?? null);
+const showQr = computed(() => props.state.show_qrcode && Boolean(props.qrSvg));
+const qrCodeSrc = computed(() =>
+    props.qrSvg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(props.qrSvg)}` : null,
+);
+const nowPlaying = computed(() => props.state.now !== null);
+const wham = computed(() => isWhamageddon(props.state.now));
 </script>
+
+<template>
+    <NowPlayingBackdrop :image="backgroundImage" :wham="wham" crossfade class="tv" data-test="tv-player">
+        <header class="tv-header">
+            <div class="tv-title-col">
+                <h1 class="tv-party-name" :title="state.name">{{ state.name }}</h1>
+                <div class="tv-status" role="status" aria-live="polite">
+                    <PlayerStatusPill v-if="!connected" warn data-test="reconnecting">
+                        {{ stale ? 'Reconnecting… showing the last known track' : 'Reconnecting…' }}
+                    </PlayerStatusPill>
+                    <PlayerStatusPill v-else-if="paused && nowPlaying" data-test="paused">Paused</PlayerStatusPill>
+                </div>
+            </div>
+            <section v-if="nowPlaying" class="tv-join" aria-label="Join this party">
+                <span class="tv-join-text">
+                    <span class="tv-join-label">{{ showQr ? 'Scan or join with code' : 'Join with code' }}</span>
+                    <b class="tv-join-code" data-test="join-code">{{ code }}</b>
+                </span>
+                <img
+                    v-if="showQr"
+                    class="tv-qr tv-qr-small"
+                    :src="qrCodeSrc ?? undefined"
+                    :alt="`Scan to join ${state.name}`"
+                    width="152"
+                    height="152"
+                    decoding="async"
+                    data-test="tv-qr"
+                />
+            </section>
+        </header>
+
+        <div class="tv-stage">
+            <Transition name="tv-swap" mode="out-in">
+                <TvNowPlaying
+                    v-if="state.now !== null"
+                    key="now"
+                    :state="state"
+                    :has-length="hasLength"
+                    :progress-percent="progressPercent"
+                    :elapsed-label="elapsedLabel"
+                    :total-label="totalLabel"
+                />
+                <TvEmpty
+                    v-else
+                    key="empty"
+                    :code="code"
+                    :name="state.name"
+                    :show-qr="showQr"
+                    :qr-code-src="qrCodeSrc"
+                />
+            </Transition>
+            <TvNextTrack v-if="state.now !== null && state.next !== null" :track="state.next" />
+        </div>
+    </NowPlayingBackdrop>
+</template>
+
+<style scoped>
+.tv {
+    --u: max(0.5px, min(calc(100vw / 960), calc(100vh / 540)));
+    --pad-x: max(calc(64 * var(--u)), 5vw);
+    --pad-y: max(calc(40 * var(--u)), 5vh);
+    --playback-progress-height: calc(6 * var(--u));
+    --playback-progress-track: var(--mp-deck-track);
+    --playback-progress-fill-color: #fff;
+    min-block-size: 100vh;
+    min-block-size: 100dvh;
+    padding: var(--pad-y) var(--pad-x);
+    display: flex;
+    flex-direction: column;
+    font-family: var(--mp-font-family, inherit);
+    font-size: calc(16 * var(--u));
+}
+
+.tv h1,
+.tv h2 {
+    color: #fff;
+    margin: 0;
+}
+
+.tv-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(24 * var(--u));
+}
+
+.tv-title-col {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.tv-party-name {
+    font-size: calc(20 * var(--u));
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tv-status {
+    margin-block-start: calc(8 * var(--u));
+}
+
+.tv-status :deep(.status-pill) {
+    font-size: calc(14 * var(--u));
+}
+
+.tv-status:empty {
+    display: none;
+}
+
+.tv-join {
+    min-block-size: max(120px, calc(76 * var(--u)));
+    display: flex;
+    align-items: center;
+    gap: calc(14 * var(--u));
+    flex: none;
+}
+
+.tv-join-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-size: calc(13 * var(--u));
+    color: var(--mp-stage-muted);
+}
+
+.tv-join-code {
+    font-size: calc(26 * var(--u));
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+}
+
+.tv-qr {
+    display: block;
+    flex: none;
+    box-sizing: border-box;
+    padding: calc(6 * var(--u));
+    border-radius: calc(8 * var(--u));
+    background: #fff;
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+.tv-qr-small {
+    inline-size: max(120px, calc(76 * var(--u)));
+    block-size: max(120px, calc(76 * var(--u)));
+}
+
+.tv.is-wham .tv-join-text,
+.tv.is-wham .tv-party-name {
+    color: #fff;
+}
+
+.tv-swap-enter-active,
+.tv-swap-leave-active {
+    transition: opacity 200ms ease-in-out;
+}
+
+.tv-swap-enter-from,
+.tv-swap-leave-to {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tv-swap-enter-active,
+    .tv-swap-leave-active {
+        transition-duration: 150ms;
+    }
+}
+
+.tv-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+}
+</style>

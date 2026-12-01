@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Casts\SettingValue;
 use App\Enums\SettingType;
 use App\Models\Traits\ToString;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
@@ -14,47 +16,93 @@ use Spatie\EloquentSortable\Sortable;
 use Spatie\EloquentSortable\SortableTrait;
 
 /**
- * @mixin IdeHelperSetting
+ * @property int $id
+ * @property string $code
+ * @property string $name
+ * @property string|null $description
+ * @property bool $encrypted
+ * @property bool $hidden
+ * @property mixed|null $value
+ * @property string|null $validation
+ * @property SettingType $type
+ * @property int $order
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ *
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting ordered(string $direction = 'asc')
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereCode($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereDescription($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereEncrypted($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereHidden($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereName($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereOrder($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereType($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereValidation($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Setting whereValue($value)
+ *
+ * @mixin \Eloquent
  */
 class Setting extends Model implements Sortable
 {
+    /** @use HasFactory<Factory<Setting>> */
     use HasFactory;
+
     use SortableTrait;
     use ToString;
 
+    /** @var array<string, mixed> */
     protected static array $cached = [];
 
     protected $casts = [
+        'encrypted' => 'boolean',
+        'hidden' => 'boolean',
         'value' => SettingValue::class,
         'type' => SettingType::class,
     ];
 
-    public static function fetch(string $code, $default = null)
+    public const MISSING = '__missing__';
+
+    public const MISSING_TTL = 3600;
+
+    public static function flushRequestCache(): void
     {
-        if (isset(static::$cached[$code])) {
-            return static::$cached[$code];
+        static::$cached = [];
+    }
+
+    public static function fetch(string $code, mixed $default = null): mixed
+    {
+        if (! array_key_exists($code, static::$cached)) {
+            static::$cached[$code] = static::loadFromStore($code);
         }
+
+        return static::$cached[$code] ?? $default;
+    }
+
+    protected static function loadFromStore(string $code): mixed
+    {
         $key = "settings.{$code}";
-        if ($setting = Cache::get($key)) {
-            if ($setting->value === null) {
-                return $default;
+        $payload = Cache::get($key);
+        if ($payload === null) {
+            $setting = Setting::whereCode($code)->first();
+            if ($setting === null) {
+                Cache::put($key, self::MISSING, self::MISSING_TTL);
+
+                return null;
             }
-            if ($setting->encrypted) {
-                static::$cached[$code] = $setting->value;
-                return Crypt::decrypt($setting->value);
-            }
-            static::$cached[$code] = $setting->value;
-            return $setting->value;
+            $payload = $setting->getValue();
+            Cache::put($key, $payload);
         }
-        $setting = Setting::whereCode($code)->first();
-        if ($setting === null) {
-            Cache::put($key, $setting);
-            static::$cached[$code] = null;
-            return $default;
+        if ($payload === self::MISSING || $payload->value === null) {
+            return null;
         }
-        Cache::put($key, $setting->getValue());
-        static::$cached[$code] = $setting->value;
-        return $setting->value ?? $default;
+
+        return $payload->encrypted ? Crypt::decrypt($payload->value) : $payload->value;
     }
 
     public function clearCache(): void
@@ -64,9 +112,10 @@ class Setting extends Model implements Sortable
         Cache::forget("settings.{$this->code}");
     }
 
-    public function getValue()
+    /** @return object{code: string, encrypted: bool, value: mixed} */
+    public function getValue(): object
     {
-        return (object)[
+        return (object) [
             'code' => $this->code,
             'encrypted' => $this->encrypted,
             'value' => $this->encrypted ? Crypt::encrypt($this->value) : $this->value,

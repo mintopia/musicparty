@@ -2,143 +2,330 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Events\UserSuspended;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\DeleteRequest;
 use App\Http\Requests\Admin\UserUpdateRequest;
+use App\Models\LinkedAccount;
+use App\Models\PartyMember;
 use App\Models\Role;
+use App\Models\SocialProvider;
+use App\Models\UpcomingSong;
 use App\Models\User;
-use Carbon\Carbon;
+use App\Support\Impersonation;
+use App\Support\ListOrder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class UserController extends Controller
 {
-    public function index(Request $request)
+    private const array MANAGED_ROLES = ['admin', 'create-party'];
+
+    public function index(Request $request): Response
     {
-        $filters = (object)[];
+        $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'role' => ['nullable', Rule::in(self::MANAGED_ROLES)],
+            'suspended' => ['nullable', 'boolean'],
+            'first_login' => ['nullable', 'boolean'],
+            'provider' => ['nullable', 'string', 'max:50'],
+            'spotify_relink' => ['nullable', 'boolean'],
+        ]);
+        $filters = (object) [];
         $query = User::query();
+        $total = User::query()->count();
 
-        if ($request->input('id')) {
-            $filters->id = $request->input('id');
-            $query = $query->whereId($filters->id);
+        $search = $this->searchTerms($request);
+        if ($search['q'] !== '') {
+            $filters->q = $search['q'];
+        }
+        if ($search['id'] !== null) {
+            $query->whereKey($search['id']);
+        }
+        if ($search['nickname'] !== null) {
+            $query->where('nickname', 'LIKE', '%'.addcslashes($search['nickname'], '%_\\').'%');
+        }
+        if ($search['text'] !== '') {
+            $like = '%'.addcslashes($search['text'], '%_\\').'%';
+            $query->where(fn ($inner) => $inner
+                ->where('nickname', 'LIKE', $like)
+                ->when(ctype_digit($search['text']), fn ($digits) => $digits->orWhere('id', (int) $search['text'])));
         }
 
-        if ($request->input('nickname')) {
-            $filters->nickname = $request->input('nickname');
-            $query = $query->where('nickname', 'LIKE', "%{$filters->nickname}%");
+        if (in_array($request->input('role'), self::MANAGED_ROLES, true)) {
+            $filters->role = $request->input('role');
+            $query->whereHas('roles', fn ($roles) => $roles->where('code', $filters->role));
+        }
+        if ($request->boolean('suspended')) {
+            $filters->suspended = 1;
+            $query->where('suspended', true);
+        }
+        if ($request->boolean('first_login')) {
+            $filters->first_login = 1;
+            $query->where('first_login', true);
+        }
+        $provider = (string) $request->input('provider', '');
+        if ($provider !== '') {
+            $filters->provider = $provider;
+            $query->whereHas('accounts.provider', fn ($providers) => $providers->where('code', $provider));
         }
 
-        $params = (array)$filters;
-
-        switch ($request->input('order')) {
-            case 'nickname':
-            case 'created_at':
-                $params['order'] = $request->input('order');
-                break;
-            case 'id':
-            default:
-                $params['order'] = 'id';
-                break;
+        if ($request->boolean('spotify_relink')) {
+            $filters->spotify_relink = 1;
+            $query->whereHas('accounts', fn ($accounts) => $accounts
+                ->whereNotNull('needs_relink_at')
+                ->whereHas('provider', fn ($providers) => $providers->where('code', 'spotify')));
         }
 
-        switch ($request->input('order_direction', 'asc')) {
-            case 'desc':
-                $params['order_direction'] = 'desc';
-                break;
-            case 'asc':
-            default:
-                $params['order_direction'] = 'asc';
-        }
+        $params = (array) $filters;
 
-        $query = $query->orderBy($params['order'], $params['order_direction']);
+        $params['order'] = ListOrder::column($request, ['id', 'nickname', 'created_at', 'last_login'], 'last_login');
+
+        $defaultDirection = $params['order'] === 'last_login' || $params['order'] === 'created_at' ? 'desc' : 'asc';
+        $params['order_direction'] = ListOrder::direction($request, $defaultDirection);
+
+        if ($params['order'] === 'last_login') {
+            $query->orderByRaw('last_login IS NULL')->orderBy('last_login', $params['order_direction']);
+        } else {
+            $query->orderBy($params['order'], $params['order_direction']);
+        }
+        $query->orderBy('id');
 
         $params['page'] = $request->input('page', 1);
         $params['perPage'] = $request->input('perPage', 20);
 
-        $users = $query->paginate($params['perPage'])->appends($params);
-        return view('admin.users.index', [
+        $users = $query->withExists(['roles as is_admin' => fn ($roles) => $roles->where('code', 'admin')])
+            ->withCount('partyMembers')
+            ->with('accounts.provider')
+            ->paginate($params['perPage'])->appends($params);
+
+        $users->through(fn (User $row): array => [
+            ...$row->toRef(),
+            'is_admin' => (bool) $row->getAttribute('is_admin'),
+            'suspended' => (bool) $row->suspended,
+            'accounts' => $row->accounts->map(fn (LinkedAccount $account): array => [
+                'provider' => $account->provider?->code,
+                'name' => $account->provider?->name,
+                'needs_relink' => $account->needs_relink_at !== null,
+            ])->values()->all(),
+            'parties_count' => (int) $row->getAttribute('party_members_count'),
+            'last_login' => $row->last_login?->format('Y-m-d H:i:s'),
+            'last_login_human' => $row->last_login?->diffForHumans(),
+            'created_at' => $row->created_at?->format('Y-m-d H:i:s'),
+            'created_at_human' => $row->created_at?->diffForHumans(),
+        ]);
+
+        return Inertia::render('Admin/Users/Index', [
             'users' => $users,
-            'filters' => $filters,
-            'params' => $params,
+            'filters' => [
+                'q' => $filters->q ?? '',
+                'role' => $filters->role ?? '',
+                'suspended' => isset($filters->suspended),
+                'first_login' => isset($filters->first_login),
+                'provider' => $filters->provider ?? '',
+                'spotify_relink' => isset($filters->spotify_relink),
+            ],
+            'providers' => SocialProvider::query()->where('supports_auth', true)->orderBy('name')->get(['code', 'name'])
+                ->map(fn (SocialProvider $row): array => ['code' => $row->code, 'name' => $row->name])->all(),
+            'total' => $total,
+            'order' => $params['order'],
+            'order_direction' => $params['order_direction'],
         ]);
     }
 
-    public function show(User $user)
+    /**
+     * @return array{q: string, id: int|null, nickname: string|null, text: string}
+     */
+    protected function searchTerms(Request $request): array
     {
-        return view('admin.users.show', [
-            'user' => $user,
+        $raw = trim((string) $request->input('q', ''));
+        if ($raw === '') {
+            $legacy = array_filter([
+                $request->input('id') ? 'id:'.$request->input('id') : null,
+                $request->input('nickname') ? 'nickname:'.$request->input('nickname') : null,
+            ]);
+            $raw = implode(' ', $legacy);
+        }
+
+        $id = null;
+        $nickname = null;
+        $text = preg_replace_callback('/\b(id|nickname):(\S+)/i', function (array $match) use (&$id, &$nickname): string {
+            if (strtolower($match[1]) === 'id') {
+                $id = (int) $match[2];
+            } else {
+                $nickname = $match[2];
+            }
+
+            return '';
+        }, $raw) ?? $raw;
+
+        return ['q' => $raw, 'id' => $id, 'nickname' => $nickname, 'text' => trim($text)];
+    }
+
+    public function show(User $user): Response
+    {
+        $user->load(['accounts.provider', 'roles', 'partyMembers.party', 'partyMembers.role']);
+
+        return Inertia::render('Admin/Users/Show', [
+            'user' => [
+                ...$user->toRef(),
+                'email' => $user->getEmail(),
+                'suspended' => (bool) $user->suspended,
+                'first_login' => (bool) $user->first_login,
+                'terms_agreed' => (bool) $user->terms_agreed_at,
+                'roles' => $user->roles->map(fn (Role $role): array => ['name' => $role->name])->values(),
+                'last_login' => $user->last_login?->format('Y-m-d H:i:s'),
+                'last_login_human' => $user->last_login?->diffForHumans(),
+                'created_at' => $user->created_at?->format('Y-m-d H:i:s'),
+                'created_at_human' => $user->created_at?->diffForHumans(),
+            ],
+            'accounts' => $user->accounts->map(fn (LinkedAccount $account): array => [
+                'id' => $account->id,
+                'provider' => $account->provider?->name,
+                'name' => $account->name,
+                'email' => $account->email,
+                'avatar_url' => $account->avatar_url,
+                'provider_code' => $account->provider?->code,
+                'linked_human' => $account->created_at?->diffForHumans(),
+                'linked_at' => $account->created_at?->format('Y-m-d H:i:s'),
+                'needs_relink' => $account->needs_relink_at !== null,
+                'can_delete' => $account->canDelete(),
+            ])->values(),
+            'parties' => $user->partyMembers
+                ->map(fn (PartyMember $member): array => [
+                    'code' => $member->party->code,
+                    'name' => $member->party->name,
+                    'role' => $member->role->name,
+                ])->values(),
         ]);
     }
 
-    public function edit(User $user)
+    public function edit(User $user): Response
     {
-        return view('admin.users.edit', [
-            'user' => $user,
-            'roles' => Role::all(),
+        return Inertia::render('Admin/Users/Edit', [
+            'user' => [
+                'id' => $user->id,
+                'nickname' => $user->nickname,
+                'terms' => (bool) $user->terms_agreed_at,
+                'first_login_completed' => ! $user->first_login,
+                'suspended' => (bool) $user->suspended,
+            ],
+            'roles' => Role::query()->whereIn('code', self::MANAGED_ROLES)->orderBy('id')->get()->map(fn (Role $role): array => ['code' => $role->code, 'name' => $role->name])->values(),
             'currentRoles' => $user->roles()->pluck('code')->toArray(),
         ]);
     }
 
-    public function update(UserUpdateRequest $request, User $user)
+    public function update(UserUpdateRequest $request, User $user): RedirectResponse
     {
         $this->updateObject($user, $request);
-        return response()->redirectToRoute('admin.users.show', $user->id)->with('successMessage', 'The user has been updated');
+
+        return response()->redirectToRoute('admin.users.show', $user->id)->with('successMessage', 'User saved.');
     }
 
-    protected function updateObject(User $user, Request $request)
+    protected function updateObject(User $user, Request $request): void
     {
         $user->nickname = $request->input('nickname');
 
         if ($request->input('terms', false)) {
-            if ($user->terms_agreed_at === null) {
-                $user->terms_agreed_at = Carbon::now();
-            }
+            $user->terms_agreed_at ??= now();
         } else {
             $user->terms_agreed_at = null;
         }
 
-        $user->first_login = !$request->input('first_login', false);
-        $user->suspended = (bool)$request->input('suspended', false);
+        $user->first_login = ! $request->input('first_login', false);
+        $wasSuspended = $user->suspended;
+        $user->suspended = (bool) $request->input('suspended', false);
 
-        $wantedRoles = $request->input('roles', []);
+        $wantedRoles = array_values(array_intersect($request->input('roles', []), self::MANAGED_ROLES));
         $hasRoles = [];
         foreach ($user->roles as $role) {
-            if (!in_array($role->code, $wantedRoles)) {
-                $user->roles()->detach($role);
+            if (! in_array($role->code, self::MANAGED_ROLES)) {
+                continue;
+            }
+            if (! in_array($role->code, $wantedRoles)) {
+                $user->revokeRole($role);
+
                 continue;
             }
             $hasRoles[] = $role->code;
         }
         foreach ($wantedRoles as $role) {
-            if (!in_array($role, $hasRoles)) {
-                $role = Role::whereCode($role)->first();
-                $user->roles()->attach($role);
+            if (! in_array($role, $hasRoles)) {
+                $user->grantRole(Role::whereCode($role)->firstOrFail());
             }
         }
 
         $user->save();
+
+        if ($user->suspended && ! $wasSuspended) {
+            UserSuspended::dispatch($user->id);
+        }
     }
 
-    public function destroy(DeleteRequest $request, User $user)
+    public function destroy(DeleteRequest $request, User $user): RedirectResponse
     {
-        $user->delete();
-        return response()->redirectToRoute('admin.users.index')->with('successMessage', 'The user has been deleted');
+        $blocker = DB::transaction(function () use ($request, $user): ?string {
+            DB::table('role_user')->join('roles', 'roles.id', '=', 'role_user.role_id')
+                ->where('roles.code', 'admin')->lockForUpdate()->pluck('role_user.user_id');
+            $blocker = $this->deletionBlocker($request, $user);
+            if ($blocker === null) {
+                $user->delete();
+            }
+
+            return $blocker;
+        });
+        if ($blocker !== null) {
+            return response()->redirectToRoute('admin.users.show', $user->id)->with('errorMessage', $blocker);
+        }
+
+        return response()->redirectToRoute('admin.users.index')->with('successMessage', 'User deleted.');
     }
 
-    public function delete(User $user)
+    protected function deletionBlocker(Request $request, User $user): ?string
     {
-        return view('admin.users.delete', [
-            'user' => $user,
+        if ($user->is($this->resolveAuthenticatedUser($request))) {
+            return 'You cannot delete your own account.';
+        }
+        if ($user->parties()->exists()) {
+            return 'This user owns parties. Transfer or delete them first.';
+        }
+        if ($user->roles()->where('code', 'admin')->exists() && User::whereHas('roles', fn ($roles) => $roles->where('code', 'admin'))->count() <= 1) {
+            return 'The last admin cannot be deleted. Make another user an admin first.';
+        }
+
+        return null;
+    }
+
+    public function delete(Request $request, User $user): Response
+    {
+        $user->load(['accounts.provider']);
+
+        return Inertia::render('Admin/Users/Delete', [
+            'user' => ['id' => $user->id, 'nickname' => $user->nickname],
+            'blocked_reason' => $this->deletionBlocker($request, $user),
+            'impact' => [
+                'accounts' => $user->accounts->map(fn (LinkedAccount $account): ?string => $account->provider?->name)->filter()->values()->all(),
+                'accounts_count' => $user->accounts->count(),
+                'memberships_count' => $user->partyMembers()->count(),
+                'waiting_requests_count' => UpcomingSong::query()->where('user_id', $user->id)->whereNull('queued_at')->count(),
+                'kept_requests_count' => UpcomingSong::query()->where('user_id', $user->id)->whereNotNull('queued_at')->count(),
+                'owned_parties' => $user->parties()->orderBy('name')->pluck('name')->all(),
+            ],
         ]);
     }
 
-    public function impersonate(Request $request, User $user)
+    public function impersonate(Request $request, User $user): RedirectResponse
     {
-        $originalUser = $request->user();
+        $originalUser = $this->resolveAuthenticatedUser($request);
         $request->session()->flush();
         $request->session()->regenerate(true);
         auth('web')->login($user);
-        $request->session()->put('originalUserId', $originalUser->id);
-        $request->session()->put('impersonating', true);
+        Impersonation::begin($request->session(), $originalUser, $user);
+
         return response()->redirectToRoute('home');
     }
 }

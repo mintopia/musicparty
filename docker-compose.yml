@@ -1,176 +1,134 @@
-name: musicpartyv2
+name: musicparty
+
+x-user-env: &user-env
+  PUID: "${PUID:-}"
+  PGID: "${PGID:-}"
+
+x-dev: &dev
+  build:
+    context: .
+    dockerfile: docker/develop/Dockerfile
+  volumes:
+    - ./:/app
+
+x-needs-db-redis: &needs-db-redis
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+x-no-healthcheck: &no-healthcheck
+  healthcheck:
+    disable: true
 
 services:
   musicparty:
-    build:
-      context: .
-      dockerfile: docker/develop/Dockerfile
+    <<: [ *dev, *needs-db-redis ]
     restart: unless-stopped
-    volumes:
-      - ./:/app
     env_file: .env
     environment:
-      - XDEBUG_CONFIG=client_host=host.docker.internal
-      - PHP_IDE_CONFIG=serverName=musicparty
-      - XDEBUG_MODE=debug
-      - XDEBUG_SESSION=start
-      - CADDY_SERVER_FRANKENPHP_OPTIONS=
-      - APP_INDEX_FILE=index.php
-    depends_on:
-      - redis
-      - db
+      <<: *user-env
+      XDEBUG_CONFIG: client_host=host.docker.internal
+      PHP_IDE_CONFIG: serverName=musicparty
+      XDEBUG_MODE: debug
+      XDEBUG_SESSION: start
 
   reverb:
-    build:
-      context: .
-      dockerfile: docker/develop/Dockerfile
+    <<: [ *dev, *needs-db-redis, *no-healthcheck ]
     restart: unless-stopped
-    volumes:
-      - ./:/app
-    depends_on:
-      - redis
-      - db
-    entrypoint: [ "php", "artisan", "reverb:start", "--host=0.0.0.0", "--debug", "--port=80" ]
-    healthcheck:
-      disable: true
+    environment: *user-env
+    command: [ "php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080", "--debug" ]
 
   horizon:
-    build:
-      context: .
-      dockerfile: docker/develop/Dockerfile
+    <<: [ *dev, *needs-db-redis, *no-healthcheck ]
     restart: unless-stopped
-    entrypoint: [ "php", "artisan", "horizon" ]
+    command: [ "php", "artisan", "horizon" ]
     env_file: .env
-    volumes:
-      - ./:/app
-    depends_on:
-      - db
-      - redis
-    healthcheck:
-      disable: true
+    environment: *user-env
 
   scheduler:
-    build:
-      context: .
-      dockerfile: docker/develop/Dockerfile
+    <<: [ *dev, *needs-db-redis, *no-healthcheck ]
     restart: unless-stopped
-    entrypoint: [ "php", "artisan", "schedule:work" ]
+    command: [ "php", "artisan", "schedule:work" ]
     env_file: .env
-    volumes:
-      - ./:/app
-    depends_on:
-      - db
-      - redis
-    healthcheck:
-      disable: true
+    environment: *user-env
 
   db:
-    image: mariadb:10.5-focal
+    image: mariadb:11.4
     restart: unless-stopped
     environment:
+      MARIADB_AUTO_UPGRADE: "1"
       MYSQL_ROOT_PASSWORD: "${DB_PASSWORD}"
       MYSQL_DATABASE: "${DB_DATABASE}"
       MYSQL_USER: "${DB_USERNAME}"
       MYSQL_PASSWORD: "${DB_PASSWORD}"
     volumes:
       - dbdata:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "healthcheck.sh", "--connect", "--innodb_initialized" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   redis:
-    image: redis:6.2.6
+    image: redis:7.4
     restart: unless-stopped
-
-  composer:
-    profiles: [ "composer" ]
-    build:
-      context: .
-      dockerfile: docker/develop/Dockerfile
-    entrypoint: [ "composer" ]
-    command: [ "--version" ]
+    command: [ "redis-server", "--appendonly", "yes" ]
     volumes:
-      - ./:/app
+      - redisdata:/data
     healthcheck:
-      disable: true
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-off tool containers, run with `docker compose run --rm <name>`.
+  composer:
+    <<: [ *dev, *no-healthcheck ]
+    profiles: [ "composer" ]
+    entrypoint: [ "docker-entrypoint.sh", "composer" ]
+    command: [ "--version" ]
+    environment: *user-env
 
   test:
+    <<: [ *dev, *no-healthcheck ]
     profiles: [ "test" ]
-    build:
-      context: .
-      dockerfile: docker/develop/Dockerfile
-    entrypoint: [ "php", "vendor/bin/phpunit" ]
-    volumes:
-      - ./:/app
-    healthcheck:
-      disable: true
+    entrypoint: [ "docker-entrypoint.sh", "php", "vendor/bin/phpunit" ]
+    environment: *user-env
 
   vite:
+    <<: [ *dev, *no-healthcheck ]
     profiles: [ "vite" ]
-    image: node:23
-    entrypoint: [ "npm" ]
-    command: [ "run", "dev" ]
+    entrypoint: [ "docker-entrypoint.sh", "npm" ]
+    command: [ "run", "dev", "--", "--host=0.0.0.0" ]
     working_dir: /app
-    volumes:
-      - ./:/app
+    environment:
+      RUN_AS_APP_OWNER: "1"
     ports:
       - 5173:5173
 
   npm:
+    <<: [ *dev, *needs-db-redis, *no-healthcheck ]
     profiles: [ "npm" ]
-    image: node:23
-    entrypoint: [ "npm" ]
-    command: [ "" ]
+    entrypoint: [ "docker-entrypoint.sh", "npm" ]
+    command: [ "--version" ]
     working_dir: /app
-    volumes:
-      - ./:/app
+    environment:
+      RUN_AS_APP_OWNER: "1"
 
   artisan:
+    <<: [ *dev, *needs-db-redis, *no-healthcheck ]
     profiles: [ "artisan" ]
-    build:
-      context: .
-      dockerfile: docker/develop/Dockerfile
-    entrypoint: [ "php", "/app/artisan" ]
-    volumes:
-      - ./:/app/
-    depends_on:
-      - redis
-      - db
-    healthcheck:
-      disable: true
-
-  phpcs:
-    profiles: [ "phpcs" ]
-    build:
-      context: .
-      dockerfile: docker/develop/Dockerfile
-    entrypoint: [ "vendor/bin/phpcs" ]
-    volumes:
-      - ./:/app/
-    healthcheck:
-      disable: true
-
-  phpcbf:
-    profiles: [ "phpcbf" ]
-    build:
-      context: .
-      dockerfile: docker/develop/Dockerfile
-    entrypoint: [ "vendor/bin/phpcbf" ]
-    volumes:
-      - ./:/app/
-    healthcheck:
-      disable: true
+    entrypoint: [ "docker-entrypoint.sh", "php", "/app/artisan" ]
+    environment: *user-env
 
   shell:
+    <<: [ *dev, *needs-db-redis, *no-healthcheck ]
     profiles: [ "shell" ]
-    build:
-      context: .
-      dockerfile: docker/develop/Dockerfile
-    entrypoint: [ "/bin/sh" ]
-    volumes:
-      - ./:/app/
-    depends_on:
-      - redis
-      - db
-    healthcheck:
-      disable: true
+    entrypoint: [ "docker-entrypoint.sh", "/bin/sh" ]
+    environment: *user-env
+
 volumes:
   dbdata:
-    driver: local
+  redisdata:

@@ -5,53 +5,77 @@ namespace App\Http\Controllers;
 use App\Exceptions\SocialProviderException;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\UserSignupRequest;
-use App\Models\Party;
 use App\Models\Setting;
 use App\Models\SocialProvider;
+use App\Services\PartyInvite;
+use App\Services\SocialProviders\SpotifyProvider;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class UserController extends Controller
 {
-    public function profile(Request $request)
+    public function profile(Request $request): Response
     {
-        $ids = $request->user()->accounts->pluck('social_provider_id')->toArray();
+        $user = $this->resolveAuthenticatedUser($request);
+        $user->load('accounts.provider');
+        $ids = $user->accounts->pluck('social_provider_id')->toArray();
+        $mayLinkSpotify = $user->can('link-spotify');
         $providers = SocialProvider::whereEnabled(true)
             ->get()
-            ->filter(function ($provider) use ($ids) {
-                return !in_array($provider->id, $ids);
-            });
+            ->filter(fn ($provider) => ! in_array($provider->id, $ids))
+            ->filter(fn ($provider) => $mayLinkSpotify || ! $provider->isSpotify());
 
-        return view('users.profile', [
-            'availableLinks' => $providers,
+        return Inertia::render('Users/Profile', [
+            'user' => [
+                ...$user->toRef(),
+                'email' => $user->getEmail(),
+            ],
+            'accounts' => $user->accounts->map(fn ($account) => [
+                'id' => $account->id,
+                'providerCode' => $account->provider?->code,
+                'providerName' => $account->provider?->name,
+                'name' => $account->name,
+                'avatarUrl' => $account->avatar_url,
+                'canDelete' => $account->canDelete(),
+            ])->values(),
+            'availableLinks' => $providers->map(fn ($provider) => [
+                'code' => $provider->code,
+                'name' => $provider->name,
+            ])->values(),
         ]);
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
-        $request->session()->regenerate(true);
-        return response()->redirectToRoute('home')->with('successMessage', 'You have been logged out');
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return response()->redirectToRoute('home')->with('successMessage', 'Logged out.');
     }
 
-    public function login_redirect(SocialProvider $socialprovider)
+    public function login_redirect(SocialProvider $socialprovider): RedirectResponse
     {
-        if (!$socialprovider->enabled || !$socialprovider->auth_enabled) {
-            return response()->redirectToRoute('login')->with('errorMessage', 'Unable to login');
+        if (! $socialprovider->enabled || ! $socialprovider->auth_enabled) {
+            return response()->redirectToRoute('login')->with('errorMessage', 'Unable to log in');
         }
+
         return $socialprovider->redirect();
     }
 
-    public function login_return(SocialProvider $socialprovider)
+    public function login_return(Request $request, SocialProvider $socialprovider): RedirectResponse
     {
         if (Auth::hasUser()) {
-            return response()->redirectToIntended(route('home'))->with('successMessage', 'You have been logged in');
+            return response()->redirectToIntended(route('home'));
         }
-        if (!$socialprovider->enabled || !$socialprovider->auth_enabled) {
-            return response()->redirectToRoute('login')->with('errorMessage', 'Unable to login');
+        if (! $socialprovider->enabled || ! $socialprovider->auth_enabled) {
+            return response()->redirectToRoute('login')->with('errorMessage', 'Unable to log in');
         }
         try {
             $user = $socialprovider->user();
@@ -59,80 +83,104 @@ class UserController extends Controller
                 if ($user->suspended) {
                     return response()->redirectToRoute('login')->with('errorMessage', 'Your account has been suspended');
                 }
+                $intended = $request->session()->get('url.intended');
                 Auth::login($user);
                 $user->last_login = Carbon::now();
                 $user->save();
-                return response()->redirectToIntended(route('home'))->with('successMessage', 'You have been logged in');
+                $response = response()->redirectToIntended(route('home'));
+                if ($user->first_login && $intended !== null) {
+                    $request->session()->put('url.intended', $intended);
+                }
+
+                return $response;
             }
         } catch (SocialProviderException $ex) {
             return response()->redirectToRoute('login')->with('errorMessage', $ex->getMessage());
         } catch (Exception $ex) {
             Log::error($ex->getMessage());
         }
-        return response()->redirectToRoute('login')->with('errorMessage', 'Unable to login');
+
+        return response()->redirectToRoute('login')->with('errorMessage', 'Unable to log in');
     }
 
-    public function login()
+    public function login(Request $request, PartyInvite $invite): Response
     {
         $providers = SocialProvider::whereAuthEnabled(true)->whereEnabled(true)->get();
-        return view('users.login', [
-            'providers' => $providers,
+
+        return Inertia::render('Users/Login', [
+            'fromParty' => $invite->fromIntended($request) !== null,
+            'providers' => $providers->map(fn ($provider) => [
+                'code' => $provider->code,
+                'name' => $provider->name,
+            ])->values(),
         ]);
     }
 
-    public function signup(Request $request)
+    public function signup(Request $request, PartyInvite $invite): Response
     {
-        return view('users.signup', [
-            'user' => $request->user(),
+        $user = $this->resolveAuthenticatedUser($request);
+
+        return Inertia::render('Users/Signup', [
+            'party' => $invite->fromIntended($request),
+            'user' => [
+                ...$user->toRef(),
+            ],
             'terms' => Setting::fetch('terms'),
             'privacy' => Setting::fetch('privacypolicy'),
         ]);
     }
 
-    public function signup_process(UserSignupRequest $request)
+    public function signup_process(UserSignupRequest $request): RedirectResponse
     {
-        $user = $request->user();
+        $user = $this->resolveAuthenticatedUser($request);
         $user->nickname = $request->input('nickname');
         $user->first_login = false;
-        $user->terms_agreed_at = Carbon::now();
+        $user->terms_agreed_at = now();
         $user->save();
-        return response()->redirectToRoute('home')->with('successMessage', 'Your account has been created');
+
+        return response()->redirectToIntended(route('home'))->with('successMessage', 'Account created.');
     }
 
-    public function edit(Request $request)
+    public function edit(Request $request): Response
     {
-        return view('users.edit', [
-            'user' => $request->user(),
+        return Inertia::render('Users/Edit', [
+            'user' => ['nickname' => $this->resolveAuthenticatedUser($request)->nickname],
         ]);
     }
 
-    public function update(ProfileUpdateRequest $request)
+    public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $user = $request->user();
+        $user = $this->resolveAuthenticatedUser($request);
         $user->nickname = $request->input('nickname');
         $user->save();
-        return response()->redirectToRoute('user.profile')->with('successMessage', 'Your profile has been updated');
+
+        return response()->redirectToRoute('user.profile')->with('successMessage', 'Profile saved.');
     }
 
-    public function spotify(Request $request)
+    public function spotify(Request $request): RedirectResponse|Response
     {
-        if ($request->user()->cannot('create', Party::class)) {
-            return response()->redirectToRoute('user.profile')->with('errorMessage', 'You are not able to link Spotify accounts');
+        if ($this->resolveAuthenticatedUser($request)->cannot('link-spotify')) {
+            return response()->redirectToRoute('user.profile')->with('errorMessage', SpotifyProvider::LINK_DENIED_MESSAGE);
         }
 
         $spotify = null;
         $search = null;
-        foreach ($request->user()->accounts as $account) {
-            if ($account->provider->code == 'spotify') {
+        $enabled = SocialProvider::whereIn('code', ['spotify', 'spotifysearch'])->pluck('enabled', 'code');
+        $user = $this->resolveAuthenticatedUser($request);
+        $user->load('accounts.provider');
+        foreach ($user->accounts as $account) {
+            if ($account->provider?->code == 'spotify') {
                 $spotify = $account;
-            } elseif ($account->provider->code == 'spotifysearch') {
+            } elseif ($account->provider?->code == 'spotifysearch') {
                 $search = $account;
             }
         }
 
-        return view('users.spotify', [
-            'spotify' => $spotify,
-            'search' => $search,
+        return Inertia::render('Users/Spotify', [
+            'spotify' => $spotify ? ['name' => $spotify->name] : null,
+            'search' => $search ? ['name' => $search->name] : null,
+            'spotifyEnabled' => (bool) ($enabled['spotify'] ?? false),
+            'searchEnabled' => (bool) ($enabled['spotifysearch'] ?? false),
         ]);
     }
 }

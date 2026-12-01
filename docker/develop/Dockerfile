@@ -1,13 +1,14 @@
-FROM ghcr.io/mintopia/php-frankenphp-base:8.4.10
+FROM ghcr.io/mintopia/php:8.5-frankenphp
 
-RUN apk add --update nodejs npm && \
+RUN apk add --no-cache git unzip nodejs npm && \
     npm install -g chokidar && \
     install-php-extensions xdebug && \
-    echo 'memory_limit = 512M' > /usr/local/etc/php/conf.d/memory_limit.ini
+    rm -rf /tmp/.npm
 
-COPY --from=composer:latest /usr/bin/composer /usr/local/bin/
+COPY --from=composer:2.8 /usr/bin/composer /usr/local/bin/
 
-COPY docker/Caddyfile /
-ENV XDEBUG_MODE=off
+COPY docker/hooks/01-app-owner docker/hooks/05-reverb-proxy /docker-entrypoint.d/
 
-ENTRYPOINT ["php", "artisan", "octane:frankenphp", "--watch", "--poll", "--admin-host=0.0.0.0", "--port=80", "--caddyfile=/Caddyfile"]
+ENV PHP_INI_MODE=development \
+    PHP_MEMORY_LIMIT=512M \
+    XDEBUG_MODE=off
