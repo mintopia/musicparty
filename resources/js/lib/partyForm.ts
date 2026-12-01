@@ -22,6 +22,8 @@ export interface PartyFormValues {
     no_repeat_interval: number | null;
     downvotes_per_hour: number | null;
     max_requests: number | null;
+    max_artist_in_queue: number | null;
+    max_album_in_queue: number | null;
 }
 
 export interface NamedOption {
@@ -62,6 +64,8 @@ export function initialPartyForm(party: PartyFormValues, playlists: NamedOption[
         no_repeat_interval: party.no_repeat_interval ?? '',
         downvotes_per_hour: party.downvotes_per_hour ?? '',
         max_requests: party.max_requests ?? '',
+        max_artist_in_queue: party.max_artist_in_queue ?? '',
+        max_album_in_queue: party.max_album_in_queue ?? '',
     };
 }
 
@@ -80,4 +84,5 @@ export type PartyFormData = ReturnType<typeof initialPartyForm> & {provider_id?:
 export type PartyFormState = InertiaForm<PartyFormData>;
 export type SwitchField = 'active' | 'allow_requests' | 'downvotes' | 'weighted' | 'show_qrcode' | 'flag_requests';
 export type LimitField =
-    'min_song_length' | 'max_song_length' | 'no_repeat_interval' | 'downvotes_per_hour' | 'max_requests';
+    'min_song_length' | 'max_song_length' | 'no_repeat_interval' | 'downvotes_per_hour' | 'max_requests'
+    | 'max_artist_in_queue' | 'max_album_in_queue';

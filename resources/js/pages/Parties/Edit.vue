@@ -41,6 +41,8 @@ const FIELD_TAB: Record<string, TabId> = {
     explicit: 'requests',
     flag_requests: 'requests',
     max_requests: 'requests',
+    max_artist_in_queue: 'requests',
+    max_album_in_queue: 'requests',
     downvotes_per_hour: 'requests',
     min_song_length: 'requests',
     max_song_length: 'requests',

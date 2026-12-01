@@ -88,6 +88,8 @@ const party = {
     no_repeat_interval: null,
     downvotes_per_hour: null,
     max_requests: null,
+    max_artist_in_queue: null,
+    max_album_in_queue: null,
 };
 
 function setting(code: string, type: ModSetting['type'], value: unknown = null): ModSetting {
@@ -134,6 +136,8 @@ describe('Parties/Edit tabs', () => {
 
         await w.find('[data-test="tab-requests"]').trigger('click');
         expect(w.find('#max_requests').exists()).toBe(true);
+        expect(w.find('#max_artist_in_queue').exists()).toBe(true);
+        expect(w.find('#max_album_in_queue').exists()).toBe(true);
         expect(w.find('#backup_playlist_id').exists()).toBe(false);
         expect(window.location.search).toBe('?tab=requests');
     });

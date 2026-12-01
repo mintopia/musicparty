@@ -20,7 +20,7 @@ final class TooManyRequestsRule implements RequestRule
     {
         $party = $context->party;
         $member = $context->member;
-        if ($party->max_requests === null || $party->canBeManagedBy($member->user) || $member->role->code === 'vip') {
+        if ($party->max_requests === null || $party->isTrustedRequester($member)) {
             return false;
         }
 

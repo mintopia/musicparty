@@ -44,6 +44,7 @@ function rulesMember(Party $party, string $role = 'user'): PartyMember
 
     return match ($role) {
         'vip' => $factory->vip()->create(),
+        'moderator' => $factory->moderator()->create(),
         'owner' => $factory->owner()->create(),
         'banned' => $factory->banned()->create(),
         default => $factory->create(),
@@ -120,7 +121,7 @@ describe('too many requests', function () {
         rulesWaiting($party, rulesTrack('fake-track-2'), $member->user);
 
         expect(rulesCheck($party, $member, rulesTrack())[0])->toBeTrue();
-    })->with(['vip', 'owner']);
+    })->with(['vip', 'owner', 'moderator']);
 
     it('exempts the party owner user', function () {
         $party = rulesParty(['max_requests' => 1]);
@@ -136,6 +137,79 @@ describe('too many requests', function () {
         rulesWaiting($party, rulesTrack('fake-track-2'), $member->user);
 
         expect(rulesCheck($party, $member, rulesTrack())[0])->toBeTrue();
+    });
+});
+
+describe('artist and album caps', function () {
+    function rulesWaitingByUser(Party $party, Track $track, ?User $user = null): UpcomingSong
+    {
+        return rulesWaiting($party, $track, $user ?? User::factory()->create());
+    }
+
+    it('allows a track while the artist is under the cap', function () {
+        $party = rulesParty(['max_artist_in_queue' => 2]);
+        rulesWaitingByUser($party, rulesTrack('fake-track-2'));
+
+        expect(rulesCheck($party, rulesMember($party), rulesTrack('fake-track-1'))[0])->toBeTrue();
+    });
+
+    it('rejects a track whose artist is at the cap naming the artist', function () {
+        $party = rulesParty(['max_artist_in_queue' => 2]);
+        rulesWaitingByUser($party, rulesTrack('fake-track-2'));
+        rulesWaitingByUser($party, rulesTrack('fake-track-3'));
+
+        expect(rulesCheck($party, rulesMember($party), rulesTrack('fake-track-1')))->toBe([false, 'There are already 2 tracks by Fake Artist 1 in the queue']);
+        expect(rulesCheck($party, rulesMember($party), rulesTrack('fake-track-6'))[0])->toBeTrue();
+    });
+
+    it('counts a multi-artist track against every credited artist', function () {
+        $party = rulesParty(['max_artist_in_queue' => 1]);
+        $duo = rulesVariant(rulesTrack('fake-track-1'), ['id' => 'duo-track', 'artists' => [new ArtistRef('fake-artist-1', 'Fake Artist 1'), new ArtistRef('fake-artist-9', 'Fake Artist 9')]]);
+        rulesWaitingByUser($party, $duo);
+
+        expect(rulesCheck($party, rulesMember($party), rulesTrack('fake-track-2'))[1])->toBe('There are already 1 track by Fake Artist 1 in the queue');
+        $other = rulesVariant(rulesTrack('fake-track-30'), ['artists' => [new ArtistRef('fake-artist-9', 'Fake Artist 9')]]);
+        expect(rulesCheck($party, rulesMember($party), $other)[1])->toBe('There are already 1 track by Fake Artist 9 in the queue');
+    });
+
+    it('rejects a track whose album is at the cap naming the album', function () {
+        $party = rulesParty(['max_album_in_queue' => 2]);
+        rulesWaitingByUser($party, rulesTrack('fake-track-1'));
+        rulesWaitingByUser($party, rulesTrack('fake-track-2'));
+
+        expect(rulesCheck($party, rulesMember($party), rulesTrack('fake-track-3')))->toBe([false, 'There are already 2 tracks from Fake Album 1 in the queue']);
+        expect(rulesCheck($party, rulesMember($party), rulesTrack('fake-track-4'))[0])->toBeTrue();
+    });
+
+    it('ignores fallback tracks and tracks already sent to the player', function () {
+        $party = rulesParty(['max_artist_in_queue' => 1, 'max_album_in_queue' => 1]);
+        UpcomingSong::factory()->for($party)->for(Song::fromTrack(rulesTrack('fake-track-2')))->waiting()->create(['user_id' => null]);
+        UpcomingSong::factory()->for($party)->for(Song::fromTrack(rulesTrack('fake-track-3')))->sentToPlayer()->create();
+
+        expect(rulesCheck($party, rulesMember($party), rulesTrack('fake-track-1'))[0])->toBeTrue();
+    });
+
+    it('exempts owners, moderators and vips', function (string $role) {
+        $party = rulesParty(['max_artist_in_queue' => 1, 'max_album_in_queue' => 1]);
+        rulesWaitingByUser($party, rulesTrack('fake-track-2'));
+
+        expect(rulesCheck($party, rulesMember($party, $role), rulesTrack('fake-track-1'))[0])->toBeTrue();
+    })->with(['owner', 'moderator', 'vip']);
+
+    it('exempts the party owner user', function () {
+        $party = rulesParty(['max_artist_in_queue' => 1]);
+        $member = PartyMember::factory()->for($party)->for($party->user)->create();
+        rulesWaitingByUser($party, rulesTrack('fake-track-2'));
+
+        expect(rulesCheck($party, $member, rulesTrack('fake-track-1'))[0])->toBeTrue();
+    });
+
+    it('has no limit when the caps are not set', function () {
+        $party = rulesParty();
+        rulesWaitingByUser($party, rulesTrack('fake-track-2'));
+        rulesWaitingByUser($party, rulesTrack('fake-track-3'));
+
+        expect(rulesCheck($party, rulesMember($party), rulesTrack('fake-track-1'))[0])->toBeTrue();
     });
 });
 

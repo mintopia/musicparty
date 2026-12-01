@@ -35,6 +35,11 @@ class PartyMemberFactory extends Factory
         return $this->state(['role_id' => fn () => self::roleId('vip')]);
     }
 
+    public function moderator(): static
+    {
+        return $this->state(['role_id' => fn () => self::roleId('moderator')]);
+    }
+
     public function user(): static
     {
         return $this->state(['role_id' => fn () => self::roleId('user')]);

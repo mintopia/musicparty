@@ -206,6 +206,38 @@ function err(field: string): string | undefined {
                 />
             </SettingRow>
             <SettingRow
+                label="Tracks per artist in queue"
+                for="max_artist_in_queue"
+                hint="Most tracks by one artist waiting in the queue. Owners, moderators and VIPs are exempt"
+                :error="err('max_artist_in_queue')"
+            >
+                <input
+                    id="max_artist_in_queue"
+                    v-model="form.max_artist_in_queue"
+                    type="number"
+                    min="0"
+                    name="max_artist_in_queue"
+                    class="form-control"
+                    :class="{'is-invalid': err('max_artist_in_queue')}"
+                />
+            </SettingRow>
+            <SettingRow
+                label="Tracks per album in queue"
+                for="max_album_in_queue"
+                hint="Most tracks from one album waiting in the queue. Owners, moderators and VIPs are exempt"
+                :error="err('max_album_in_queue')"
+            >
+                <input
+                    id="max_album_in_queue"
+                    v-model="form.max_album_in_queue"
+                    type="number"
+                    min="0"
+                    name="max_album_in_queue"
+                    class="form-control"
+                    :class="{'is-invalid': err('max_album_in_queue')}"
+                />
+            </SettingRow>
+            <SettingRow
                 label="Downvotes per person"
                 for="downvotes_per_hour"
                 hint="Per hour"

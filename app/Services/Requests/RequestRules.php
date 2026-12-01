@@ -16,6 +16,7 @@ use App\Services\Requests\Rules\MaxLengthRule;
 use App\Services\Requests\Rules\MinLengthRule;
 use App\Services\Requests\Rules\ModerationRule;
 use App\Services\Requests\Rules\NextTrackRule;
+use App\Services\Requests\Rules\QueueMixLimitRule;
 use App\Services\Requests\Rules\RecentlyPlayedRule;
 use App\Services\Requests\Rules\ReservedTrackRule;
 use App\Services\Requests\Rules\SimilarTrackRule;
@@ -45,6 +46,7 @@ class RequestRules
             new ReservedTrackRule(app(MusicProviderFactory::class)),
             new AcceptingRequestsRule,
             new TooManyRequestsRule,
+            new QueueMixLimitRule,
             new BannedMemberRule,
             new MinLengthRule,
             new MaxLengthRule,

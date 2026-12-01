@@ -105,13 +105,17 @@ it('returns validation errors to the form and saves valid settings with checkbox
         'active' => true,
         'explicit' => false,
         'max_requests' => '3',
+        'max_artist_in_queue' => '2',
+        'max_album_in_queue' => '',
     ])->assertRedirect(route('parties.edit', $party->code));
 
     expect($party->fresh())
         ->name->toBe('Renamed')
         ->active->toBeTrue()
         ->explicit->toBeFalse()
-        ->max_requests->toBe(3);
+        ->max_requests->toBe(3)
+        ->max_artist_in_queue->toBe(2)
+        ->max_album_in_queue->toBeNull();
 });
 
 it('stores a fallback playlist chosen from the picker or given as a link', function () {

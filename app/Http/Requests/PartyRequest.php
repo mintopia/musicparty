@@ -137,6 +137,8 @@ class PartyRequest extends FormRequest
             'max_song_length' => 'sometimes|integer|min:0|nullable',
             'no_repeat_interval' => 'sometimes|integer|min:0|nullable',
             'max_requests' => 'sometimes|integer|min:1|nullable',
+            'max_artist_in_queue' => 'sometimes|integer|min:1|nullable',
+            'max_album_in_queue' => 'sometimes|integer|min:1|nullable',
             'context_playlist_id' => 'sometimes|nullable|string|max:64',
             'history_playlist_id' => [
                 'sometimes',

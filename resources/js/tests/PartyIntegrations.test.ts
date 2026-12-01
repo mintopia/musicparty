@@ -65,6 +65,8 @@ const party = {
     no_repeat_interval: null,
     downvotes_per_hour: null,
     max_requests: null,
+    max_artist_in_queue: null,
+    max_album_in_queue: null,
 };
 
 function notification(extra: Partial<NotificationRow> = {}): NotificationRow {

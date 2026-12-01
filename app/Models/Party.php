@@ -42,6 +42,8 @@ use Illuminate\Support\Facades\Cache;
  * @property string|null $history_playlist_id
  * @property string|null $context_playlist_id
  * @property int|null $max_requests
+ * @property int|null $max_artist_in_queue
+ * @property int|null $max_album_in_queue
  * @property bool $flag_requests
  * @property bool $force
  * @property bool $explicit
@@ -437,6 +439,11 @@ class Party extends Model
     public function canBeManagedBy(?User $user): bool
     {
         return $this->roleCodeFor($user) === 'owner';
+    }
+
+    public function isTrustedRequester(PartyMember $member): bool
+    {
+        return in_array($this->roleCodeForMember($member), ['owner', 'moderator', 'vip'], true);
     }
 
     public function canBeModeratedBy(?User $user): bool

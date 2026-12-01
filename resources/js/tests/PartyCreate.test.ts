@@ -63,6 +63,8 @@ const party: PartyFormValues = {
     no_repeat_interval: null,
     downvotes_per_hour: null,
     max_requests: 2,
+    max_artist_in_queue: null,
+    max_album_in_queue: null,
 };
 const playlists = [
     {id: 'pl1', name: 'Chill', imageUrl: 'https://img/chill.jpg', trackCount: 38, ownerName: 'Jess'},

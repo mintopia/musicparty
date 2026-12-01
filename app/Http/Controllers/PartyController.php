@@ -219,6 +219,8 @@ class PartyController extends Controller
             'no_repeat_interval' => $party->no_repeat_interval,
             'downvotes_per_hour' => $party->downvotes_per_hour,
             'max_requests' => $party->max_requests,
+            'max_artist_in_queue' => $party->max_artist_in_queue,
+            'max_album_in_queue' => $party->max_album_in_queue,
         ];
     }
 
@@ -266,7 +268,7 @@ class PartyController extends Controller
             $party->device_name = app(PlaybackControl::class)->deviceName($party, $deviceId);
         }
         $party->device_id = $deviceId;
-        foreach (['downvotes_per_hour', 'max_requests', 'min_song_length', 'max_song_length', 'no_repeat_interval'] as $limit) {
+        foreach (['downvotes_per_hour', 'max_requests', 'max_artist_in_queue', 'max_album_in_queue', 'min_song_length', 'max_song_length', 'no_repeat_interval'] as $limit) {
             if ($request->has($limit)) {
                 $party->{$limit} = $request->input($limit) ?: null;
             }
