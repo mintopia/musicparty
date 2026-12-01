@@ -76,6 +76,7 @@
 }
 
 .mp-page-head.mp-stage {
+    --mp-page-head-gap: var(--mp-space-5);
     align-items: center;
     padding: var(--mp-space-6);
 }

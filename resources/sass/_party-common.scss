@@ -1,3 +1,30 @@
+.mp-page-head.mp-page-head {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--mp-space-3) var(--mp-space-5);
+    margin-block-end: var(--mp-page-head-gap, var(--mp-space-6));
+
+    h1 {
+        margin: 0;
+    }
+
+    p {
+        max-inline-size: 64ch;
+        margin: var(--mp-space-2) 0 0;
+        color: var(--tblr-secondary-color);
+        font-size: var(--mp-fs-body);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .mp-page-head.mp-page-head {
+        margin-block-end: var(--mp-page-head-gap, 1.75rem);
+    }
+}
+
 .mp-section-head {
     display: flex;
     flex-wrap: wrap;

@@ -1,24 +1,3 @@
-.mp-page-head.mp-page-head {
-    flex-direction: row;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--mp-space-3) var(--mp-space-5);
-    margin-block-end: var(--mp-space-5);
-
-    h1 {
-        margin: 0;
-    }
-
-    p {
-        max-inline-size: 64ch;
-        margin: var(--mp-space-2) 0 0;
-        color: var(--tblr-secondary-color);
-        font-size: var(--mp-fs-body);
-    }
-}
-
 .mp-page-head .btn-list {
     flex-wrap: wrap;
 }

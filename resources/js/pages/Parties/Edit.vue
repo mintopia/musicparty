@@ -3,6 +3,7 @@ import {Head, router, useForm} from '@inertiajs/vue3';
 import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import SaveBar from '@/components/SaveBar.vue';
+import PageHead from '@/components/PageHead.vue';
 import PartyIntegrationsTab from '@/components/PartyIntegrationsTab.vue';
 import PartyModsTab from '@/components/PartyModsTab.vue';
 import PartyPlayer from '@/components/PartyPlayer.vue';
@@ -341,10 +342,10 @@ function holdFlagged(): void {
         </template>
         <Head title="Settings" />
         <div class="col-xl-8 offset-xl-2 col-lg-10 offset-lg-1">
-            <div class="page-header mt-0">
-                <h1>Settings</h1>
-                <p class="settings-lede">How {{ party.name ?? party.code }} runs. Changes apply when you save.</p>
-            </div>
+            <PageHead
+                title="Settings"
+                :summary="`How ${party.name ?? party.code} runs. Changes apply when you save.`"
+            />
 
             <form class="settings-form mp-touch" data-test="settings-form" @submit.prevent="save">
                 <div class="underline-tabs" role="tablist" aria-label="Settings sections" @keydown="onTabKeydown">
@@ -414,12 +415,5 @@ function holdFlagged(): void {
 <style scoped>
 .settings-panel {
     padding: 1.5rem 0 2rem;
-}
-
-.settings-lede {
-    margin: 0.5rem 0 0;
-    max-inline-size: 64ch;
-    color: var(--tblr-secondary-color);
-    font-size: 1rem;
 }
 </style>
