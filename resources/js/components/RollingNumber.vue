@@ -116,7 +116,7 @@ watch(
 <template>
     <span class="rolling-number" :class="{'is-rolling': rolling}">
         <template v-if="rolling">
-            <span class="odo-size" aria-hidden="true">{{ text }}</span>
+            <span class="odo-size" aria-hidden="true" :data-v="text"></span>
             <span ref="stack" class="odo" aria-hidden="true"></span>
             <span class="odo-sr">{{ text }}</span>
         </template>
@@ -138,6 +138,10 @@ watch(
 .rolling-number .odo-size {
     grid-area: 1 / 1;
     visibility: hidden;
+}
+
+.rolling-number .odo-size::before {
+    content: attr(data-v);
 }
 
 .rolling-number .odo {

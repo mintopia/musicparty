@@ -128,6 +128,7 @@ describe('RollingNumber', () => {
         await wrapper.setProps({value: 20});
 
         expect(wrapper.get('.odo-sr').text()).toBe('20');
+        expect(wrapper.element.textContent).toBe('20');
         expect(animate).toHaveBeenCalledTimes(2);
         const columns = wrapper.findAll<HTMLElement>('.odo-col');
         expect(columns.map((column) => Number(column.element.dataset.idx) % 10)).toEqual([2, 0]);
