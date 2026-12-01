@@ -1,0 +1,805 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T13:20:13.997297+00:00",
+  "title": "Design System: Music Party",
+  "extensions": {
+    "colorMeta": {
+      "request-blue": {
+        "role": "primary",
+        "displayName": "Request Blue",
+        "canonical": "oklch(54.6% 0.1724 254.2deg)",
+        "tonalRamp": [
+          "#001438",
+          "#002c64",
+          "#004593",
+          "#0061c2",
+          "#2480e3",
+          "#59a1f7",
+          "#94c8ff",
+          "#d3f1ff"
+        ]
+      },
+      "request-blue-text-light": {
+        "role": "primary",
+        "displayName": "Request Blue Text (light)",
+        "canonical": "color-mix(in oklab, oklch(54.6% 0.1724 254.2deg) 85%, black)",
+        "tonalRamp": [
+          "#001438",
+          "#002c64",
+          "#004593",
+          "#0061c2",
+          "#2480e3",
+          "#59a1f7",
+          "#94c8ff",
+          "#d3f1ff"
+        ]
+      },
+      "request-blue-text-dark": {
+        "role": "primary",
+        "displayName": "Request Blue Text (dark)",
+        "canonical": "color-mix(in oklab, oklch(54.6% 0.1724 254.2deg) 50%, white)",
+        "tonalRamp": [
+          "#001438",
+          "#002c64",
+          "#004593",
+          "#0061c2",
+          "#2480e3",
+          "#59a1f7",
+          "#94c8ff",
+          "#d3f1ff"
+        ]
+      },
+      "vote-green": {
+        "role": "status",
+        "displayName": "Vote Green",
+        "canonical": "oklch(67.38% 0.1885 145.43deg)",
+        "tonalRamp": [
+          "#0e190e",
+          "#173619",
+          "#195621",
+          "#137826",
+          "#009b2b",
+          "#5cb663",
+          "#9cd59e",
+          "#def7de"
+        ]
+      },
+      "veto-red": {
+        "role": "status",
+        "displayName": "Veto Red",
+        "canonical": "oklch(58.29% 0.1941 25.59deg)",
+        "tonalRamp": [
+          "#22110f",
+          "#491f1c",
+          "#772b28",
+          "#a83633",
+          "#dc3f3e",
+          "#ee746c",
+          "#feaba3",
+          "#ffe4e0"
+        ]
+      },
+      "held-amber": {
+        "role": "status",
+        "displayName": "Held Amber",
+        "canonical": "oklch(77.02% 0.1658 71.02deg)",
+        "tonalRamp": [
+          "#1d1409",
+          "#3f2809",
+          "#663d00",
+          "#905300",
+          "#bc6a00",
+          "#d08f36",
+          "#e7bb87",
+          "#ffebd4"
+        ]
+      },
+      "info-azure": {
+        "role": "status",
+        "displayName": "Info Azure",
+        "canonical": "oklch(66.26% 0.1358 246.81deg)",
+        "tonalRamp": [
+          "#001438",
+          "#002c64",
+          "#004593",
+          "#0061c2",
+          "#2480e3",
+          "#59a1f7",
+          "#94c8ff",
+          "#d3f1ff"
+        ]
+      },
+      "room-floor-light": {
+        "role": "neutral",
+        "displayName": "Room Floor (light)",
+        "canonical": "oklch(98.51% 0 0)",
+        "tonalRamp": [
+          "#171717",
+          "#262626",
+          "#404040",
+          "#525252",
+          "#737373",
+          "#a3a3a3",
+          "#e5e5e5",
+          "#fafafa"
+        ]
+      },
+      "room-floor-dark": {
+        "role": "neutral",
+        "displayName": "Room Floor (dark)",
+        "canonical": "oklch(20.46% 0 0)",
+        "tonalRamp": [
+          "#171717",
+          "#262626",
+          "#404040",
+          "#525252",
+          "#737373",
+          "#a3a3a3",
+          "#e5e5e5",
+          "#fafafa"
+        ]
+      },
+      "surface-light": {
+        "role": "neutral",
+        "displayName": "Surface (light)",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#171717",
+          "#262626",
+          "#404040",
+          "#525252",
+          "#737373",
+          "#a3a3a3",
+          "#e5e5e5",
+          "#fafafa"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Surface (dark)",
+        "canonical": "oklch(26.86% 0 0)",
+        "tonalRamp": [
+          "#171717",
+          "#262626",
+          "#404040",
+          "#525252",
+          "#737373",
+          "#a3a3a3",
+          "#e5e5e5",
+          "#fafafa"
+        ]
+      },
+      "ink-light": {
+        "role": "neutral",
+        "displayName": "Ink (light)",
+        "canonical": "oklch(37.15% 0 0)",
+        "tonalRamp": [
+          "#171717",
+          "#262626",
+          "#404040",
+          "#525252",
+          "#737373",
+          "#a3a3a3",
+          "#e5e5e5",
+          "#fafafa"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark)",
+        "canonical": "oklch(92.19% 0 0)",
+        "tonalRamp": [
+          "#171717",
+          "#262626",
+          "#404040",
+          "#525252",
+          "#737373",
+          "#a3a3a3",
+          "#e5e5e5",
+          "#fafafa"
+        ]
+      },
+      "hairline-light": {
+        "role": "neutral",
+        "displayName": "Hairline (light)",
+        "canonical": "oklch(92.19% 0 0)",
+        "tonalRamp": [
+          "#171717",
+          "#262626",
+          "#404040",
+          "#525252",
+          "#737373",
+          "#a3a3a3",
+          "#e5e5e5",
+          "#fafafa"
+        ]
+      },
+      "hairline-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (dark)",
+        "canonical": "oklch(37.15% 0 0)",
+        "tonalRamp": [
+          "#171717",
+          "#262626",
+          "#404040",
+          "#525252",
+          "#737373",
+          "#a3a3a3",
+          "#e5e5e5",
+          "#fafafa"
+        ]
+      },
+      "muted-light": {
+        "role": "neutral",
+        "displayName": "Muted (light)",
+        "canonical": "#6b6b6b",
+        "tonalRamp": [
+          "#171717",
+          "#262626",
+          "#404040",
+          "#525252",
+          "#737373",
+          "#a3a3a3",
+          "#e5e5e5",
+          "#fafafa"
+        ]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Muted (dark)",
+        "canonical": "#a3a3a3",
+        "tonalRamp": [
+          "#171717",
+          "#262626",
+          "#404040",
+          "#525252",
+          "#737373",
+          "#a3a3a3",
+          "#e5e5e5",
+          "#fafafa"
+        ]
+      },
+      "booth-navy": {
+        "role": "neutral",
+        "displayName": "Booth Navy",
+        "canonical": "#182433",
+        "tonalRamp": [
+          "#05080c",
+          "#0c131b",
+          "#182433",
+          "#2a3a4d",
+          "#43566c",
+          "#6b7d92",
+          "#a3b0bf",
+          "#dde3ea"
+        ]
+      },
+      "stage-black": {
+        "role": "stage",
+        "displayName": "Stage Black",
+        "canonical": "#16181d",
+        "tonalRamp": [
+          "#050608",
+          "#0e0f13",
+          "#14161a",
+          "#222428",
+          "#383b3f",
+          "#616368",
+          "#9c9ea4",
+          "#dbdee3"
+        ]
+      },
+      "stage-text": {
+        "role": "stage",
+        "displayName": "Stage White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#050608",
+          "#0e0f13",
+          "#14161a",
+          "#222428",
+          "#383b3f",
+          "#616368",
+          "#9c9ea4",
+          "#dbdee3"
+        ]
+      },
+      "stage-muted": {
+        "role": "stage",
+        "displayName": "Stage Muted",
+        "canonical": "rgb(255 255 255 / 74%)",
+        "tonalRamp": [
+          "#050608",
+          "#0e0f13",
+          "#14161a",
+          "#222428",
+          "#383b3f",
+          "#616368",
+          "#9c9ea4",
+          "#dbdee3"
+        ]
+      },
+      "deck-surface": {
+        "role": "stage",
+        "displayName": "Deck Surface",
+        "canonical": "rgb(255 255 255 / 6%)",
+        "tonalRamp": [
+          "#050608",
+          "#0e0f13",
+          "#14161a",
+          "#222428",
+          "#383b3f",
+          "#616368",
+          "#9c9ea4",
+          "#dbdee3"
+        ]
+      },
+      "deck-raised": {
+        "role": "stage",
+        "displayName": "Deck Raised",
+        "canonical": "rgb(255 255 255 / 12%)",
+        "tonalRamp": [
+          "#050608",
+          "#0e0f13",
+          "#14161a",
+          "#222428",
+          "#383b3f",
+          "#616368",
+          "#9c9ea4",
+          "#dbdee3"
+        ]
+      },
+      "deck-border": {
+        "role": "stage",
+        "displayName": "Deck Border",
+        "canonical": "rgb(255 255 255 / 16%)",
+        "tonalRamp": [
+          "#050608",
+          "#0e0f13",
+          "#14161a",
+          "#222428",
+          "#383b3f",
+          "#616368",
+          "#9c9ea4",
+          "#dbdee3"
+        ]
+      },
+      "deck-live": {
+        "role": "stage",
+        "displayName": "Deck Live Green",
+        "canonical": "#5fd16f",
+        "tonalRamp": [
+          "#0e190e",
+          "#173619",
+          "#195621",
+          "#137826",
+          "#009b2b",
+          "#5cb663",
+          "#9cd59e",
+          "#def7de"
+        ]
+      },
+      "wham-red": {
+        "role": "seasonal",
+        "displayName": "Whamageddon Red",
+        "canonical": "#a3122a",
+        "tonalRamp": [
+          "#22110f",
+          "#491f1c",
+          "#772b28",
+          "#a83633",
+          "#dc3f3e",
+          "#ee746c",
+          "#feaba3",
+          "#ffe4e0"
+        ]
+      },
+      "wham-deep": {
+        "role": "seasonal",
+        "displayName": "Whamageddon Deep",
+        "canonical": "#6b0b18",
+        "tonalRamp": [
+          "#22110f",
+          "#491f1c",
+          "#772b28",
+          "#a83633",
+          "#dc3f3e",
+          "#ee746c",
+          "#feaba3",
+          "#ffe4e0"
+        ]
+      },
+      "brand-discord": {
+        "role": "brand",
+        "displayName": "Discord",
+        "canonical": "#5865f2",
+        "tonalRamp": [
+          "#0b0d33",
+          "#171c66",
+          "#2a339c",
+          "#3f4bd0",
+          "#5865f2",
+          "#7f89f5",
+          "#b0b6f9",
+          "#e3e5fd"
+        ]
+      },
+      "brand-spotify": {
+        "role": "brand",
+        "displayName": "Spotify",
+        "canonical": "#1ed760",
+        "tonalRamp": [
+          "#0e190e",
+          "#173619",
+          "#195621",
+          "#137826",
+          "#009b2b",
+          "#5cb663",
+          "#9cd59e",
+          "#def7de"
+        ]
+      },
+      "brand-steam": {
+        "role": "brand",
+        "displayName": "Steam",
+        "canonical": "#00adee",
+        "tonalRamp": [
+          "#001438",
+          "#002c64",
+          "#004593",
+          "#0061c2",
+          "#2480e3",
+          "#59a1f7",
+          "#94c8ff",
+          "#d3f1ff"
+        ]
+      },
+      "brand-twitch": {
+        "role": "brand",
+        "displayName": "Twitch",
+        "canonical": "#9146ff",
+        "tonalRamp": [
+          "#1a0a33",
+          "#331466",
+          "#4e1f99",
+          "#6a2bcc",
+          "#9146ff",
+          "#ab73ff",
+          "#cba8ff",
+          "#ece0ff"
+        ]
+      },
+      "stage-strong": {
+        "role": "stage",
+        "displayName": "Stage Strong",
+        "canonical": "rgb(255 255 255 / 90%)",
+        "tonalRamp": [
+          "#050608",
+          "#0e0f13",
+          "#14161a",
+          "#222428",
+          "#383b3f",
+          "#616368",
+          "#9c9ea4",
+          "#dbdee3"
+        ]
+      },
+      "deck-track": {
+        "role": "stage",
+        "displayName": "Deck Track",
+        "canonical": "rgb(255 255 255 / 20%)",
+        "tonalRamp": [
+          "#050608",
+          "#0e0f13",
+          "#14161a",
+          "#222428",
+          "#383b3f",
+          "#616368",
+          "#9c9ea4",
+          "#dbdee3"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page-head h1 and .mp-display; once per page."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "h1 and .page-title inside content."
+      },
+      "title-lg": {
+        "displayName": "Title Large",
+        "purpose": "h2; section heads push to 750."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "h3 and .card-title."
+      },
+      "title-sm": {
+        "displayName": "Title Small",
+        "purpose": "h4."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": ".page-body base text."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons, inputs, Tabler chrome."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Meta, hints, positions, lengths, counts, chips."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase eyebrow labels and badges."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Join-code input."
+      }
+    },
+    "shadows": [
+      {
+        "name": "hairline",
+        "value": "0 1px 2px 0 rgb(18 18 23 / 12.5%)",
+        "purpose": "Cards, buttons and inputs at rest."
+      },
+      {
+        "name": "dropdown",
+        "value": "var(--tblr-shadow-dropdown)",
+        "purpose": "Menus and popovers."
+      },
+      {
+        "name": "sleeve",
+        "value": "var(--mp-sleeve-shadow) /* 0 8px 24px rgb(0 0 0 / 45%) */",
+        "purpose": "Album art on the stage."
+      },
+      {
+        "name": "sleeve-large",
+        "value": "0 14px 40px #00000080",
+        "purpose": "Web player album art."
+      },
+      {
+        "name": "empty-tile",
+        "value": "0 8px 20px rgb(0 0 0 / 18%)",
+        "purpose": "Tilted sleeve tile in empty states."
+      },
+      {
+        "name": "floating-chip",
+        "value": "0 4px 16px rgb(0 0 0 / 25%)",
+        "purpose": "Skip link and cover credit chip."
+      },
+      {
+        "name": "code-focus",
+        "value": "0 0 0 .25rem color-mix(in oklab, var(--tblr-primary) 25%, transparent)",
+        "purpose": "Join-code input focus; the only focus glow."
+      },
+      {
+        "name": "stage-backdrop",
+        "value": "filter: blur(36px) saturate(1.2); opacity: .55; inset: -40px",
+        "purpose": "Blurred album art lighting every stage surface."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "0.15s ease-in-out",
+        "purpose": "Colour, border and shadow transitions on controls."
+      },
+      {
+        "name": "mp-ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Expressive ease-out: skip link (160ms), equaliser, check draw."
+      },
+      {
+        "name": "equaliser",
+        "value": "mp-eq 1.1s var(--mp-ease) infinite alternate",
+        "purpose": "Playing-state bars; frozen under reduced motion."
+      },
+      {
+        "name": "check-draw",
+        "value": "mp-check-draw .55s ease .15s both",
+        "purpose": "Success mark stroke."
+      },
+      {
+        "name": "progress",
+        "value": "transform 1s linear",
+        "purpose": "Playback progress bar."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "575.98px"
+      },
+      {
+        "name": "md",
+        "value": "767.98px"
+      },
+      {
+        "name": "lg",
+        "value": "991.98px"
+      },
+      {
+        "name": "xl",
+        "value": "1199.98px"
+      },
+      {
+        "name": "tv",
+        "value": "1600px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action on a screen.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Request track</button>",
+      "css": ":host{--mp-primary:oklch(54.6% 0.1724 254.2deg);--mp-text-primary:color-mix(in oklab,oklch(54.6% 0.1724 254.2deg) 85%,black);--mp-ink:oklch(37.15% 0 0);--mp-muted:#6b6b6b;--mp-border:oklch(92.19% 0 0);--mp-surface:#fff;--mp-floor:oklch(98.51% 0 0);--mp-success:oklch(67.38% 0.1885 145.43deg);--mp-danger:oklch(58.29% 0.1941 25.59deg);--mp-focus-ring:var(--mp-text-primary);font-family:'Inter Variable','Inter',ui-sans-serif,system-ui,sans-serif;}.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:9px 16px;font:500 14px/20px inherit;border:1px solid transparent;border-radius:6px;box-shadow:0 1px 2px 0 rgb(18 18 23/12.5%);cursor:pointer;transition:color .15s ease-in-out,background-color .15s ease-in-out,border-color .15s ease-in-out}.ds-btn-primary{background:var(--mp-primary);color:#fff}.ds-btn-primary:hover{background:color-mix(in oklab,var(--mp-primary) 88%,black)}.ds-btn-primary:active{background:color-mix(in oklab,var(--mp-primary) 80%,black)}.ds-btn:focus-visible{outline:2px solid var(--mp-focus-ring);outline-offset:2px;box-shadow:none}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline-primary",
+      "description": "Secondary actions; text and border use Request Blue Text for contrast.",
+      "html": "<button class=\"ds-btn ds-btn-outline\">Edit party</button>",
+      "css": ":host{--mp-primary:oklch(54.6% 0.1724 254.2deg);--mp-text-primary:color-mix(in oklab,oklch(54.6% 0.1724 254.2deg) 85%,black);--mp-ink:oklch(37.15% 0 0);--mp-muted:#6b6b6b;--mp-border:oklch(92.19% 0 0);--mp-surface:#fff;--mp-floor:oklch(98.51% 0 0);--mp-success:oklch(67.38% 0.1885 145.43deg);--mp-danger:oklch(58.29% 0.1941 25.59deg);--mp-focus-ring:var(--mp-text-primary);font-family:'Inter Variable','Inter',ui-sans-serif,system-ui,sans-serif;}.ds-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:9px 16px;font:500 14px/20px inherit;border:1px solid transparent;border-radius:6px;box-shadow:0 1px 2px 0 rgb(18 18 23/12.5%);cursor:pointer;transition:color .15s,background-color .15s,border-color .15s}.ds-btn-outline{background:transparent;color:var(--mp-text-primary);border-color:var(--mp-text-primary)}.ds-btn-outline:hover{background:var(--mp-text-primary);color:#fff}.ds-btn:focus-visible{outline:2px solid var(--mp-focus-ring);outline-offset:2px;box-shadow:none}"
+    },
+    {
+      "name": "Discord Sign-in",
+      "kind": "button",
+      "refersTo": "button-discord",
+      "description": "Brand sign-in button; hover mixes the fill with black, never alpha.",
+      "html": "<button class=\"ds-btn ds-btn-discord\">Sign in with Discord</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:9px 16px;font:500 14px/20px 'Inter Variable',system-ui,sans-serif;border:1px solid transparent;border-radius:6px;box-shadow:0 1px 2px 0 rgb(18 18 23/12.5%);cursor:pointer;transition:background-color .15s}.ds-btn-discord{background:#5865f2;color:#fff}.ds-btn-discord:hover{background:color-mix(in srgb,#5865f2 85%,black)}.ds-btn:focus-visible{outline:2px solid color-mix(in oklab,oklch(54.6% 0.1724 254.2deg) 85%,black);outline-offset:2px}"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "44px search with inset icon and result count.",
+      "html": "<label class=\"ds-search\"><span class=\"ds-search-icon\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\"/><path d=\"M21 21l-6 -6\"/></svg></span><input class=\"ds-input\" type=\"search\" placeholder=\"Search tracks, albums, artists\" aria-label=\"Search\"><span class=\"ds-search-count\">24</span></label>",
+      "css": ":host{--mp-primary:oklch(54.6% 0.1724 254.2deg);--mp-text-primary:color-mix(in oklab,oklch(54.6% 0.1724 254.2deg) 85%,black);--mp-ink:oklch(37.15% 0 0);--mp-muted:#6b6b6b;--mp-border:oklch(92.19% 0 0);--mp-surface:#fff;--mp-floor:oklch(98.51% 0 0);--mp-success:oklch(67.38% 0.1885 145.43deg);--mp-danger:oklch(58.29% 0.1941 25.59deg);--mp-focus-ring:var(--mp-text-primary);font-family:'Inter Variable','Inter',ui-sans-serif,system-ui,sans-serif;}.ds-search{position:relative;display:block;max-width:420px}.ds-search-icon{position:absolute;top:50%;left:14px;transform:translateY(-50%);color:var(--mp-muted);display:flex;pointer-events:none}.ds-input{width:100%;min-height:44px;padding:9px 48px 9px 44px;font:400 14px/20px inherit;color:var(--mp-ink);background:var(--mp-surface);border:1px solid var(--mp-border);border-radius:6px;box-shadow:0 1px 2px 0 rgb(18 18 23/12.5%);caret-color:var(--mp-primary);transition:border-color .15s ease-in-out}.ds-input:focus-visible{outline:2px solid var(--mp-focus-ring);outline-offset:2px;border-color:var(--mp-focus-ring);box-shadow:none}.ds-search-count{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:.8125rem;font-variant-numeric:tabular-nums;color:var(--mp-muted)}"
+    },
+    {
+      "name": "Join Code Input",
+      "kind": "input",
+      "refersTo": "join-code-input",
+      "description": "Letter-spaced uppercase party code entry.",
+      "html": "<input class=\"ds-code\" value=\"KX4P\" maxlength=\"6\" aria-label=\"Party code\">",
+      "css": ":host{--mp-primary:oklch(54.6% 0.1724 254.2deg);--mp-text-primary:color-mix(in oklab,oklch(54.6% 0.1724 254.2deg) 85%,black);--mp-ink:oklch(37.15% 0 0);--mp-muted:#6b6b6b;--mp-border:oklch(92.19% 0 0);--mp-surface:#fff;--mp-floor:oklch(98.51% 0 0);--mp-success:oklch(67.38% 0.1885 145.43deg);--mp-danger:oklch(58.29% 0.1941 25.59deg);--mp-focus-ring:var(--mp-text-primary);font-family:'Inter Variable','Inter',ui-sans-serif,system-ui,sans-serif;}.ds-code{width:100%;max-width:9ch;min-height:56px;padding:0 12px;border:1px solid var(--mp-border);border-radius:8px;background:var(--mp-surface);color:var(--mp-ink);font:700 1.5rem ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.25em;text-align:center;text-transform:uppercase}.ds-code:focus{border-color:var(--mp-primary);outline:0;box-shadow:0 0 0 .25rem color-mix(in oklab,var(--mp-primary) 25%,transparent)}"
+    },
+    {
+      "name": "Underline Tabs",
+      "kind": "nav",
+      "refersTo": "nav-tabs",
+      "description": "Flat tabs with a 2px Request Blue underline on the active tab.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab is-active\" href=\"#\" aria-current=\"page\">Flagged</a><a class=\"ds-tab\" href=\"#\">Rules</a><a class=\"ds-tab\" href=\"#\">AI reviews</a></nav>",
+      "css": ":host{--mp-primary:oklch(54.6% 0.1724 254.2deg);--mp-text-primary:color-mix(in oklab,oklch(54.6% 0.1724 254.2deg) 85%,black);--mp-ink:oklch(37.15% 0 0);--mp-muted:#6b6b6b;--mp-border:oklch(92.19% 0 0);--mp-surface:#fff;--mp-floor:oklch(98.51% 0 0);--mp-success:oklch(67.38% 0.1885 145.43deg);--mp-danger:oklch(58.29% 0.1941 25.59deg);--mp-focus-ring:var(--mp-text-primary);font-family:'Inter Variable','Inter',ui-sans-serif,system-ui,sans-serif;}.ds-tabs{display:flex;gap:1.5rem;border-bottom:1px solid var(--mp-border)}.ds-tab{margin-bottom:-1px;padding:.5rem 0;border-bottom:2px solid transparent;color:var(--mp-muted);font-size:.875rem;text-decoration:none;white-space:nowrap}.ds-tab:hover{color:var(--mp-ink)}.ds-tab.is-active{border-bottom-color:var(--mp-primary);color:var(--mp-ink);font-weight:500}.ds-tab:focus-visible{outline:2px solid var(--mp-primary);outline-offset:-2px;border-radius:2px}"
+    },
+    {
+      "name": "Filter Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Pill toggles; pressed takes a Request Blue border and tint.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">Tracks</button><button class=\"ds-chip\" aria-pressed=\"false\">Albums</button><button class=\"ds-chip\" aria-pressed=\"false\">Artists</button></div>",
+      "css": ":host{--mp-primary:oklch(54.6% 0.1724 254.2deg);--mp-text-primary:color-mix(in oklab,oklch(54.6% 0.1724 254.2deg) 85%,black);--mp-ink:oklch(37.15% 0 0);--mp-muted:#6b6b6b;--mp-border:oklch(92.19% 0 0);--mp-surface:#fff;--mp-floor:oklch(98.51% 0 0);--mp-success:oklch(67.38% 0.1885 145.43deg);--mp-danger:oklch(58.29% 0.1941 25.59deg);--mp-focus-ring:var(--mp-text-primary);font-family:'Inter Variable','Inter',ui-sans-serif,system-ui,sans-serif;}.ds-chips{display:flex;gap:8px}.ds-chip{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border:1px solid var(--mp-border);border-radius:999px;background:var(--mp-surface);color:var(--mp-ink);font:400 .8125rem inherit;cursor:pointer}.ds-chip:hover{background:color-mix(in oklab,var(--mp-ink) 7%,var(--mp-surface))}.ds-chip[aria-pressed=true]{border-color:var(--mp-primary);background:color-mix(in oklab,var(--mp-primary) 12%,transparent);color:var(--mp-text-primary);font-weight:600}.ds-chip:focus-visible{outline:2px solid var(--mp-focus-ring);outline-offset:2px}"
+    },
+    {
+      "name": "State Pills",
+      "kind": "chip",
+      "refersTo": "state-pill",
+      "description": "Dot-led status pills tinted by state.",
+      "html": "<div class=\"ds-states\"><span class=\"ds-state\" style=\"--s:oklch(67.38% 0.1885 145.43deg);--t:color-mix(in oklab,oklch(67.38% 0.1885 145.43deg) 70%,black)\">Playing</span><span class=\"ds-state\" style=\"--s:oklch(77.02% 0.1658 71.02deg);--t:color-mix(in oklab,oklch(77.02% 0.1658 71.02deg) 65%,black)\">Paused</span><span class=\"ds-state\" style=\"--s:oklch(58.29% 0.1941 25.59deg);--t:color-mix(in oklab,oklch(58.29% 0.1941 25.59deg) 85%,black)\">Stale</span></div>",
+      "css": ":host{--mp-primary:oklch(54.6% 0.1724 254.2deg);--mp-text-primary:color-mix(in oklab,oklch(54.6% 0.1724 254.2deg) 85%,black);--mp-ink:oklch(37.15% 0 0);--mp-muted:#6b6b6b;--mp-border:oklch(92.19% 0 0);--mp-surface:#fff;--mp-floor:oklch(98.51% 0 0);--mp-success:oklch(67.38% 0.1885 145.43deg);--mp-danger:oklch(58.29% 0.1941 25.59deg);--mp-focus-ring:var(--mp-text-primary);font-family:'Inter Variable','Inter',ui-sans-serif,system-ui,sans-serif;}.ds-states{display:flex;gap:8px;flex-wrap:wrap}.ds-state{display:inline-flex;align-items:center;gap:.45em;padding:2px 10px 2px 8px;border-radius:999px;background:color-mix(in oklab,var(--s) 14%,transparent);color:var(--t);font:650 .8125rem inherit;white-space:nowrap}.ds-state::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--s)}"
+    },
+    {
+      "name": "Queue Row",
+      "kind": "custom",
+      "refersTo": "queue-row",
+      "description": "Signature row: position, art, title, artist and requester on separate lines, length, pill vote control.",
+      "html": "<div class=\"ds-qrow\"><span class=\"ds-qpos\">3</span><span class=\"ds-qart\"></span><div class=\"ds-qmain\"><div class=\"ds-qtitle\">Midnight City</div><div class=\"ds-qby\">M83</div><div class=\"ds-qby\">Requested by <b>Jess</b></div></div><span class=\"ds-qlen\">4:03</span><div class=\"ds-votes\"><button class=\"ds-vote is-up\" aria-pressed=\"true\" aria-label=\"Upvote\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 20v-8h-3.586a1 1 0 0 1 -.707 -1.707l6.586 -6.586a1 1 0 0 1 1.414 0l6.586 6.586a1 1 0 0 1 -.707 1.707h-3.586v8a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z\"/></svg></button><span class=\"ds-score\">5</span><button class=\"ds-vote\" aria-pressed=\"false\" aria-label=\"Downvote\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 4v8h3.586a1 1 0 0 1 .707 1.707l-6.586 6.586a1 1 0 0 1 -1.414 0l-6.586 -6.586a1 1 0 0 1 .707 -1.707h3.586v-8a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1z\"/></svg></button></div></div>",
+      "css": ":host{--mp-primary:oklch(54.6% 0.1724 254.2deg);--mp-text-primary:color-mix(in oklab,oklch(54.6% 0.1724 254.2deg) 85%,black);--mp-ink:oklch(37.15% 0 0);--mp-muted:#6b6b6b;--mp-border:oklch(92.19% 0 0);--mp-surface:#fff;--mp-floor:oklch(98.51% 0 0);--mp-success:oklch(67.38% 0.1885 145.43deg);--mp-danger:oklch(58.29% 0.1941 25.59deg);--mp-focus-ring:var(--mp-text-primary);font-family:'Inter Variable','Inter',ui-sans-serif,system-ui,sans-serif;}.ds-qrow{display:grid;grid-template-columns:2ch 48px minmax(0,1fr) auto auto;align-items:center;gap:8px 14px;padding:10px 12px;background:var(--mp-surface);border:1px solid var(--mp-border);border-radius:8px;color:var(--mp-ink);max-width:620px}.ds-qpos{text-align:end;color:var(--mp-muted);font-size:.8125rem;font-variant-numeric:tabular-nums}.ds-qart{width:48px;height:48px;border-radius:8px;background:linear-gradient(135deg,oklch(55% .2 250),oklch(62% .16 137) 55%,oklch(80% .15 25))}.ds-qtitle{font-weight:600;font-size:.9375rem}.ds-qby{font-size:.875rem;color:var(--mp-muted)}.ds-qby b{color:var(--mp-ink);font-weight:600}.ds-qlen{font-size:.8125rem;font-variant-numeric:tabular-nums}.ds-votes{display:flex;align-items:center;gap:4px;background:var(--mp-floor);border-radius:99px;padding:2px 4px}.ds-vote{display:grid;place-items:center;min-width:44px;min-height:44px;border:0;background:none;color:var(--mp-muted);border-radius:99px;cursor:pointer}.ds-vote:hover{color:var(--mp-ink)}.ds-vote.is-up[aria-pressed=true]{color:var(--mp-success)}.ds-vote.is-up[aria-pressed=true] path{fill:currentColor}.ds-vote:focus-visible{outline:2px solid var(--mp-focus-ring);outline-offset:2px}.ds-score{font-weight:600;min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Stage",
+      "kind": "card",
+      "refersTo": "stage",
+      "description": "Always-dark now-playing surface lit by blurred album art under a veil.",
+      "html": "<section class=\"ds-stage\"><div class=\"ds-stage-art\"></div><div><p class=\"ds-stage-eyebrow\">Now playing</p><h2 class=\"ds-stage-title\">Midnight City</h2><p class=\"ds-stage-sub\">M83 · Hurry Up, We're Dreaming</p></div></section>",
+      "css": ".ds-stage{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:88px 1fr;gap:20px;align-items:center;padding:32px;border-radius:16px;background:#16181d;color:#fff;font-family:'Inter Variable',system-ui,sans-serif;max-width:620px}.ds-stage::before{content:'';position:absolute;inset:-40px;z-index:-2;background:linear-gradient(135deg,oklch(55% .2 250),oklch(62% .16 137) 55%,oklch(80% .15 25));filter:blur(36px) saturate(1.2);opacity:.55}.ds-stage::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(rgb(10 10 14/50%),rgb(10 10 14/78%))}.ds-stage-art{width:88px;height:88px;border-radius:10px;background:linear-gradient(135deg,oklch(55% .2 250),oklch(62% .16 137) 55%,oklch(80% .15 25));box-shadow:0 8px 24px rgb(0 0 0/45%)}.ds-stage-eyebrow{margin:0 0 4px;font:600 .75rem inherit;letter-spacing:.04em;text-transform:uppercase;color:rgb(255 255 255/74%)}.ds-stage-title{margin:0;font:650 26px/1.2 inherit;letter-spacing:-.01em}.ds-stage-sub{margin:4px 0 0;font-size:16px;color:rgb(255 255 255/74%)}"
+    },
+    {
+      "name": "Empty State",
+      "kind": "custom",
+      "refersTo": "empty-state",
+      "description": "Tilted record-sleeve tile, heavy title, short centred copy.",
+      "html": "<div class=\"ds-empty\"><div class=\"ds-sleeve\"><svg width=\"32\" height=\"32\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0\"/><path d=\"M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0\"/><path d=\"M9 17v-13h10v13\"/><path d=\"M9 8h10\"/></svg></div><p class=\"ds-empty-title\">The queue is empty</p><p class=\"ds-empty-sub\">Search for a track and request it to get the party started.</p></div>",
+      "css": ":host{--mp-primary:oklch(54.6% 0.1724 254.2deg);--mp-text-primary:color-mix(in oklab,oklch(54.6% 0.1724 254.2deg) 85%,black);--mp-ink:oklch(37.15% 0 0);--mp-muted:#6b6b6b;--mp-border:oklch(92.19% 0 0);--mp-surface:#fff;--mp-floor:oklch(98.51% 0 0);--mp-success:oklch(67.38% 0.1885 145.43deg);--mp-danger:oklch(58.29% 0.1941 25.59deg);--mp-focus-ring:var(--mp-text-primary);font-family:'Inter Variable','Inter',ui-sans-serif,system-ui,sans-serif;}.ds-empty{text-align:center;padding:48px 16px;color:var(--mp-ink)}.ds-sleeve{position:relative;display:inline-grid;place-items:center;width:72px;height:72px;border-radius:14px;transform:rotate(-6deg);background:linear-gradient(135deg,oklch(55% .2 250),oklch(62% .16 137) 55%,oklch(80% .15 25));color:#fff;box-shadow:0 8px 20px rgb(0 0 0/18%);margin-bottom:20px}.ds-sleeve::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:14px;background:inherit;opacity:.4;transform:rotate(20deg) translate(12px,-2px)}.ds-sleeve svg{filter:drop-shadow(0 1px 2px rgb(0 0 0/35%))}.ds-empty-title{margin:0;font:750 1.375rem/1.25 inherit;letter-spacing:-.02em}.ds-empty-sub{margin:8px auto 0;max-width:48ch;color:var(--mp-muted);font-size:.9375rem}"
+    }
+  ],
+  "narrative": {
+    "northStar": "House Lights & Stage",
+    "overview": "Music Party is a room with two kinds of light. The everyday screens (browsing parties, searching, settings, moderation, admin) are the house lights: a calm, evenly lit Tabler workspace in neutral greys, with one blue accent and nothing competing for attention. Whatever is playing goes on the stage: an always-dark surface lit by its own album art, blurred and veiled, the same in light and dark mode. The music brings the colour. The UI stays out of its way.\n\nThe voice is calm, legible and music-lit. People use this across a LAN party or a living room, often on a phone, often while doing something else, so the interface reads at a glance, keeps every tap target at 44px on touch devices, and lets the queue and the now-playing track carry the energy. Density is moderate: dense where the job is scanning a list (queue, moderation, admin tables), roomier where the job is deciding (join, request, empty states).\n\nThe system deliberately is not a Spotify clone (Spotify green is a brand mark, never the app's voice), not gamer RGB or neon, and not glass everywhere: blur belongs to the stage and nothing else.",
+    "keyCharacteristics": [
+      "Neutral Tabler 1.6 workspace with a single accent, Request Blue, and native light/dark via `data-bs-theme`.",
+      "An always-dark, album-lit stage for now-playing, the control room, the web player and TV, identical in both themes.",
+      "Flat surfaces at rest: 1px hairline borders and a faint hairline shadow; real depth only on the stage and floating menus.",
+      "Inter Variable throughout, with tight negative tracking on headings and tabular figures on every number that changes.",
+      "Touch-sure: 44px minimum targets on phones and coarse pointers, pill vote controls, visible 2px focus rings."
+    ],
+    "rules": [
+      {
+        "name": "The One Accent Rule",
+        "body": "Request Blue is the only hue the workspace owns. Status colours appear only to report state; brand colours only to name a provider. A screen with blue as a background area is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Readable-Text Rule",
+        "body": "Any accent or status colour used as text goes through its `--mp-text-*` variant. Raw fills are for fills.",
+        "section": "colors"
+      },
+      {
+        "name": "The Stage Ignores the Theme Rule",
+        "body": "Stage and deck colours are identical in light and dark mode. Do not theme them; theme the room around them.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Numbers Rule",
+        "body": "Every number that changes or lines up (queue position, length, vote score, counts, tables, times, badges) uses `font-variant-numeric: tabular-nums`.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Display Rule",
+        "body": "Display weight 800 appears once per page, in the page head. Everything else steps down.",
+        "section": "typography"
+      },
+      {
+        "name": "The Touch-Sure Rule",
+        "body": "On phones and coarse pointers every interactive element is at least 44×44px: buttons, icon buttons, tabs, vote and rate buttons, breadcrumbs, toggles (form checks get a 12px invisible hit area).",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Room Rule",
+        "body": "Workspace surfaces are flat at rest. Don't add shadows to show hierarchy; use a border, a section head or spacing.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Stage Gets the Light Rule",
+        "body": "Blur, glow and backdrop light belong to the stage. The only `backdrop-filter` in the system is the web player's 1600px cards.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep Request Blue as the only workspace accent and route every coloured text through its `--mp-text-*` variant.",
+      "Do use the tokens, not literals: `--mp-space-N` for spacing, `--mp-radius*` for corners, `--mp-stage-*` and `--mp-deck-*` for anything on a dark surface.",
+      "Do define new colours as `--mp-default-*` per theme scope and read them through `var(--mp-x, var(--mp-default-x))` so admin themes can override them.",
+      "Do put music on the stage: Stage Black with blurred album art (or Album Wash) behind a dark veil, identical in light and dark mode.",
+      "Do keep workspace surfaces flat: a 1px hairline and the hairline shadow, with hierarchy from borders, section heads and spacing.",
+      "Do make every interactive element at least 44×44px on phones and coarse pointers.",
+      "Do show focus as a 2px `--mp-focus-ring` outline at 2px offset (white on the stage).",
+      "Do use tabular figures on every number that changes or lines up.",
+      "Do open every page with `PageHead` and leave the 48px gap (36px on phones) before content.",
+      "Do pick page width by content density, and give every page in a tabbed group the same width.",
+      "Do keep artist and requester on separate lines in queue rows.",
+      "Do give every animation a `prefers-reduced-motion` fallback that leaves a meaningful static state."
+    ],
+    "donts": [
+      "Don't imitate Spotify: no green-on-black app chrome. Spotify green is a brand mark only.",
+      "Don't use gamer RGB, neon glows or rainbow gradients. The Album Wash is the only decorative gradient, and it stands in for album art.",
+      "Don't put frosted glass or blur on ordinary surfaces; blur belongs to the stage.",
+      "Don't use Request Blue, or any status colour, as a large background in the workspace.",
+      "Don't add shadows to lift cards on hover or to build hierarchy.",
+      "Don't hard-code stage or deck colours in components; use `--mp-stage-*` and `--mp-deck-*`.",
+      "Don't use `light-dark()` for `--mp-*` colours (ADR 0008).",
+      "Don't set display weight (800) anywhere but the page head.",
+      "Don't load fonts from third-party hosts; Inter is self-hosted (ADR 0016)."
+    ]
+  }
+}
