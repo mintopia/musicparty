@@ -654,7 +654,7 @@ describe('Party context', function () {
             return is_array($state)
                 && is_array($state['request'])
                 && isset($state['request']['title'])
-                && array_keys($state['party']) === ['stats', 'recent', 'top_rated', 'downvoted', 'most_upvoted_requests', 'most_downvoted_requests', 'artists']
+                && array_keys($state['party']) === ['stats', 'recent', 'top_rated', 'downvoted', 'most_upvoted_requests', 'most_downvoted_requests', 'artists', 'requester_waiting', 'upcoming']
                 && str_contains(json_encode($state['party']['top_rated']), $played->song->name)
                 && ! str_contains($request['questions']['suitability']['instructions'], $played->song->name);
         });

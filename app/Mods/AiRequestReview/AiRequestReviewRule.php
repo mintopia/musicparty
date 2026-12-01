@@ -28,7 +28,7 @@ class AiRequestReviewRule implements RequestRule
 
     public const VERDICT_TTL_SECONDS = 300;
 
-    public function __construct(protected ModSettingsStore $settings, protected PartyMods $partyMods, protected DecisionModelReviewer $decisionModel, protected AiReviewLog $log, protected PartyVibeSummary $vibe, protected AiReviewRecorder $recorder, protected EndpointGuard $guard, protected AiReviewBreaker $breaker) {}
+    public function __construct(protected ModSettingsStore $settings, protected PartyMods $partyMods, protected DecisionModelReviewer $decisionModel, protected AiReviewLog $log, protected PartyVibeSummary $vibe, protected PartyQueueSummary $queue, protected AiReviewRecorder $recorder, protected EndpointGuard $guard, protected AiReviewBreaker $breaker) {}
 
     public function decide(RequestContext $context, Track $track): RequestDecision
     {
@@ -63,7 +63,7 @@ class AiRequestReviewRule implements RequestRule
         }
 
         if ($driver === self::DRIVER_DECISION_MODEL) {
-            return $this->decideWithDecisionModel($context->party, $track, $log, $startedAt, $trace);
+            return $this->decideWithDecisionModel($context, $track, $log, $startedAt, $trace);
         }
 
         $model = $this->setting($context->party, 'model');
@@ -171,8 +171,9 @@ class AiRequestReviewRule implements RequestRule
     /**
      * @param  array<string, mixed>  $log
      */
-    protected function decideWithDecisionModel(Party $party, Track $track, array $log, int $startedAt, AiReviewTrace $trace): RequestDecision
+    protected function decideWithDecisionModel(RequestContext $context, Track $track, array $log, int $startedAt, AiReviewTrace $trace): RequestDecision
     {
+        $party = $context->party;
         $apiKey = $this->setting($party, 'api_key');
         if (! is_string($apiKey) || $apiKey === '') {
             return $this->logged(RequestDecision::allow(), $log, $startedAt, 'not_configured');
@@ -186,12 +187,16 @@ class AiRequestReviewRule implements RequestRule
 
             $partyState = $this->partyState($party);
             $log['party_context_included'] = $partyState !== null;
+            $stateWithQueue = $partyState;
+            if ($this->includesPartyContext($party)) {
+                $stateWithQueue = ($partyState ?? []) + $this->queue->forReview($context, $track);
+            }
             $decision = $this->decisionModel->review(
                 is_string($endpoint) && $endpoint !== '' ? $endpoint : DecisionModelReviewer::OPENROUTER_ENDPOINT,
                 $apiKey,
                 is_string($model) && $model !== '' ? $model : DecisionModelReviewer::DEFAULT_MODEL,
                 is_string($guidelines) ? $guidelines : null,
-                ['request' => $this->trackDetails($track)] + ($partyState !== null ? ['party' => $partyState] : []),
+                ['request' => $this->trackDetails($track)] + ($stateWithQueue !== null ? ['party' => $stateWithQueue] : []),
                 $this->timeout($party),
                 (is_numeric($percentage) ? (float) $percentage : DecisionModelReviewer::DEFAULT_CONFIDENCE_PERCENTAGE) / 100,
                 $log,
@@ -270,10 +275,16 @@ class AiRequestReviewRule implements RequestRule
         return json_encode($this->trackDetails($track, $partyContext), JSON_THROW_ON_ERROR);
     }
 
-    protected function partyContext(Party $party): ?string
+    protected function includesPartyContext(Party $party): bool
     {
         $include = $this->setting($party, 'include_party_context');
-        if ($include === false || $include === '0' || $include === 0) {
+
+        return ! ($include === false || $include === '0' || $include === 0);
+    }
+
+    protected function partyContext(Party $party): ?string
+    {
+        if (! $this->includesPartyContext($party)) {
             return null;
         }
         $text = $this->vibe->text($party);
