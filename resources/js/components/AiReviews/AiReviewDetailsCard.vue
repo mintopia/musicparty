@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import {computed} from 'vue';
-import CodeBlock from '@/components/CodeBlock.vue';
-import {answerRows, formatLatency, formatTokens, prettyJson, requestBlocks} from '@/lib/aiReviews';
+import {answerRows, formatLatency, formatTokens} from '@/lib/aiReviews';
 import type {AiReviewDetail} from '@/types';
 
 const props = defineProps<{review: AiReviewDetail; criterionLabels: Record<string, string>}>();
 
 const showsAnswers = computed(() => props.review.driver !== 'decision-model');
 const answers = computed(() => (showsAnswers.value ? answerRows(props.review.response, props.criterionLabels) : []));
-const requestParts = computed(() => requestBlocks(props.review.request));
 const tokens = computed(
     () => `${formatTokens(props.review.promptTokens)} in, ${formatTokens(props.review.completionTokens)} out`,
 );
@@ -53,21 +51,9 @@ const tokens = computed(
                     </div>
                 </dl>
             </details>
-            <p v-else-if="showsAnswers" class="text-secondary small mb-2" data-test="detail-no-answers">
+            <p v-else-if="showsAnswers" class="text-secondary small mb-0" data-test="detail-no-answers">
                 {{ review.response ? 'The model returned no per-question answers.' : 'No response was received.' }}
             </p>
-            <details class="raw" data-test="raw-request">
-                <summary>Request payload</summary>
-                <div class="d-flex flex-column gap-3 mt-2">
-                    <CodeBlock v-for="block in requestParts" :key="block.key" :title="block.title" :text="block.text" />
-                </div>
-            </details>
-            <details v-if="review.response" class="raw" data-test="raw-response">
-                <summary>Raw response</summary>
-                <div class="mt-2">
-                    <CodeBlock title="Raw response" :text="prettyJson(review.response)" />
-                </div>
-            </details>
         </div>
     </div>
 </template>

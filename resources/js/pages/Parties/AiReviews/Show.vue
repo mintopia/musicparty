@@ -3,6 +3,7 @@ import {Head, Link, router} from '@inertiajs/vue3';
 import {computed, ref} from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import AiReviewDetailsCard from '@/components/AiReviews/AiReviewDetailsCard.vue';
+import AiReviewRawCard from '@/components/AiReviews/AiReviewRawCard.vue';
 import AiReviewFateCard from '@/components/AiReviews/AiReviewFateCard.vue';
 import AiReviewScoreCard from '@/components/AiReviews/AiReviewScoreCard.vue';
 import PageHead from '@/components/PageHead.vue';
@@ -164,6 +165,10 @@ function decide(url: string | null): void {
                 <AiReviewFateCard :review="review" />
 
                 <AiReviewDetailsCard :review="review" :criterion-labels="criterionLabels" />
+            </div>
+
+            <div class="col-12">
+                <AiReviewRawCard :review="review" />
             </div>
         </div>
     </AppLayout>
