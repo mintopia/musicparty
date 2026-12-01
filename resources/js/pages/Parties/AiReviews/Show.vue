@@ -209,8 +209,8 @@ function decide(url: string | null): void {
 }
 
 .meta-line {
-    margin-top: calc(var(--mp-space-6) * -1 + 0.75rem);
-    margin-bottom: var(--mp-space-6);
+    margin-top: calc(var(--mp-page-head-gap) * -1 + var(--mp-space-3));
+    margin-bottom: var(--mp-page-head-gap);
 }
 
 :deep(.mp-page-head) > div:first-child {
@@ -219,8 +219,7 @@ function decide(url: string | null): void {
 
 @media (max-width: 767.98px) {
     .meta-line {
-        margin-top: 0;
-        margin-bottom: 1.75rem;
+        margin-top: calc(var(--mp-page-head-gap) * -1 + var(--mp-space-4));
     }
 }
 
