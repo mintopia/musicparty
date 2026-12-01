@@ -4,16 +4,20 @@ A collaborative playlist for LAN parties. Guests log in, search Spotify for trac
 has a queue ordered by votes, and Music Party sends the top request to Spotify to play next.
 
 - Login with Discord, Twitch, Steam or a Laravel Passport server. Spotify is linked for search and playback.
-- Per-party queue, voting, flagged requests held for a moderator, and a fallback playlist.
+- Per-party queue, voting, flagged requests held for a moderator, scheduled requests and a fallback playlist.
+- A TV page for the big screen, showing the party code and a QR code to join.
 - Live updates over websockets (Laravel Reverb), on the same hostname as the site.
-- Optional [mods](#mods), such as AI request review and Whamageddon.
+- Discord or JSON webhook notifications, instance themes and a versioned `api/v1`
+  ([changelog](docs/api-changelog.md)).
+- Optional [mods](#mods), such as AI request review, Trust and Whamageddon.
 
 Terms like Request, Queue and Party are defined in [`GLOSSARY.md`](GLOSSARY.md). Design decisions are in
 [`docs/adr`](docs/adr).
 
 ## Run a party
 
-You need Docker with Compose v2.24 or newer, a public hostname and a reverse proxy that terminates TLS.
+You need Docker with Compose v2.24 or newer, a public hostname and a reverse proxy that terminates TLS. Playing
+through Spotify needs a Spotify account, and the Web Player needs Spotify Premium.
 
 1. Copy `example/docker-compose.yml` and `example/.env.example` from this repository to an empty directory on the
    host. Rename the second to `.env` and create the log directory:
@@ -87,7 +91,8 @@ Other optional variables, read from `config/musicparty.php`:
 - `MUSICPARTY_WEBHOOK_SHOULD_QUEUE=false` runs a webhook-triggered party update inside the request instead of as a job.
 - `LOG_AI_REVIEW_LEVEL` controls the AI review log.
 
-Rate limits, Spotify timeouts, the request lock wait and AI review retention are admin settings (Admin, Settings, General), not environment variables.
+Rate limits, Spotify timeouts, the request lock wait and AI review retention are admin settings (Admin, Settings,
+General), not environment variables.
 
 ### Login and Spotify
 
@@ -172,7 +177,8 @@ volume before upgrading an old deployment. Data lives in the `dbdata` and `redis
 ### Logs
 
 Logs go to stderr, so `docker compose logs` shows them, and to daily files in `./logs` (`laravel-YYYY-MM-DD.log`,
-kept for `LOG_DAILY_DAYS`, default 14), alongside the AI review log (`ai-review-*.log`). Set `LOG_STACK=stderr` to drop the files.
+kept for `LOG_DAILY_DAYS`, default 14), alongside the AI review log (`ai-review-*.log`). Set `LOG_STACK=stderr` to drop
+the files.
 The entrypoint hands `./logs` to `PUID:PGID` on start.
 
 ### Observability
@@ -180,6 +186,9 @@ The entrypoint hands `./logs` to `PUID:PGID` on start.
 The image includes OpenTelemetry. See [`docs/observability.md`](docs/observability.md).
 
 ## Using it
+
+Music Party follows whichever player reports what is playing. The options are the owner's Spotify account (driven from
+the Dashboard), the Web Player, [Encore](#encore) and an external player that calls the playback webhook.
 
 The Web Player, in the party menu, is the easiest way to play. It registers the browser tab as a Spotify device, plays
 there and reports track changes back, so you can turn polling off.
@@ -208,13 +217,15 @@ Mods live in `app/Mods/<Name>/` and are discovered automatically
 it on start. A mod whose directory is removed is disabled for every party and its settings are kept. Each party
 enables mods individually (`App\Mods\PartyMods`), and settings are read with `ModSettingsStore`.
 
-Bundled mods are AI Request Review, Trust and Whamageddon. Whamageddon adds Last Christmas by Wham! to the queue and
-upvotes it every hour from 9AM to 1AM (party timezone).
+Bundled mods are AI Request Review, Trust and Whamageddon. AI Request Review has a model allow, flag or reject each new
+request. Trust gives a small score bonus to requests from members other people have endorsed, and never blocks anyone.
+Whamageddon adds Last Christmas by Wham! to the queue and raises its score every hour, except during quiet hours
+(default 2AM to 10AM, party timezone). All of these are settings on the mod.
 
 ## Local development
 
-Development runs from `docker-compose.yml` with the checkout bind-mounted. Create a Discord application first and keep
-its client ID and secret to hand.
+Development runs from `docker-compose.yml` with the checkout bind-mounted, on PHP 8.5 in the dev image, so you need no
+local PHP or Node. Create a Discord application first and keep its client ID and secret to hand.
 
 ```bash
 cp .env.example .env
@@ -262,9 +273,11 @@ docker compose run --rm npm run lint
 Pull requests are welcome. Run the tests, Pint, PHPStan and the frontend lint before you open one, and use the terms in
 [`GLOSSARY.md`](GLOSSARY.md) in code and UI copy.
 
-Tag a release candidate or release only on a commit where the `CI gate` check is green (ADR 0018). A tag on a commit whose branch CI already passed reuses that result and only publishes. The tag publishes
-`ghcr.io/mintopia/musicparty:<version>`. A final release tag (`vX.Y.Z`) publishes only if the tagged commit is an ancestor of
-`main`: the publish job fails before pushing otherwise. Release candidate tags (`vX.Y.Z-rc.N`) publish from any branch. `latest` follows `main` and `develop` follows the `develop` branch.
+Tag a release candidate or release only on a commit where the `CI gate` check is green (ADR 0018). A tag on a commit
+whose branch CI already passed reuses that result and only publishes. The tag publishes
+`ghcr.io/mintopia/musicparty:<version>`. A final release tag (`vX.Y.Z`) publishes only if the tagged commit is an
+ancestor of `main`, and the publish job fails before pushing otherwise. Release candidate tags (`vX.Y.Z-rc.N`) publish
+from any branch. `latest` follows `main` and `develop` follows the `develop` branch.
 
 ## Thanks
 
