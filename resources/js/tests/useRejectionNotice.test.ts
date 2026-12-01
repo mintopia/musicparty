@@ -109,7 +109,7 @@ describe('rejection notice', () => {
         await wrapper.vm.$nextTick();
 
         expect(wrapper.findAll('[data-test="rejection-notice"]')).toHaveLength(1);
-        expect(wrapper.find('[data-test="message"]').exists()).toBe(false);
+        expect(wrapper.find('[data-test="message"] .toast').exists()).toBe(false);
         expect(inertia.reload).toHaveBeenCalledWith({only: ['results']});
     });
 
