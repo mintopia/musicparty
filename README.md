@@ -262,7 +262,7 @@ docker compose run --rm npm run lint
 Pull requests are welcome. Run the tests, Pint, PHPStan and the frontend lint before you open one, and use the terms in
 [`GLOSSARY.md`](GLOSSARY.md) in code and UI copy.
 
-Tag a release candidate or release only on a commit where the `CI gate` check is green (ADR 0018). The tag publishes
+Tag a release candidate or release only on a commit where the `CI gate` check is green (ADR 0018). A tag on a commit whose branch CI already passed reuses that result and only publishes. The tag publishes
 `ghcr.io/mintopia/musicparty:<version>`. A final release tag (`vX.Y.Z`) publishes only if the tagged commit is an ancestor of
 `main`: the publish job fails before pushing otherwise. Release candidate tags (`vX.Y.Z-rc.N`) publish from any branch. `latest` follows `main` and `develop` follows the `develop` branch.
 
