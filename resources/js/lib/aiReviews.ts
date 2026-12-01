@@ -26,6 +26,7 @@ export interface TextBlock {
     key: string;
     title: string;
     text: string;
+    language?: 'json';
 }
 
 function parseJson(value: unknown): unknown {
@@ -54,12 +55,20 @@ export function requestBlocks(request: Record<string, unknown>): TextBlock[] {
                 key: `message-${index}`,
                 title: isUser ? 'User message' : 'System message',
                 text: isUser ? prettyJson(parseJson(entry.content)) : String(entry.content ?? ''),
+                language: isUser ? 'json' : undefined,
             });
         }
         return blocks;
     }
 
-    return [{key: 'body', title: 'Request body', text: prettyJson({...request, state: parseJson(request.state)})}];
+    return [
+        {
+            key: 'body',
+            title: 'Request body',
+            text: prettyJson({...request, state: parseJson(request.state)}),
+            language: 'json',
+        },
+    ];
 }
 
 export function formatTokens(value: number | null): string {

@@ -167,7 +167,7 @@ function decide(url: string | null): void {
                 <AiReviewDetailsCard :review="review" :criterion-labels="criterionLabels" />
             </div>
 
-            <div class="col-12">
+            <div class="col-lg-8">
                 <AiReviewRawCard :review="review" />
             </div>
         </div>

@@ -16,13 +16,19 @@ const requestParts = computed(() => requestBlocks(props.review.request));
             <details class="raw" data-test="raw-request">
                 <summary>Request payload</summary>
                 <div class="d-flex flex-column gap-3 mt-2">
-                    <CodeBlock v-for="block in requestParts" :key="block.key" :title="block.title" :text="block.text" />
+                    <CodeBlock
+                        v-for="block in requestParts"
+                        :key="block.key"
+                        :title="block.title"
+                        :text="block.text"
+                        :language="block.language"
+                    />
                 </div>
             </details>
             <details v-if="review.response" class="raw" data-test="raw-response">
                 <summary>Raw response</summary>
                 <div class="mt-2">
-                    <CodeBlock title="Raw response" :text="prettyJson(review.response)" />
+                    <CodeBlock title="Raw response" :text="prettyJson(review.response)" language="json" />
                 </div>
             </details>
         </div>
