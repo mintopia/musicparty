@@ -9,8 +9,6 @@ class RequiredSecretsServiceProvider extends ServiceProvider
 {
     private const array SKIPPED_COMMANDS = ['wayfinder:generate', 'package:discover', 'key:generate'];
 
-    private const int MINIMUM_LENGTH = 16;
-
     private const int MINIMUM_DISTINCT_CHARACTERS = 4;
 
     private const array IDENTIFIERS = ['REVERB_APP_ID'];
@@ -83,10 +81,6 @@ class RequiredSecretsServiceProvider extends ServiceProvider
         }
 
         $material = str_starts_with($value, 'base64:') ? substr($value, 7) : $value;
-
-        if (strlen($material) < self::MINIMUM_LENGTH) {
-            return "{$variable} is shorter than ".self::MINIMUM_LENGTH.' characters';
-        }
 
         if (count(array_unique(str_split($material))) < self::MINIMUM_DISTINCT_CHARACTERS) {
             return "{$variable} has too little variety to be a secret";
