@@ -9,23 +9,6 @@ class RequiredSecretsServiceProvider extends ServiceProvider
 {
     private const array SKIPPED_COMMANDS = ['wayfinder:generate', 'package:discover', 'key:generate'];
 
-    private const int MINIMUM_LENGTH = 16;
-
-    private const int MINIMUM_DISTINCT_CHARACTERS = 4;
-
-    private const array IDENTIFIERS = ['REVERB_APP_ID'];
-
-    private const array PLACEHOLDER_VALUES = [
-        'null',
-        'secret',
-        'password',
-        'changeme',
-        'change-me',
-        'musicparty',
-        'swordfish',
-        'root',
-    ];
-
     public function boot(): void
     {
         if (! $this->app->isProduction() || $this->app->runningConsoleCommand(self::SKIPPED_COMMANDS)) {
@@ -72,24 +55,6 @@ class RequiredSecretsServiceProvider extends ServiceProvider
     {
         if (! is_string($value) || trim($value) === '') {
             return "{$variable} is missing or empty";
-        }
-
-        if (in_array(strtolower(trim($value)), self::PLACEHOLDER_VALUES, true)) {
-            return "{$variable} is set to a default or placeholder value";
-        }
-
-        if (in_array($variable, self::IDENTIFIERS, true)) {
-            return null;
-        }
-
-        $material = str_starts_with($value, 'base64:') ? substr($value, 7) : $value;
-
-        if (strlen($material) < self::MINIMUM_LENGTH) {
-            return "{$variable} is shorter than ".self::MINIMUM_LENGTH.' characters';
-        }
-
-        if (count(array_unique(str_split($material))) < self::MINIMUM_DISTINCT_CHARACTERS) {
-            return "{$variable} has too little variety to be a secret";
         }
 
         return null;
