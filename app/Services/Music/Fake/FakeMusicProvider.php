@@ -71,6 +71,10 @@ class FakeMusicProvider implements MusicProvider, ProviderPlayback
 
     protected ?Throwable $playbackFailure = null;
 
+    protected ?Throwable $sendFailureAfterEnqueue = null;
+
+    protected ?Throwable $nextFailure = null;
+
     protected bool $relinkRequired = false;
 
     protected ?Throwable $devicesFailure = null;
@@ -224,6 +228,23 @@ class FakeMusicProvider implements MusicProvider, ProviderPlayback
     public function withPlaybackFailure(?Throwable $failure): self
     {
         $this->playbackFailure = $failure;
+
+        return $this;
+    }
+
+    /**
+     * The next send enqueues the track and then throws, like an upstream 502 that did take effect.
+     */
+    public function withSendFailureAfterEnqueue(?Throwable $failure): self
+    {
+        $this->sendFailureAfterEnqueue = $failure;
+
+        return $this;
+    }
+
+    public function failingNextWith(?Throwable $failure): self
+    {
+        $this->nextFailure = $failure;
 
         return $this;
     }
@@ -522,6 +543,22 @@ class FakeMusicProvider implements MusicProvider, ProviderPlayback
         $this->failIfScheduled();
         $this->assertActiveDevice();
         $this->sentToPlayer[] = $track;
+        if ($this->sendFailureAfterEnqueue !== null) {
+            $failure = $this->sendFailureAfterEnqueue;
+            $this->sendFailureAfterEnqueue = null;
+
+            throw $failure;
+        }
+    }
+
+    public function isTrackQueued(string $trackId): bool
+    {
+        $this->record(__FUNCTION__, func_get_args());
+        if ($this->queueDepthFailure !== null) {
+            throw $this->queueDepthFailure;
+        }
+
+        return array_any($this->sentToPlayer, fn (Track $track): bool => $track->id === $trackId);
     }
 
     /**
@@ -570,6 +607,9 @@ class FakeMusicProvider implements MusicProvider, ProviderPlayback
     public function next(): void
     {
         $this->record(__FUNCTION__, func_get_args());
+        if ($this->nextFailure !== null) {
+            throw $this->nextFailure;
+        }
         $this->failIfScheduled();
     }
 

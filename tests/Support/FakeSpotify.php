@@ -13,6 +13,9 @@ class FakeSpotify extends SpotifyWebAPI
     /** @var array<string, mixed> */
     protected array $responses = [];
 
+    /** @var array<string, list<mixed>> */
+    protected array $sequences = [];
+
     public static function install(): self
     {
         $fake = new self;
@@ -31,6 +34,18 @@ class FakeSpotify extends SpotifyWebAPI
     public function respond(string $method, mixed $response): self
     {
         $this->responses[$method] = $response;
+
+        return $this;
+    }
+
+    /**
+     * Each call to the method takes the next outcome (a Throwable is thrown); the last one then repeats.
+     *
+     * @param  list<mixed>  $outcomes
+     */
+    public function respondInSequence(string $method, array $outcomes): self
+    {
+        $this->sequences[$method] = $outcomes;
 
         return $this;
     }
@@ -286,7 +301,11 @@ class FakeSpotify extends SpotifyWebAPI
     {
         $this->calls[] = ['method' => $method, 'args' => $args];
 
-        $response = $this->responses[$method] ?? $this->defaultResponse($method);
+        if (isset($this->sequences[$method])) {
+            $response = count($this->sequences[$method]) > 1 ? array_shift($this->sequences[$method]) : $this->sequences[$method][0];
+        } else {
+            $response = $this->responses[$method] ?? $this->defaultResponse($method);
+        }
         if ($response instanceof \Throwable) {
             throw $response;
         }

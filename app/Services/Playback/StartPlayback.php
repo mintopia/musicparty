@@ -12,6 +12,8 @@ use App\Exceptions\NothingToPlayException;
 use App\Exceptions\NotPlayableException;
 use App\Exceptions\PartyRelinkRequiredException;
 use App\Exceptions\PlaybackBusyException;
+use App\Exceptions\PlayerRestrictedException;
+use App\Exceptions\ProviderUnavailableException;
 use App\Models\Party;
 use App\Models\UpcomingSong;
 use App\Services\Contracts\MusicProvider;
@@ -143,7 +145,7 @@ class StartPlayback
 
         if ($target->alreadySent) {
             $provider->playInContext($playlistId, $target->track, $device);
-            $provider->next();
+            $this->skipToSentRequestBestEffort($party, $provider);
         } else {
             $provider->playInContext($playlistId, $target->track, $device, $target->positionMs);
             if ($target->kind === StartTargetKind::Select && $target->request !== null) {
@@ -155,6 +157,15 @@ class StartPlayback
         $party->forceFill(['recent_device_id' => $device])->saveQuietly();
 
         return $target;
+    }
+
+    protected function skipToSentRequestBestEffort(Party $party, MusicProvider&ProviderPlayback $provider): void
+    {
+        try {
+            $provider->next();
+        } catch (PlayerRestrictedException|ProviderUnavailableException $exception) {
+            Log::warning("{$party}: Playback started but skipping to the sent request failed: {$exception->getMessage()}");
+        }
     }
 
     protected function resolveTarget(Party $party, MusicProvider&ProviderPlayback $provider, StartMode $mode): StartTarget
