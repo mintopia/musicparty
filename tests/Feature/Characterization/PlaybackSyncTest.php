@@ -12,6 +12,7 @@ use App\Services\Music\Data\PlaybackState;
 use App\Services\Music\Data\Track;
 use App\Services\Music\Fake\FakeMusicProvider;
 use App\Services\PlaybackSync;
+use App\Services\QueueSelector;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
@@ -420,4 +421,45 @@ it('reports no up next in getState once the sent request has already played', fu
     PlayedSong::factory()->for($party)->create(['upcoming_song_id' => $request->id, 'song_id' => $request->song_id]);
 
     expect($party->fresh()->getState()->next)->toBeNull();
+});
+
+it('skips the queue check on progress-only polls for a window after finding the queue full', function () {
+    [$party, $fake] = syncParty();
+    $selector = Mockery::spy(QueueSelector::class);
+    $selector->shouldReceive('run')->andReturn(true);
+    app()->instance(QueueSelector::class, $selector);
+    $sync = app(PlaybackSync::class);
+
+    nowPlaying($fake, 'POLLED', true, 1000);
+    $sync->sync($party);
+    $selector->shouldHaveReceived('run')->once();
+
+    $this->travel(2)->seconds();
+    nowPlaying($fake, 'POLLED', true, 3000);
+    $sync->sync($party->fresh());
+    $this->travel(2)->seconds();
+    nowPlaying($fake, 'POLLED', true, 5000);
+    $sync->sync($party->fresh());
+    $selector->shouldHaveReceived('run')->once();
+
+    $this->travel(2)->seconds();
+    nowPlaying($fake, 'POLLED', true, 7000);
+    $sync->sync($party->fresh());
+    $selector->shouldHaveReceived('run')->twice();
+});
+
+it('keeps checking on every progress-only poll while the queue is not full', function () {
+    [$party, $fake] = syncParty();
+    $selector = Mockery::spy(QueueSelector::class);
+    $selector->shouldReceive('run')->andReturn(false);
+    app()->instance(QueueSelector::class, $selector);
+    $sync = app(PlaybackSync::class);
+
+    nowPlaying($fake, 'POLLED', true, 1000);
+    $sync->sync($party);
+    $this->travel(1)->seconds();
+    nowPlaying($fake, 'POLLED', true, 2000);
+    $sync->sync($party->fresh());
+
+    $selector->shouldHaveReceived('run')->twice();
 });

@@ -1,7 +1,7 @@
 import {flushPromises, mount} from '@vue/test-utils';
 import axios from 'axios';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {WEB_PLAYER_KEEPALIVE_MS} from '@/composables/useWebPlayer';
+import {WEB_PLAYER_KEEPALIVE_MS, WEB_PLAYER_STATE_COALESCE_MS} from '@/composables/useWebPlayer';
 import WebPlayer from '@/pages/Parties/WebPlayer.vue';
 
 vi.mock('@inertiajs/vue3', () => ({
@@ -934,6 +934,55 @@ describe('WebPlayer', () => {
             wrapper.unmount();
             await vi.advanceTimersByTimeAsync(WEB_PLAYER_KEEPALIVE_MS * 2);
             expect(stateWhispers()).toHaveLength(1);
+        });
+    });
+
+    describe('coalescing state frames', () => {
+        beforeEach(() => vi.useFakeTimers());
+        afterEach(() => vi.useRealTimers());
+
+        const stateWhispers = () => echo.whispers.filter(([event]) => event === 'state');
+
+        it('sends the first frame of a burst at once and only the latest one when the burst settles', async () => {
+            await mountPlayer();
+            spotify.listeners.ready({device_id: 'dev1'});
+            for (const position of [0, 50, 100, 150, 200]) {
+                spotify.listeners.player_state_changed(state({position}));
+                await vi.advanceTimersByTimeAsync(WEB_PLAYER_STATE_COALESCE_MS / 3);
+            }
+            expect(stateWhispers().map(([, frame]) => frame.position)).toEqual([0]);
+
+            await vi.advanceTimersByTimeAsync(WEB_PLAYER_STATE_COALESCE_MS);
+
+            expect(stateWhispers().map(([, frame]) => frame.position)).toEqual([0, 200]);
+        });
+
+        it('sends a lone frame once', async () => {
+            await mountPlayer();
+            spotify.listeners.ready({device_id: 'dev1'});
+            spotify.listeners.player_state_changed(state());
+            await vi.advanceTimersByTimeAsync(WEB_PLAYER_STATE_COALESCE_MS * 2);
+
+            expect(stateWhispers()).toHaveLength(1);
+        });
+
+        it('drops a held frame when the tab is taken over or the page unmounts', async () => {
+            const wrapper = await mountPlayer();
+            spotify.listeners.ready({device_id: 'dev1'});
+            spotify.listeners.player_state_changed(state({position: 0}));
+            spotify.listeners.player_state_changed(state({position: 50}));
+            echo.whisperHandlers.claim({instanceId: 'zzz', claimedAt: Date.now() + 1000} as never);
+            await vi.advanceTimersByTimeAsync(WEB_PLAYER_STATE_COALESCE_MS * 2);
+            expect(stateWhispers()).toHaveLength(1);
+
+            const second = await mountPlayer();
+            spotify.listeners.ready({device_id: 'dev1'});
+            spotify.listeners.player_state_changed(state({position: 0}));
+            spotify.listeners.player_state_changed(state({position: 50}));
+            second.unmount();
+            await vi.advanceTimersByTimeAsync(WEB_PLAYER_STATE_COALESCE_MS * 2);
+            expect(stateWhispers()).toHaveLength(2);
+            wrapper.unmount();
         });
     });
 });

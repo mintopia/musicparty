@@ -11,6 +11,7 @@ const SDK_URL = 'https://sdk.scdn.co/spotify-player.js';
 const REPEAT_MODES = ['off', 'context', 'track'] as const;
 const MAX_RECONNECT_DELAY_MS = 30000;
 export const WEB_PLAYER_KEEPALIVE_MS = 8000;
+export const WEB_PLAYER_STATE_COALESCE_MS = 300;
 
 export type WebPlayerOptions = {
     partyCode: string;
@@ -71,6 +72,8 @@ export function useWebPlayer(props: WebPlayerOptions) {
     let authFailures = 0;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let keepaliveTimer: ReturnType<typeof setInterval> | null = null;
+    let coalesceTimer: ReturnType<typeof setTimeout> | null = null;
+    let pendingState: Record<string, unknown> | null = null;
     let disposed = false;
     const attachedEvents: string[] = [];
     const autoplayRequested = wantsAutoplay();
@@ -100,6 +103,32 @@ export function useWebPlayer(props: WebPlayerOptions) {
         onStateChanged(await player.getCurrentState());
     }
 
+    function pushState(frame: Record<string, unknown>): void {
+        if (coalesceTimer === null) {
+            channel.whisper('state', frame);
+        } else {
+            pendingState = frame;
+            clearTimeout(coalesceTimer);
+        }
+        coalesceTimer = setTimeout(flushState, WEB_PLAYER_STATE_COALESCE_MS);
+    }
+
+    function flushState(): void {
+        coalesceTimer = null;
+        if (pendingState !== null && !takenOver.value && !disposed) {
+            channel.whisper('state', pendingState);
+        }
+        pendingState = null;
+    }
+
+    function dropPendingState(): void {
+        if (coalesceTimer !== null) {
+            clearTimeout(coalesceTimer);
+            coalesceTimer = null;
+        }
+        pendingState = null;
+    }
+
     function startKeepalive(): void {
         stopKeepalive();
         keepaliveTimer = setInterval(() => void keepalive(), WEB_PLAYER_KEEPALIVE_MS);
@@ -107,6 +136,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
 
     function takeOver(): void {
         stopKeepalive();
+        dropPendingState();
         takenOver.value = true;
         active.value = false;
         deviceReady.value = false;
@@ -240,7 +270,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
             autoplayBlocked.value = false;
             autoplayNote.value = false;
         }
-        channel.whisper('state', {
+        pushState({
             uri: current.uri,
             paused: state.paused,
             position: state.position,
@@ -507,6 +537,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
         window.removeEventListener('popstate', onPopState, true);
         removeNavigationGuard?.();
         stopKeepalive();
+        dropPendingState();
         if (reconnectTimer !== null) {
             clearTimeout(reconnectTimer);
         }
