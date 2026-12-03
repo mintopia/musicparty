@@ -37,42 +37,45 @@ class QueueSelector
 
     /**
      * Sends the next Requests to the Player and tops the Party up from its Fallback Playlist.
+     * Returns true when the Player's queue was already full, so nothing needed sending.
      */
-    public function run(Party $party): void
+    public function run(Party $party): bool
     {
-        $this->sendNext($party);
+        $full = $this->sendNext($party);
         $this->fallback->backfill($party);
+
+        return $full;
     }
 
-    public function sendNext(Party $party): void
+    public function sendNext(Party $party): bool
     {
         $this->modifiers = [];
         $this->selecting = true;
         try {
-            $this->sendNextRequests($party);
+            return $this->sendNextRequests($party);
         } finally {
             $this->selecting = false;
             $this->modifiers = [];
         }
     }
 
-    protected function sendNextRequests(Party $party): void
+    protected function sendNextRequests(Party $party): bool
     {
         $lock = Cache::lock("party.{$party->id}.queue-select", 30);
         if (! $lock->get()) {
             Log::debug("{$party}: Another worker is already selecting");
 
-            return;
+            return false;
         }
 
         try {
-            $this->sendNextRequestsLocked($party);
+            return $this->sendNextRequestsLocked($party);
         } finally {
             $lock->release();
         }
     }
 
-    protected function sendNextRequestsLocked(Party $party): void
+    protected function sendNextRequestsLocked(Party $party): bool
     {
         Log::debug("{$party}: Checking if we need to add tracks to queue");
         $current = $party->fresh() ?? $party;
@@ -87,7 +90,7 @@ class QueueSelector
         if ($toAdd < 1) {
             Log::debug("{$party}: No tracks to add");
 
-            return;
+            return true;
         }
 
         Log::debug("{$party}: Adding {$toAdd} tracks to the queue");
@@ -96,7 +99,7 @@ class QueueSelector
         if ($selected->isEmpty()) {
             Log::debug("{$party}: Found no songs in the upcoming songs list to backfill");
 
-            return;
+            return false;
         }
 
         foreach ($selected as $request) {
@@ -122,6 +125,8 @@ class QueueSelector
                 $provider->appendToPlaylist($current->history_playlist_id, [$track]);
             }
         }
+
+        return false;
     }
 
     /**
