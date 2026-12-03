@@ -8,6 +8,7 @@ use App\Services\Music\Data\Device;
 use App\Services\Music\Data\Playlist;
 use App\Services\Playback\StartPlayback;
 use App\Services\PlaybackStatus;
+use App\Services\PlaybackSync;
 use App\Services\Spotify\SpotifyBackoffException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -292,3 +293,17 @@ it('answers a refused start with a friendly typed error instead of a 500', funct
     'restricted' => [fn () => new PlayerRestrictedException('Restriction violated', 403), 409, 'player_restricted'],
     'unavailable' => [fn () => new ProviderUnavailableException(false), 503, 'provider_unavailable'],
 ]);
+
+it('records one played song linked to the sent request when its queued copy follows a refused skip', function () {
+    $this->request->forceFill(['queued_at' => now()])->save();
+    $this->fake->failingNextWith(new PlayerRestrictedException('Restriction violated', 403));
+    startPlayback($this)->assertOk();
+
+    $trackId = $this->request->song->provider_track_id;
+    $this->fake->withTrack(dashboardTrack($trackId));
+    app(PlaybackSync::class)->apply($this->party, dashboardPlaying($trackId, progressMs: 1000));
+    app(PlaybackSync::class)->apply($this->party, dashboardPlaying($trackId, progressMs: 200000));
+
+    expect($this->party->history()->count())->toBe(1)
+        ->and($this->party->history()->first()->upcoming_song_id)->toBe($this->request->id);
+});

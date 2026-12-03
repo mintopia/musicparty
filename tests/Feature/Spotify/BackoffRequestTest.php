@@ -225,7 +225,7 @@ it('retries a GET or PUT once after a transient 5xx and returns the second answe
     expect($request->send($method, 'x')['body'])->toBe(['ok' => true])
         ->and($request->httpCalls)->toBe(2)
         ->and($request->pauses)->toBe(1);
-})->with([['GET', 502], ['PUT', 500], ['PUT', 503], ['GET', 504]]);
+})->with([['GET', 502], ['PUT', 500], ['PUT', 503]]);
 
 it('retries a PUT once after the connection failed outright', function () {
     $request = scriptedRequest('spotify', [new SpotifyWebAPIException('cURL transport error: 7 refused', 0), 'ok']);
@@ -258,6 +258,7 @@ it('does not retry a timeout or a client error', function (SpotifyWebAPIExceptio
     expect(fn () => $request->send('PUT', 'x'))->toThrow(SpotifyWebAPIException::class);
     expect($request->httpCalls)->toBe(1);
 })->with([
+    'gateway timeout' => [fn () => new SpotifyWebAPIException('Gateway timeout', 504)],
     'timeout' => [fn () => new SpotifyWebAPIException('cURL transport error: 28 timed out', 0)],
     'restriction' => [fn () => new SpotifyWebAPIException('Player command failed: Restriction violated', 403)],
 ]);

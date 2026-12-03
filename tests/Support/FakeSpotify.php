@@ -39,9 +39,6 @@ class FakeSpotify extends SpotifyWebAPI
     }
 
     /**
-     * @param  array<int, string>  $spotifyIds
-     */
-    /**
      * Each call to the method takes the next outcome (a Throwable is thrown); the last one then repeats.
      *
      * @param  list<mixed>  $outcomes
@@ -53,6 +50,9 @@ class FakeSpotify extends SpotifyWebAPI
         return $this;
     }
 
+    /**
+     * @param  array<int, string>  $spotifyIds
+     */
     public function withBackupPlaylist(array $spotifyIds): self
     {
         $items = array_map(fn (string $id) => (object) [

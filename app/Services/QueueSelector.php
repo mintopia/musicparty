@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\Purpose;
 use App\Exceptions\NoActiveDeviceException;
+use App\Exceptions\PlayerRestrictedException;
 use App\Exceptions\ProviderUnavailableException;
 use App\Models\Party;
 use App\Models\Song;
@@ -96,7 +97,7 @@ class QueueSelector
             $this->reconcileAmbiguousSends($party, $current, $provider);
             $depth = $this->knownDepth($current, $state, $inFlight) ?? $this->withInFlight($provider->queueDepth($played), $inFlight);
         } catch (ProviderUnavailableException $exception) {
-            $this->warnSendSkipped($party, "could not read the queue: {$exception->getMessage()}");
+            $this->warnSendSkippedOncePerWindow($party, "could not read the queue: {$this->describe($exception)}");
 
             return false;
         }
@@ -133,9 +134,9 @@ class QueueSelector
             $track = $request->song->toTrack();
             try {
                 Log::info("{$party}: Adding {$request->song} to queue");
-                $this->send($party, $provider, $track);
-            } catch (NoActiveDeviceException|ProviderUnavailableException $exception) {
-                $this->warnSendSkipped($party, "could not send {$request->song} to the player: {$exception->getMessage()}");
+                $this->sendRememberingAmbiguousFailure($party, $provider, $track);
+            } catch (NoActiveDeviceException|PlayerRestrictedException|ProviderUnavailableException $exception) {
+                $this->warnSendSkippedOncePerWindow($party, "could not send {$request->song} to the player: {$this->describe($exception)}");
 
                 return false;
             }
@@ -146,12 +147,11 @@ class QueueSelector
     }
 
     /**
-     * A queue request that failed upstream may still have been enqueued, so its track is remembered to be checked before it is sent again.
-     *
-     *
+     * @throws NoActiveDeviceException
+     * @throws PlayerRestrictedException
      * @throws ProviderUnavailableException
      */
-    protected function send(Party $party, MusicProvider&ProviderPlayback $provider, Track $track): void
+    protected function sendRememberingAmbiguousFailure(Party $party, MusicProvider&ProviderPlayback $provider, Track $track): void
     {
         try {
             $provider->sendToPlayer($track);
@@ -174,8 +174,6 @@ class QueueSelector
     }
 
     /**
-     * Settles sends that failed ambiguously before anything is counted or sent again: a track the provider did enqueue is marked sent, any other is picked again as normal.
-     *
      * @throws ProviderUnavailableException
      */
     protected function reconcileAmbiguousSends(Party $party, Party $current, MusicProvider&ProviderPlayback $provider): void
@@ -232,10 +230,14 @@ class QueueSelector
         return "party.{$party->id}.queue-ambiguous-sends";
     }
 
-    /**
-     * A Player that is away or a provider that is down fails on every frame, so only the first failure in a window is a warning.
-     */
-    protected function warnSendSkipped(Party $party, string $reason): void
+    protected function describe(Throwable $exception): string
+    {
+        $status = $exception instanceof ProviderUnavailableException ? $exception->upstreamStatus() : null;
+
+        return $status === null ? $exception->getMessage() : "{$exception->getMessage()} (HTTP {$status})";
+    }
+
+    protected function warnSendSkippedOncePerWindow(Party $party, string $reason): void
     {
         if (Cache::add("party.{$party->id}.queue-send-warned", true, self::WARNING_THROTTLE_SECONDS)) {
             Log::warning("{$party}: Queue pass stopped, {$reason}; the next frame retries");

@@ -145,7 +145,7 @@ class StartPlayback
 
         if ($target->alreadySent) {
             $provider->playInContext($playlistId, $target->track, $device);
-            $this->skipToSentRequest($party, $provider);
+            $this->skipToSentRequestBestEffort($party, $provider);
         } else {
             $provider->playInContext($playlistId, $target->track, $device, $target->positionMs);
             if ($target->kind === StartTargetKind::Select && $target->request !== null) {
@@ -159,10 +159,7 @@ class StartPlayback
         return $target;
     }
 
-    /**
-     * The start already worked once playInContext returned; a skip the Player refuses or the provider drops leaves it on the queued track's context, which the next sync reconciles.
-     */
-    protected function skipToSentRequest(Party $party, MusicProvider&ProviderPlayback $provider): void
+    protected function skipToSentRequestBestEffort(Party $party, MusicProvider&ProviderPlayback $provider): void
     {
         try {
             $provider->next();

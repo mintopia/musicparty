@@ -113,6 +113,38 @@ describe('player command errors', function () {
             ->and($this->spotify->callsTo('changeMyDevice'))->toBe([]);
     });
 
+    it('does not transfer when only an unrelated disallow flag is set', function () {
+        $playback = resilienceOrphanedPlayback();
+        $playback->actions->disallows = (object) ['resuming' => true, 'skipping_prev' => true];
+        $this->spotify->respond('next', resilienceRestricted())->respond('getMyCurrentPlaybackInfo', $playback);
+
+        expect(fn () => $this->provider->next())->toThrow(PlayerRestrictedException::class);
+        expect($this->spotify->callsTo('changeMyDevice'))->toBe([]);
+    });
+
+    it('uses the disallow flag of the command that was refused', function () {
+        $this->spotify->respondInSequence('pause', [resilienceRestricted(), true])->respond('getMyCurrentPlaybackInfo', resilienceOrphanedPlayback());
+        expect(fn () => $this->provider->pause())->toThrow(PlayerRestrictedException::class);
+
+        $playback = resilienceOrphanedPlayback();
+        $playback->actions->disallows = (object) ['pausing' => true];
+        $this->spotify->respondInSequence('pause', [resilienceRestricted(), true])->respond('getMyCurrentPlaybackInfo', $playback);
+        $this->provider->pause();
+
+        expect($this->spotify->callsTo('changeMyDevice'))->toHaveCount(1);
+    });
+
+    it('maps a transient failure while loading the context playlist, devices or playback to unavailable', function () {
+        $this->spotify->respond('replacePlaylistTracks', new SpotifyWebAPIException('Bad gateway', 502));
+        expect(fn () => $this->provider->playInContext(RESILIENCE_TRACK, $this->song->toTrack()))->toThrow(ProviderUnavailableException::class);
+
+        $this->spotify->respond('getMyDevices', new SpotifyWebAPIException('Bad gateway', 502));
+        expect(fn () => $this->provider->devices())->toThrow(ProviderUnavailableException::class);
+
+        $this->spotify->respond('getMyCurrentPlaybackInfo', new SpotifyWebAPIException('Service unavailable', 503));
+        expect(fn () => $this->provider->currentPlayback())->toThrow(ProviderUnavailableException::class);
+    });
+
     it('leaves a premium required 403 alone', function () {
         $denied = new SpotifyWebAPIException('Player command failed: Premium required', 403);
         $denied->setReason('PREMIUM_REQUIRED');
@@ -148,6 +180,42 @@ describe('queue selector send loop', function () {
             ->and($this->spotify->callsTo('queue'))->toHaveCount(3);
         Log::shouldHaveReceived('warning')->once();
         Log::shouldNotHaveReceived('error');
+    });
+
+    it('stops quietly on a restricted queue command without transferring the player', function () {
+        Log::spy();
+        $this->spotify->respond('queue', resilienceRestricted())->respond('getMyCurrentPlaybackInfo', resilienceOrphanedPlayback());
+
+        resilienceRun($this->party);
+
+        expect($this->request->fresh()->queued_at)->toBeNull()
+            ->and($this->spotify->callsTo('changeMyDevice'))->toBe([])
+            ->and(Cache::get("party.{$this->party->id}.queue-ambiguous-sends"))->toBeNull();
+        Log::shouldHaveReceived('warning')->once();
+        Log::shouldNotHaveReceived('error');
+    });
+
+    it('names the upstream status in the warning', function () {
+        Log::spy();
+        $this->spotify->respond('queue', new SpotifyWebAPIException('Bad gateway', 502));
+
+        resilienceRun($this->party);
+
+        Log::shouldHaveReceived('warning')->withArgs(fn (string $message): bool => str_contains($message, 'HTTP 502'))->once();
+    });
+
+    it('does not take the playing track for a queued one after a failed send', function () {
+        $this->spotify->respond('queue', new SpotifyWebAPIException('Bad gateway', 502));
+        resilienceRun($this->party);
+
+        $this->spotify->respond('queue', true)->respond('getMyQueue', (object) [
+            'currently_playing' => FakeSpotify::track(RESILIENCE_TRACK),
+            'queue' => [],
+        ]);
+        resilienceRun($this->party);
+
+        expect($this->spotify->callsTo('queue'))->toHaveCount(2)
+            ->and($this->request->fresh()->queued_at)->not->toBeNull();
     });
 
     it('sends the request on the next frame once the failure clears', function () {
