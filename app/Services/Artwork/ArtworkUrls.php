@@ -45,13 +45,8 @@ class ArtworkUrls
         if ($host === '') {
             return false;
         }
-        foreach ($this->providers->artworkHosts() as $suffix) {
-            if ($host === $suffix || str_ends_with($host, '.'.$suffix)) {
-                return true;
-            }
-        }
 
-        return false;
+        return array_any($this->providers->artworkHosts(), fn ($suffix) => $host === $suffix || str_ends_with($host, '.'.$suffix));
     }
 
     /**
