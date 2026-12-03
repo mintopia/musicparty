@@ -3,14 +3,19 @@
 namespace App\Services;
 
 use App\Enums\Purpose;
+use App\Exceptions\NoActiveDeviceException;
+use App\Exceptions\ProviderUnavailableException;
 use App\Models\Party;
 use App\Models\Song;
 use App\Models\UpcomingSong;
 use App\Models\User;
 use App\Mods\Contracts\ModifiesScore;
 use App\Mods\ModExtensions;
+use App\Services\Contracts\MusicProvider;
+use App\Services\Contracts\ProviderPlayback;
 use App\Services\Music\Data\PlaybackSource;
 use App\Services\Music\Data\PlaybackState;
+use App\Services\Music\Data\Track;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\Requests\RequestLocks;
 use Closure;
@@ -24,6 +29,10 @@ use Throwable;
 class QueueSelector
 {
     public const QUEUE_LENGTH = 1;
+
+    private const int AMBIGUOUS_SEND_SECONDS = 300;
+
+    private const int WARNING_THROTTLE_SECONDS = 60;
 
     /** @var array<int, list<ModifiesScore>> */
     protected array $modifiers = [];
@@ -83,7 +92,14 @@ class QueueSelector
         $state = app(PlaybackStatus::class)->recall($party);
         $played = $this->playedTrackIds($party);
         $inFlight = $this->inFlightTrackIds($party, $state, $played);
-        $depth = $this->knownDepth($current, $state, $inFlight) ?? $this->withInFlight($provider->queueDepth($played), $inFlight);
+        try {
+            $this->reconcileAmbiguousSends($party, $current, $provider);
+            $depth = $this->knownDepth($current, $state, $inFlight) ?? $this->withInFlight($provider->queueDepth($played), $inFlight);
+        } catch (ProviderUnavailableException $exception) {
+            $this->warnSendSkipped($party, "could not read the queue: {$exception->getMessage()}");
+
+            return false;
+        }
         $this->rememberDepth($party, $state, $depth);
         Log::debug("{$party}: Queue contains {$depth} tracks after the current one");
         $toAdd = self::QUEUE_LENGTH - $depth;
@@ -114,19 +130,120 @@ class QueueSelector
 
                 continue;
             }
-            Log::info("{$party}: Adding {$request->song} to queue");
             $track = $request->song->toTrack();
-            $provider->sendToPlayer($track);
-            $this->rememberInFlight($party, $track->id);
-            $request->queued_at = Carbon::now();
-            $request->save();
-            if ($current->history_playlist_id !== null) {
-                Log::info("{$party}: Adding {$request->song} to history playlist");
-                $provider->appendToPlaylist($current->history_playlist_id, [$track]);
+            try {
+                Log::info("{$party}: Adding {$request->song} to queue");
+                $this->send($party, $provider, $track);
+            } catch (NoActiveDeviceException|ProviderUnavailableException $exception) {
+                $this->warnSendSkipped($party, "could not send {$request->song} to the player: {$exception->getMessage()}");
+
+                return false;
             }
+            $this->markSent($party, $current, $provider, $request, $track);
         }
 
         return false;
+    }
+
+    /**
+     * A queue request that failed upstream may still have been enqueued, so its track is remembered to be checked before it is sent again.
+     *
+     *
+     * @throws ProviderUnavailableException
+     */
+    protected function send(Party $party, MusicProvider&ProviderPlayback $provider, Track $track): void
+    {
+        try {
+            $provider->sendToPlayer($track);
+        } catch (ProviderUnavailableException $exception) {
+            $this->rememberAmbiguousSend($party, $track->id);
+
+            throw $exception;
+        }
+    }
+
+    protected function markSent(Party $party, Party $current, MusicProvider&ProviderPlayback $provider, UpcomingSong $request, Track $track): void
+    {
+        $this->rememberInFlight($party, $track->id);
+        $request->queued_at = Carbon::now();
+        $request->save();
+        if ($current->history_playlist_id !== null) {
+            Log::info("{$party}: Adding {$request->song} to history playlist");
+            $provider->appendToPlaylist($current->history_playlist_id, [$track]);
+        }
+    }
+
+    /**
+     * Settles sends that failed ambiguously before anything is counted or sent again: a track the provider did enqueue is marked sent, any other is picked again as normal.
+     *
+     * @throws ProviderUnavailableException
+     */
+    protected function reconcileAmbiguousSends(Party $party, Party $current, MusicProvider&ProviderPlayback $provider): void
+    {
+        foreach ($this->ambiguousSendIds($party) as $trackId) {
+            $queued = $provider->isTrackQueued($trackId);
+            $request = $queued ? $this->unsentRequestFor($party, $trackId) : null;
+            if ($request !== null) {
+                Log::info("{$party}: {$request->song} had already reached the player");
+                $this->markSent($party, $current, $provider, $request, $request->song->toTrack());
+            }
+            $this->forgetAmbiguousSend($party, $trackId);
+        }
+    }
+
+    protected function unsentRequestFor(Party $party, string $trackId): ?UpcomingSong
+    {
+        return UpcomingSong::query()
+            ->where('party_id', $party->id)
+            ->whereNull('queued_at')
+            ->whereHas('song', fn ($query) => $query->where('provider_track_id', $trackId))
+            ->with('song')
+            ->orderBy('id')
+            ->first();
+    }
+
+    protected function forgetAmbiguousSend(Party $party, string $trackId): void
+    {
+        $remaining = array_values(array_diff($this->ambiguousSendIds($party), [$trackId]));
+        if ($remaining === []) {
+            Cache::forget($this->ambiguousKey($party));
+        } else {
+            Cache::put($this->ambiguousKey($party), $remaining, self::AMBIGUOUS_SEND_SECONDS);
+        }
+    }
+
+    protected function rememberAmbiguousSend(Party $party, string $trackId): void
+    {
+        Cache::put($this->ambiguousKey($party), array_values(array_unique([...$this->ambiguousSendIds($party), $trackId])), self::AMBIGUOUS_SEND_SECONDS);
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function ambiguousSendIds(Party $party): array
+    {
+        $stored = Cache::get($this->ambiguousKey($party));
+
+        return is_array($stored) ? array_values(array_map(strval(...), $stored)) : [];
+    }
+
+    protected function ambiguousKey(Party $party): string
+    {
+        return "party.{$party->id}.queue-ambiguous-sends";
+    }
+
+    /**
+     * A Player that is away or a provider that is down fails on every frame, so only the first failure in a window is a warning.
+     */
+    protected function warnSendSkipped(Party $party, string $reason): void
+    {
+        if (Cache::add("party.{$party->id}.queue-send-warned", true, self::WARNING_THROTTLE_SECONDS)) {
+            Log::warning("{$party}: Queue pass stopped, {$reason}; the next frame retries");
+
+            return;
+        }
+
+        Log::debug("{$party}: Queue pass stopped again, {$reason}");
     }
 
     /**

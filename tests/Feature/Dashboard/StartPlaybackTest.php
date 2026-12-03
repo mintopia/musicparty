@@ -1,6 +1,8 @@
 <?php
 
+use App\Exceptions\PlayerRestrictedException;
 use App\Exceptions\ProviderPremiumRequiredException;
+use App\Exceptions\ProviderUnavailableException;
 use App\Models\Song;
 use App\Services\Music\Data\Device;
 use App\Services\Music\Data\Playlist;
@@ -8,6 +10,7 @@ use App\Services\Playback\StartPlayback;
 use App\Services\PlaybackStatus;
 use App\Services\Spotify\SpotifyBackoffException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\FakeFallbackPlaylist;
@@ -265,4 +268,27 @@ it('resumes a paused track on the chosen device from its position', function (bo
 })->with([
     'spotify kept the paused session' => [true],
     'spotify dropped the paused session' => [false],
+]);
+
+it('keeps a working start when the skip to the sent request is refused', function (Throwable $failure) {
+    Log::spy();
+    $this->request->forceFill(['queued_at' => now()])->save();
+    $this->fake->failingNextWith($failure);
+
+    startPlayback($this)->assertOk()->assertJsonPath('target.kind', 'next');
+
+    Log::shouldHaveReceived('warning')->once();
+    Log::shouldNotHaveReceived('error');
+})->with([
+    'restriction violated' => [fn () => new PlayerRestrictedException('Player command failed: Restriction violated', 403)],
+    'upstream down' => [fn () => new ProviderUnavailableException(false)],
+]);
+
+it('answers a refused start with a friendly typed error instead of a 500', function (Throwable $failure, int $status, string $code) {
+    $this->fake->withPlaybackFailure($failure);
+
+    startPlayback($this)->assertStatus($status)->assertJsonPath('code', $code);
+})->with([
+    'restricted' => [fn () => new PlayerRestrictedException('Restriction violated', 403), 409, 'player_restricted'],
+    'unavailable' => [fn () => new ProviderUnavailableException(false), 503, 'provider_unavailable'],
 ]);
