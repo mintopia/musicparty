@@ -3,6 +3,7 @@
 namespace App\Services\Search;
 
 use App\Models\Party;
+use App\Services\Artwork\ArtworkUrls;
 use Illuminate\Support\Facades\DB;
 
 class PartySearchSuggestions
@@ -31,7 +32,7 @@ class PartySearchSuggestions
         return array_values($rows->map(fn (object $row): array => [
             'id' => (string) $row->id,
             'name' => (string) $row->name,
-            'image_url' => $covers[(string) $row->id] ?? null,
+            'image_url' => app(ArtworkUrls::class)->url($covers[(string) $row->id] ?? null),
             'requests' => (int) $row->requests,
         ])->all());
     }
@@ -80,7 +81,7 @@ class PartySearchSuggestions
         return [
             'name' => $song->name,
             'artist' => $artist->name,
-            'image_url' => $song->album->image_url,
+            'image_url' => app(ArtworkUrls::class)->url($song->album->image_url),
             'query' => $artist->name,
         ];
     }

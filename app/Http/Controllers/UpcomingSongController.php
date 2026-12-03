@@ -13,6 +13,7 @@ use App\Models\PartyMember;
 use App\Models\PlayedSong;
 use App\Models\UpcomingSong;
 use App\Models\User;
+use App\Services\Artwork\ArtworkUrls;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\PartyTimezone;
 use App\Services\Requests\DeleteRequest;
@@ -95,7 +96,7 @@ class UpcomingSongController extends Controller
             'name' => $song->song->name,
             'artists' => $song->song->artists->pluck('name')->all(),
             'albumName' => $song->song->album->name,
-            'imageUrl' => $song->song->album->image_url,
+            'imageUrl' => app(ArtworkUrls::class)->url($song->song->album->image_url),
             'votes' => (int) $song->votes_count,
             'score' => $song->score,
             'createdAt' => format_moment($song->created_at),
@@ -187,7 +188,7 @@ class UpcomingSongController extends Controller
             'song' => [
                 'id' => $song->id,
                 'name' => $song->song->name,
-                'imageUrl' => $song->song->album->image_url,
+                'imageUrl' => app(ArtworkUrls::class)->url($song->song->album->image_url),
                 'albumName' => $song->song->album->name,
                 'albumUrl' => route('parties.songs.index', [$party->code, 'album' => $song->song->album->name]),
                 'artists' => $song->song->artists->map(fn ($artist): array => [
