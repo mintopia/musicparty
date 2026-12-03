@@ -68,9 +68,10 @@ class SystemHealth
     protected function scheduler(): array
     {
         $beat = Cache::get(self::SCHEDULER_HEARTBEAT_KEY);
-        if (! is_int($beat)) {
+        if (! is_numeric($beat)) {
             return $this->check('scheduler', 'Scheduler', 'error', 'The scheduler has not reported in yet. Check that the scheduler is running.');
         }
+        $beat = (int) $beat;
         $ago = now()->createFromTimestamp($beat)->diffForHumans();
         if (now()->getTimestamp() - $beat > self::SCHEDULER_STALE_SECONDS) {
             return $this->check('scheduler', 'Scheduler', 'error', "Last ran {$ago}. Check that the scheduler is running.");

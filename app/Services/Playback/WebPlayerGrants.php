@@ -23,6 +23,6 @@ class WebPlayerGrants
     {
         $userId = Cache::get($this->key($socketId, $channel));
 
-        return is_int($userId) ? $userId : null;
+        return is_numeric($userId) ? (int) $userId : null;
     }
 }
