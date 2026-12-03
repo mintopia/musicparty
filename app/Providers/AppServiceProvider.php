@@ -81,15 +81,17 @@ class AppServiceProvider extends ServiceProvider
         }
         $this->app->scoped(MusicProviderFactory::class, function () use ($fakeAllowed): MusicProviderFactory {
             $registry = ['spotify' => SpotifyMusicProvider::make(...)];
+            $artworkHosts = ['spotify' => SpotifyMusicProvider::artworkHosts()];
             if ($fakeAllowed) {
                 $fake = fn (User $user, Purpose $purpose, ?string $market = null): FakeMusicProvider => FakeMusicProvider::forUser($user, $this->app->make(FakeMusicProvider::class));
                 $registry['fake'] = $fake;
+                $artworkHosts['fake'] = FakeMusicProvider::artworkHosts();
                 if ($this->app->environment('testing')) {
                     $registry['spotify'] = $fake;
                 }
             }
 
-            return new MusicProviderFactory($registry);
+            return new MusicProviderFactory($registry, $artworkHosts);
         });
         if ($this->app->environment('testing')) {
             $this->app->bind(MusicProvider::class, FakeMusicProvider::class);

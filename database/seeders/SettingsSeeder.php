@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\SettingType;
 use App\Models\Setting;
+use App\Services\Artwork\ArtworkUrls;
 use App\Services\Music\MusicProviderFactory;
 use App\Support\TuningSetting;
 use Illuminate\Database\Seeder;
@@ -64,6 +65,13 @@ class SettingsSeeder extends Seeder
                 'default' => true,
                 'validation' => 'sometimes|boolean',
                 'description' => 'Allow Parties to use Spotify as their Music Provider',
+            ],
+            ArtworkUrls::SETTING => (object) [
+                'name' => 'Cache Artwork',
+                'type' => SettingType::stBoolean,
+                'default' => false,
+                'validation' => 'sometimes|boolean',
+                'description' => 'Serve Music Provider artwork through this server and cache it. Helps on slow or metered connections.',
             ],
             'provider-fake-enabled' => (object) [
                 'name' => 'Fake Music Provider',

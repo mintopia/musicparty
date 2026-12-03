@@ -100,6 +100,11 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
             ->exists();
     }
 
+    public static function artworkHosts(): array
+    {
+        return ['scdn.co', 'spotifycdn.com'];
+    }
+
     public function trackUrl(string $trackId): ?string
     {
         return "https://open.spotify.com/track/{$trackId}";

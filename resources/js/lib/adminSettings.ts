@@ -39,6 +39,10 @@ export const copy: Record<string, {label: string; hint: string}> = {
     'cover-image': {label: 'Login cover image', hint: 'The large photo beside the Discord button.'},
     favicon: {label: 'Favicon', hint: 'Shown in the browser tab. Square, at least 64 pixels.'},
     'provider-spotify-enabled': {label: 'Spotify', hint: 'Lets parties use Spotify as their music provider.'},
+    'artwork-cache-enabled': {
+        label: 'Cache artwork',
+        hint: 'Serves album and playlist artwork through this server and caches it. Helps on slow or metered connections.',
+    },
     'provider-fake-enabled': {
         label: 'Fake music provider',
         hint: 'For local development only. Turn off on a real instance.',

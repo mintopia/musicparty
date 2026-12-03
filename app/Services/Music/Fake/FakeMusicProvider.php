@@ -276,6 +276,11 @@ class FakeMusicProvider implements MusicProvider, ProviderPlayback
         return $this->relinkRequired;
     }
 
+    public static function artworkHosts(): array
+    {
+        return ['fake.test'];
+    }
+
     public function trackUrl(string $trackId): ?string
     {
         return null;

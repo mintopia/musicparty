@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->onOneServer();
 Schedule::command('queue:prune-failed --hours=168')->daily()->onOneServer();
+Schedule::command('artwork:prune')->daily()->onOneServer();
 Schedule::command('horizon:snapshot')->everyFiveMinutes()->onOneServer();
 Schedule::command('model:prune', ['--model' => [AiReview::class]])->daily()->onOneServer();
 Schedule::command('party:fallback')->everyMinute()->withoutOverlapping(5)->onOneServer();
