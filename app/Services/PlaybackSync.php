@@ -37,6 +37,8 @@ class PlaybackSync
 
     private const int SEEK_THRESHOLD_MS = 3000;
 
+    private const int PROGRESS_SELECT_SECONDS = 5;
+
     private bool $seekDetected = false;
 
     private ?Lock $heldLock = null;
@@ -306,8 +308,8 @@ class PlaybackSync
         $this->status->remember($party, $state);
         $this->status->markSynced($party);
         if ($progressOnly) {
-            if ($party->active) {
-                $this->selector->run($party);
+            if ($party->active && ! Cache::has($this->queueFullKey($party))) {
+                $this->selectAndRememberFull($party);
             }
 
             return true;
@@ -330,7 +332,7 @@ class PlaybackSync
 
         try {
             $this->updateCurrentTrack($party, $provider, $state);
-            $this->selector->run($party);
+            $this->selectAndRememberFull($party);
         } finally {
             $this->touchLastUpdated($party);
         }
@@ -457,5 +459,20 @@ class PlaybackSync
         }
 
         return $state;
+    }
+
+    /**
+     * A full queue only drains when the track changes, which always re-checks, so progress-only frames skip it for a short window.
+     */
+    private function selectAndRememberFull(Party $party): void
+    {
+        if ($this->selector->run($party)) {
+            Cache::put($this->queueFullKey($party), true, self::PROGRESS_SELECT_SECONDS);
+        }
+    }
+
+    private function queueFullKey(Party $party): string
+    {
+        return "party-queue-full:{$party->id}";
     }
 }
