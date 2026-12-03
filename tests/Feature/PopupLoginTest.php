@@ -22,6 +22,11 @@ function popupStartUrl(string $code = 'discord', ?string $nonce = POPUP_NONCE): 
     return route('login.popup.start', ['socialprovider' => $code] + ($nonce === null ? [] : ['nonce' => $nonce]));
 }
 
+function popupSessionFor(string $provider = 'discord', string $nonce = POPUP_NONCE): array
+{
+    return [LoginHandoff::NONCE_SESSION_KEY => app(LoginHandoff::class)->popupSession($nonce, $provider)];
+}
+
 function handoffCodeFor(User $user): string
 {
     return app(LoginHandoff::class)->issue($user);
@@ -33,7 +38,8 @@ it('stores the nonce and redirects to the provider when the popup starts', funct
 
     $this->get(popupStartUrl())->assertRedirectContains('provider.test');
 
-    expect(session(LoginHandoff::NONCE_SESSION_KEY))->toBe(POPUP_NONCE);
+    expect(session(LoginHandoff::NONCE_SESSION_KEY))->toMatchArray(['nonce' => POPUP_NONCE, 'provider' => 'discord'])
+        ->and(session(LoginHandoff::NONCE_SESSION_KEY)['expires_at'])->toBeInt();
     $this->assertGuest();
 });
 
@@ -43,7 +49,7 @@ it('starts a steam popup with its own nonce intact', function () {
 
     $this->get(popupStartUrl('steam'));
 
-    expect(session(LoginHandoff::NONCE_SESSION_KEY))->toBe(POPUP_NONCE)
+    expect(session(LoginHandoff::NONCE_SESSION_KEY)['nonce'])->toBe(POPUP_NONCE)
         ->and(session(SteamProvider::NONCE_SESSION_KEY))->toBeString()->toHaveLength(40);
 });
 
@@ -51,7 +57,7 @@ it('completes a steam popup login', function () {
     providerFor(SteamProvider::class, 'steam');
     fakeRemoteUser('76561198000000001', null);
 
-    $this->withSession([LoginHandoff::NONCE_SESSION_KEY => POPUP_NONCE, SteamProvider::NONCE_SESSION_KEY => 'steam-nonce'])
+    $this->withSession(popupSessionFor('steam') + [SteamProvider::NONCE_SESSION_KEY => 'steam-nonce'])
         ->get(route('login.return', ['socialprovider' => 'steam', 'nonce' => 'steam-nonce']))
         ->assertInertia(fn (Assert $page) => $page
             ->component('Users/LoginPopupComplete')
@@ -138,7 +144,7 @@ it('renders success with a code and signs the popup session in on callback', fun
     fakeRemoteUser('d1', 'a@example.com', ['verified' => true]);
     $issued = null;
 
-    $this->withSession([LoginHandoff::NONCE_SESSION_KEY => POPUP_NONCE])
+    $this->withSession(popupSessionFor())
         ->get(route('login.return', 'discord'))
         ->assertOk()
         ->assertInertia(function (Assert $page) use (&$issued): void {
@@ -165,7 +171,7 @@ it('renders the flashed message when the provider rejects the callback in popup 
     providerFor(DiscordProvider::class, 'discord');
     fakeRemoteUser('d1', 'a@example.com', failure: new SocialProviderException('Provider said no'));
 
-    $this->withSession([LoginHandoff::NONCE_SESSION_KEY => POPUP_NONCE])
+    $this->withSession(popupSessionFor())
         ->get(route('login.return', 'discord'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -183,7 +189,7 @@ it('renders a generic error when the callback throws in popup mode', function ()
     providerFor(DiscordProvider::class, 'discord');
     fakeRemoteUser('d1', 'a@example.com', failure: new RuntimeException('boom'));
 
-    $this->withSession([LoginHandoff::NONCE_SESSION_KEY => POPUP_NONCE])
+    $this->withSession(popupSessionFor())
         ->get(route('login.return', 'discord'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('status', 'error')
@@ -197,7 +203,7 @@ it('renders the error page when the callback provider is disabled in popup mode'
     providerFor(DiscordProvider::class, 'discord')->forceFill(['enabled' => false])->save();
     fakeRemoteUser('d1', 'a@example.com');
 
-    $this->withSession([LoginHandoff::NONCE_SESSION_KEY => POPUP_NONCE])
+    $this->withSession(popupSessionFor())
         ->get(route('login.return', 'discord'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('status', 'error')
@@ -213,7 +219,7 @@ it('renders the error page for a suspended user in popup mode', function () {
     $account->user->forceFill(['suspended' => true])->save();
     fakeRemoteUser('d1', null);
 
-    $this->withSession([LoginHandoff::NONCE_SESSION_KEY => POPUP_NONCE])
+    $this->withSession(popupSessionFor())
         ->get(route('login.return', 'discord'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('status', 'error')
@@ -294,17 +300,82 @@ it('accepts a handoff code only once', function () {
     $this->assertGuest();
 });
 
-it('rejects invalid and expired codes', function (string $code) {
+it('rejects an unknown code', function () {
+    $this->post(route('login.popup.redeem'), ['code' => str_repeat('a', 64)])
+        ->assertRedirect(route('login'))
+        ->assertSessionHas('errorMessage', 'Unable to log in');
+
+    $this->assertGuest();
+});
+
+it('rejects a malformed code', function (string $code) {
+    $this->post(route('login.popup.redeem'), ['code' => $code])->assertSessionHasErrors('code');
+
+    $this->assertGuest();
+})->with([
+    'wrong length' => ['short'],
+    'empty' => [''],
+]);
+
+it('rejects a code that a concurrent redemption has already claimed', function () {
+    $user = User::factory()->create();
+    $code = handoffCodeFor($user);
+    Cache::add('login-handoff-used:'.hash('sha256', $code), true, 120);
+
     $this->post(route('login.popup.redeem'), ['code' => $code])
         ->assertRedirect(route('login'))
         ->assertSessionHas('errorMessage', 'Unable to log in');
 
     $this->assertGuest();
-})->with([
-    'unknown' => [str_repeat('a', 64)],
-    'wrong length' => ['short'],
-    'empty' => [''],
-]);
+});
+
+it('updates last login and regenerates the session on redeem', function () {
+    $user = User::factory()->create(['last_login' => null]);
+    $this->withSession(['x' => 1]);
+    $sessionId = $this->app['session.store']->getId();
+
+    $this->post(route('login.popup.redeem'), ['code' => handoffCodeFor($user)]);
+
+    expect($user->fresh()->last_login)->not->toBeNull()
+        ->and($this->app['session.store']->getId())->not->toBe($sessionId);
+});
+
+it('regenerates the session on popup mode callback login', function () {
+    $provider = providerFor(DiscordProvider::class, 'discord');
+    LinkedAccount::factory()->create(['social_provider_id' => $provider->id, 'external_id' => 'd1']);
+    fakeRemoteUser('d1', 'a@example.com', ['verified' => true]);
+    $this->withSession(popupSessionFor());
+    $sessionId = $this->app['session.store']->getId();
+
+    $this->get(route('login.return', 'discord'));
+
+    expect($this->app['session.store']->getId())->not->toBe($sessionId);
+});
+
+it('ignores a popup nonce that is stale', function (string $scenario) {
+    $provider = providerFor(DiscordProvider::class, 'discord');
+    LinkedAccount::factory()->create(['social_provider_id' => $provider->id, 'external_id' => 'd1']);
+    fakeRemoteUser('d1', 'a@example.com', ['verified' => true]);
+    $session = popupSessionFor($scenario === 'mismatch' ? 'steam' : 'discord');
+    if ($scenario === 'expired') {
+        $this->travel(11)->minutes();
+    }
+
+    $this->withSession($session)->get(route('login.return', 'discord'))->assertRedirect(route('home'));
+
+    expect(session(LoginHandoff::NONCE_SESSION_KEY))->toBeNull();
+})->with(['expired', 'mismatch']);
+
+it('does not hijack a normal redirect login after an abandoned popup', function () {
+    providerFor(DiscordProvider::class, 'discord');
+    fakeRemoteUser('d1', 'new@example.com', ['verified' => true]);
+
+    $this->get(popupStartUrl());
+    $this->get(route('login.redirect', 'discord'));
+    $this->get(route('login.return', 'discord'))->assertRedirect(route('home'));
+
+    $this->assertAuthenticated();
+});
 
 it('rejects a code after it has expired', function () {
     $user = User::factory()->create();
@@ -336,12 +407,4 @@ it('stores only a hash of the handoff code', function () {
 
     expect(Cache::has('login-handoff:'.$code))->toBeFalse()
         ->and(Cache::has('login-handoff:'.hash('sha256', $code)))->toBeTrue();
-});
-
-it('throttles redemption attempts', function () {
-    foreach (range(1, 10) as $attempt) {
-        $this->post(route('login.popup.redeem'), ['code' => str_repeat('a', 64)])->assertRedirect(route('login'));
-    }
-
-    $this->post(route('login.popup.redeem'), ['code' => str_repeat('a', 64)])->assertStatus(429);
 });

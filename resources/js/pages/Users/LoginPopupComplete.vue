@@ -2,6 +2,7 @@
 import {Head, router} from '@inertiajs/vue3';
 import {onMounted} from 'vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
+import {buildPopupLoginMessage} from '@/lib/popupLogin';
 
 const props = defineProps<{
     status: 'success' | 'error';
@@ -19,13 +20,12 @@ onMounted(() => {
     const opener = window.opener as Window | null;
     if (opener !== null && !opener.closed) {
         opener.postMessage(
-            {
-                type: 'musicparty:login',
+            buildPopupLoginMessage({
                 status: props.status,
                 code: props.code,
                 nonce: props.nonce,
                 message: props.message,
-            },
+            }),
             window.location.origin,
         );
         window.close();

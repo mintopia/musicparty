@@ -2,19 +2,12 @@
 import {Head, router} from '@inertiajs/vue3';
 import {onBeforeUnmount, ref} from 'vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
+import {isPopupLoginMessage} from '@/lib/popupLogin';
 import {home} from '@/routes';
 import {redirect} from '@/routes/login';
 import {redeem as popupRedeem, start as popupStart} from '@/routes/login/popup';
 
 defineProps<{providers: {code: string; name: string}[]; fromParty?: boolean}>();
-
-interface LoginMessage {
-    type: 'musicparty:login';
-    status: 'success' | 'error';
-    code: string | null;
-    nonce: string;
-    message: string | null;
-}
 
 const busy = ref(false);
 const errorMessage = ref<string | null>(null);
@@ -31,10 +24,6 @@ function generateNonce(): string {
     return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function isLoginMessage(data: unknown): data is LoginMessage {
-    return typeof data === 'object' && data !== null && (data as {type?: unknown}).type === 'musicparty:login';
-}
-
 function stopWaiting(): void {
     window.removeEventListener('message', onMessage);
     if (pollTimer !== null) {
@@ -49,7 +38,7 @@ function onMessage(event: MessageEvent): void {
     if (event.origin !== window.location.origin || event.source !== popupWindow) {
         return;
     }
-    if (!isLoginMessage(event.data) || event.data.nonce !== expectedNonce) {
+    if (!isPopupLoginMessage(event.data) || event.data.nonce !== expectedNonce) {
         return;
     }
     const data = event.data;
@@ -68,7 +57,7 @@ function pollClosed(): void {
     }
 }
 
-function login(code: string): void {
+function startPopupLogin(code: string): void {
     if (busy.value) {
         return;
     }
@@ -115,7 +104,7 @@ onBeforeUnmount(stopWaiting);
                     :href="redirect(provider.code).url"
                     :class="[`d-block ms-auto btn btn-${provider.code}`, {disabled: busy}]"
                     :aria-busy="busy"
-                    @click.prevent="login(provider.code)"
+                    @click.prevent="startPopupLogin(provider.code)"
                 >
                     <i :class="`icon ti ti-brand-${provider.code}`"></i>
                     Log in with {{ provider.name }}

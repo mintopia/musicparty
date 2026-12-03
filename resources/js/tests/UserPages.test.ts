@@ -1,6 +1,7 @@
 import {mount} from '@vue/test-utils';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {reactive} from 'vue';
+import {POPUP_LOGIN_MESSAGE_TYPE} from '@/lib/popupLogin';
 import Home from '@/pages/Home.vue';
 import Edit from '@/pages/Users/Edit.vue';
 import LinkedAccountDelete from '@/pages/Users/LinkedAccountDelete.vue';
@@ -157,10 +158,17 @@ describe('user pages', () => {
             );
         }
 
+        const originalLocation = window.location;
+        const originalSelf = Object.getOwnPropertyDescriptor(window, 'self');
+
         afterEach(() => {
             popupState.closed = false;
             vi.restoreAllMocks();
             vi.useRealTimers();
+            Object.defineProperty(window, 'location', {configurable: true, value: originalLocation});
+            if (originalSelf) {
+                Object.defineProperty(window, 'self', originalSelf);
+            }
         });
 
         it('opens a popup with a random nonce in the url', async () => {
@@ -176,7 +184,7 @@ describe('user pages', () => {
         it('redeems the code on a valid message', async () => {
             const {wrapper, openSpy} = setup();
             const nonce = await start(wrapper, openSpy);
-            send({type: 'musicparty:login', status: 'success', code: 'abc', nonce, message: null});
+            send({type: POPUP_LOGIN_MESSAGE_TYPE, status: 'success', code: 'abc', nonce, message: null});
             expect(inertia.posts).toEqual([{url: '/login/popup/redeem', data: {code: 'abc'}}]);
             wrapper.unmount();
         });
@@ -184,7 +192,7 @@ describe('user pages', () => {
         it('ignores messages with the wrong origin, source or nonce', async () => {
             const {wrapper, openSpy} = setup();
             const nonce = await start(wrapper, openSpy);
-            const good = {type: 'musicparty:login', status: 'success', code: 'abc', nonce, message: null};
+            const good = {type: POPUP_LOGIN_MESSAGE_TYPE, status: 'success', code: 'abc', nonce, message: null};
             send(good, {origin: 'https://evil.test'});
             send(good, {source: {} as Window});
             send(good, {source: null});
@@ -198,7 +206,7 @@ describe('user pages', () => {
         it('shows an error message from the popup', async () => {
             const {wrapper, openSpy} = setup();
             const nonce = await start(wrapper, openSpy);
-            send({type: 'musicparty:login', status: 'error', code: null, nonce, message: 'Provider disabled'});
+            send({type: POPUP_LOGIN_MESSAGE_TYPE, status: 'error', code: null, nonce, message: 'Provider disabled'});
             await wrapper.vm.$nextTick();
             expect(wrapper.find('[data-test=login-error]').text()).toBe('Provider disabled');
             expect(inertia.posts).toEqual([]);
@@ -208,7 +216,6 @@ describe('user pages', () => {
 
         it('falls back to navigation when the popup is blocked', async () => {
             const assign = vi.fn();
-            const original = window.location;
             Object.defineProperty(window, 'location', {
                 configurable: true,
                 value: {
@@ -222,13 +229,11 @@ describe('user pages', () => {
             await wrapper.find('a.btn-discord').trigger('click');
             expect(openSpy).toHaveBeenCalledOnce();
             expect(assign).toHaveBeenCalledWith('/login/discord');
-            Object.defineProperty(window, 'location', {configurable: true, value: original});
             wrapper.unmount();
         });
 
         it('shows the new tab hint only when framed and the popup closes without a message', async () => {
             vi.useFakeTimers();
-            const originalSelf = Object.getOwnPropertyDescriptor(window, 'self');
             Object.defineProperty(window, 'self', {configurable: true, value: {}});
             const {wrapper, openSpy} = setup();
             await start(wrapper, openSpy);
@@ -239,22 +244,15 @@ describe('user pages', () => {
             expect(wrapper.find('[data-test=login-hint] a').attributes('href')).toBe('/');
             expect(wrapper.find('[data-test=login-hint] a').attributes('rel')).toBe('noopener');
             expect(wrapper.find('a.btn-discord').classes()).not.toContain('disabled');
-            if (originalSelf) {
-                Object.defineProperty(window, 'self', originalSelf);
-            }
             wrapper.unmount();
         });
 
         it('asks for pop-ups instead of navigating the frame when the popup is blocked while framed', async () => {
-            const originalSelf = Object.getOwnPropertyDescriptor(window, 'self');
             Object.defineProperty(window, 'self', {configurable: true, value: {}});
             const {wrapper, openSpy} = setup(null);
             await wrapper.find('a.btn-discord').trigger('click');
             expect(openSpy).toHaveBeenCalledOnce();
             expect(wrapper.find('[data-test=login-error]').text()).toContain('blocked the sign-in window');
-            if (originalSelf) {
-                Object.defineProperty(window, 'self', originalSelf);
-            }
             wrapper.unmount();
         });
 
@@ -285,7 +283,7 @@ describe('user pages', () => {
             inertia.visits.length = 0;
             mount(LoginPopupComplete, {props: base});
             expect(postMessage).toHaveBeenCalledWith(
-                {type: 'musicparty:login', status: 'success', code: 'abc', nonce: 'n1', message: null},
+                {type: POPUP_LOGIN_MESSAGE_TYPE, status: 'success', code: 'abc', nonce: 'n1', message: null},
                 window.location.origin,
             );
             expect(close).toHaveBeenCalled();
