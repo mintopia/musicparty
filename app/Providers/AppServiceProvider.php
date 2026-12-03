@@ -39,6 +39,7 @@ use App\Services\Playback\PushedStateRouter;
 use App\Services\Playback\WebPlayerStateMapper;
 use App\Services\PlaybackSync;
 use App\Services\Requests\RequestLocks;
+use App\Support\EmbedPolicy;
 use App\Support\Impersonation;
 use App\Support\TuningSetting;
 use Illuminate\Auth\Events\Login;
@@ -66,6 +67,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(ActiveTheme::class);
+        $this->app->singleton(EmbedPolicy::class);
         $this->app->tag([WebPlayerStateMapper::class], 'pushed-state-mappers');
         $this->app->bind(PushedStateRouter::class, fn (): PushedStateRouter => new PushedStateRouter($this->app->tagged('pushed-state-mappers')));
         $this->app->tag(EncoreStateMapper::class, 'pushed-state-mappers');
@@ -102,6 +104,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->app->make(EmbedPolicy::class);
+
         if (! $this->app->environment('production')) {
             $this->commands([ReviewSeed::class]);
         }

@@ -15,6 +15,6 @@ Alternatives rejected:
 
 Some providers send `Cross-Origin-Opener-Policy` headers that sever `window.opener`. When there is no opener, the completion page cannot deliver the code, so the popup continues as a signed-in top-level Music Party window by visiting `fallbackUrl` (the intended URL or home), which is an acceptable degraded result.
 
-Cookie defaults are unchanged. An operator embedding the app must make the session cookie third-party capable with `SESSION_SAME_SITE=none`, `SESSION_SECURE_COOKIE=true` and `SESSION_PARTITIONED_COOKIE=true`, which requires HTTPS; `.env.example` documents them. A plain-HTTP embedder cannot hold a session cookie in the iframe and can only use the popup's top-level window fallback.
+Cookie policy is set by the embedding allowlist (ADR 0028): when an operator lists the embedding sites in admin settings, session and XSRF cookies become `SameSite=None; Secure; Partitioned`, which requires HTTPS. A plain-HTTP embedder cannot hold a session cookie in the iframe and can only use the popup's top-level window fallback.
 
 Linking a further account from the profile page is out of scope and remains a full-page redirect. Moving it to the popup flow is a possible follow-up. `tests/Feature/PopupLoginTest.php` pins the flow.

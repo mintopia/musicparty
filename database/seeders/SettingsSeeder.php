@@ -6,6 +6,7 @@ use App\Enums\SettingType;
 use App\Models\Setting;
 use App\Services\Artwork\ArtworkUrls;
 use App\Services\Music\MusicProviderFactory;
+use App\Support\EmbedPolicy;
 use App\Support\TuningSetting;
 use Illuminate\Database\Seeder;
 use stdClass;
@@ -54,6 +55,11 @@ class SettingsSeeder extends Seeder
                 'description' => 'URL for a favicon to use',
             ],
 
+            EmbedPolicy::SETTING => (object) [
+                'name' => 'Sites allowed to embed Music Party',
+                'validation' => 'sometimes|nullable|string|max:2000',
+                'description' => 'Origins allowed to show Music Party in a frame, separated by commas or spaces (for example http://lan-portal.local, https://*.example.com). Leave blank to block embedding by other sites. Setting any makes login cookies third-party capable (SameSite=None; Secure; Partitioned), which needs HTTPS',
+            ],
             'defaultparty' => (object) [
                 'name' => 'Default Party Code',
                 'validation' => 'sometimes|nullable|string|max:100|min:4',
