@@ -20,6 +20,11 @@ interface ProviderPlayback
      */
     public function queueDepth(array $playedTrackIds = []): int;
 
+    /**
+     * Whether the track is in the provider's queue or already playing, to tell if a send that failed ambiguously took effect.
+     */
+    public function isTrackQueued(string $trackId): bool;
+
     public function transferPlayback(string $deviceId): void;
 
     public function play(?string $deviceId = null, ?Track $track = null, int $positionMs = 0): void;

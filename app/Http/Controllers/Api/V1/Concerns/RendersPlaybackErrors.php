@@ -8,9 +8,11 @@ use App\Exceptions\NoActiveDeviceException;
 use App\Exceptions\NothingToPlayException;
 use App\Exceptions\NotPlayableException;
 use App\Exceptions\PlaybackBusyException;
+use App\Exceptions\PlayerRestrictedException;
 use App\Exceptions\ProviderBackoffException;
 use App\Exceptions\ProviderPremiumRequiredException;
 use App\Exceptions\ProviderRelinkRequiredException;
+use App\Exceptions\ProviderUnavailableException;
 use App\Models\Party;
 use App\Services\Playback\StartPlayback;
 use Illuminate\Http\JsonResponse;
@@ -28,6 +30,8 @@ trait RendersPlaybackErrors
             $e instanceof ProviderPremiumRequiredException => $this->premiumRequired($party),
             $e instanceof ProviderRelinkRequiredException => $this->playbackFailure('relink_required', 'The Spotify link has expired and must be re-linked.', 409),
             $e instanceof ProviderBackoffException => $this->rateLimited($e),
+            $e instanceof PlayerRestrictedException => $this->playbackFailure('player_restricted', 'Spotify is not accepting that command on the Player right now. Try again in a moment.', 409),
+            $e instanceof ProviderUnavailableException => $this->playbackFailure('provider_unavailable', 'Spotify is having trouble right now. Try again in a moment.', 503),
             $e instanceof PlaybackBusyException => $this->playbackFailure('busy', 'Playback is already changing. Try again.', 409),
             $e instanceof NothingToPlayException => $this->playbackFailure('nothing_to_play', 'There is nothing to play.', 409),
             $e instanceof NotPlayableException => $this->playbackFailure('not_playable', 'That request cannot be played right now.', 422),

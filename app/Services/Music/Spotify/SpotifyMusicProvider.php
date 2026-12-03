@@ -4,6 +4,7 @@ namespace App\Services\Music\Spotify;
 
 use App\Enums\Purpose;
 use App\Exceptions\NoActiveDeviceException;
+use App\Exceptions\PlayerRestrictedException;
 use App\Exceptions\ProviderPremiumRequiredException;
 use App\Exceptions\ProviderUnavailableException;
 use App\Models\User;
@@ -479,7 +480,7 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
      */
     public function queueDepth(array $playedTrackIds = []): int
     {
-        $queue = SpotifyPayload::object($this->control()->getMyQueue());
+        $queue = $this->readQueue();
         $ids = collect((array) $queue->queue)->map(fn (mixed $item): mixed => SpotifyPayload::object($item)->id)->unique();
         $playing = $queue->currently_playing ?? null;
         $playingId = $playing === null ? null : SpotifyPayload::object($playing)->id;
@@ -490,6 +491,31 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
 
         // The queue excludes the playing track, but Spotify pads an empty queue with copies of the playing or previous track.
         return $ids->reject(fn (mixed $id): bool => $id === $playingId || in_array($id, $playedTrackIds, true))->count();
+    }
+
+    public function isTrackQueued(string $trackId): bool
+    {
+        $queue = $this->readQueue();
+        $playing = $queue->currently_playing ?? null;
+        $ids = array_map(fn (mixed $item): string => (string) SpotifyPayload::object($item)->id, (array) $queue->queue);
+        if ($playing !== null) {
+            $ids[] = (string) SpotifyPayload::object($playing)->id;
+        }
+
+        return in_array($trackId, $ids, true);
+    }
+
+    protected function readQueue(): stdClass
+    {
+        try {
+            return SpotifyPayload::object($this->control()->getMyQueue());
+        } catch (SpotifyWebAPIException $exception) {
+            throw match (true) {
+                $exception instanceof SpotifyBackoffException => $exception,
+                BackoffRequest::isTransient($exception) => new ProviderUnavailableException(BackoffRequest::isTimeout($exception), $exception),
+                default => $exception,
+            };
+        }
     }
 
     public function currentPlayback(): ?PlaybackState
@@ -511,7 +537,7 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
     public function play(?string $deviceId = null, ?Track $track = null, int $positionMs = 0): void
     {
         $options = $track === null ? [] : ['uris' => ["spotify:track:{$track->id}"], 'position_ms' => $positionMs];
-        $this->playerCommand(fn (SpotifyWebAPI $api): bool => $api->play($deviceId ?? '', $options));
+        $this->playerCommand(fn (SpotifyWebAPI $api): bool => $api->play($deviceId ?? '', $options), $deviceId);
     }
 
     public function playInContext(string $playlistId, Track $track, ?string $deviceId = null, int $positionMs = 0): void
@@ -525,7 +551,7 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
                 'context_uri' => "spotify:playlist:{$playlistId}",
                 'offset' => ['position' => 0],
                 'position_ms' => $positionMs,
-            ]));
+            ]), $deviceId);
         } finally {
             try {
                 $this->control()->replacePlaylistTracks($playlistId, []);
@@ -566,24 +592,64 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
     }
 
     /**
+     * A restricted Player is re-activated with a transfer to its own device and the command retried once.
+     *
      * @param  Closure(SpotifyWebAPI): bool  $command
      *
      * @throws NoActiveDeviceException
+     * @throws PlayerRestrictedException
+     * @throws ProviderUnavailableException
      */
-    protected function playerCommand(Closure $command): void
+    protected function playerCommand(Closure $command, ?string $deviceId = null): void
+    {
+        try {
+            $this->runPlayerCommand($command);
+        } catch (PlayerRestrictedException $restricted) {
+            if (! $this->reactivatePlayer($deviceId)) {
+                throw $restricted;
+            }
+            $this->runPlayerCommand($command);
+        }
+    }
+
+    /**
+     * @param  Closure(SpotifyWebAPI): bool  $command
+     */
+    private function runPlayerCommand(Closure $command): void
     {
         try {
             $command($this->control());
         } catch (SpotifyWebAPIException $exception) {
-            if ($exception->getCode() === 404) {
-                throw new NoActiveDeviceException($exception->getMessage(), 404, $exception);
-            }
-            if ($exception->getCode() === 403 && $exception->getReason() === 'PREMIUM_REQUIRED') {
-                throw new ProviderPremiumRequiredException($exception->getMessage(), 403, $exception);
+            throw match (true) {
+                $exception instanceof SpotifyBackoffException => $exception,
+                $exception->getCode() === 404 => new NoActiveDeviceException($exception->getMessage(), 404, $exception),
+                $exception->getCode() === 403 && $exception->getReason() === 'PREMIUM_REQUIRED' => new ProviderPremiumRequiredException($exception->getMessage(), 403, $exception),
+                $exception->getCode() === 403 && stripos($exception->getMessage(), 'Restriction violated') !== false => new PlayerRestrictedException($exception->getMessage(), 403, $exception),
+                BackoffRequest::isTransient($exception) => new ProviderUnavailableException(BackoffRequest::isTimeout($exception), $exception),
+                default => $exception,
+            };
+        }
+    }
+
+    /**
+     * Spotify can leave a Player orphaned: active, yet disallowing skips and resumes until it is transferred to again.
+     */
+    private function reactivatePlayer(?string $deviceId): bool
+    {
+        try {
+            $playback = SpotifyPayload::object($this->control()->getMyCurrentPlaybackInfo() ?? (object) []);
+            $disallows = (array) ($playback->actions->disallows ?? []);
+            $target = $deviceId ?? (isset($playback->device->id) ? (string) $playback->device->id : null);
+            if ($target === null || ! in_array(true, $disallows, true)) {
+                return false;
             }
 
-            throw $exception;
+            $this->control()->changeMyDevice(['device_ids' => [$target]]);
+        } catch (SpotifyWebAPIException) {
+            return false;
         }
+
+        return true;
     }
 
     protected function playlistName(string $id): ?string
