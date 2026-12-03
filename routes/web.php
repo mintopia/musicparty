@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\SocialProviderController;
 use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\ArtworkController;
 use App\Http\Controllers\FlaggedRequestController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LinkedAccountController;
@@ -25,11 +26,23 @@ use App\Http\Controllers\ThemeStylesheetController;
 use App\Http\Controllers\UpcomingSongController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WebPlayerController;
+use App\Http\Middleware\EncryptCookies;
+use App\Http\Middleware\EnsureUserIsNotSuspended;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RedirectOnFirstLoginMiddleware;
+use App\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('theme/{code}.css', ThemeStylesheetController::class)->where('code', '[a-z0-9-]+')->name('theme.css');
+
+Route::get('artwork/{signature}/{encoded}', ArtworkController::class)
+    ->where('signature', '[a-f0-9]{16}')->where('encoded', '[A-Za-z0-9_-]+')
+    ->withoutMiddleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, ShareErrorsFromSession::class, VerifyCsrfToken::class, HandleInertiaRequests::class, EnsureUserIsNotSuspended::class])
+    ->name('artwork.show');
 
 Route::get('/', [HomeController::class, 'home'])->name('home');
 Route::post('parties/join', [PartyJoinController::class, 'store'])->middleware('throttle:join')->name('parties.join');

@@ -18,6 +18,13 @@ interface MusicProvider
     public function displayName(): string;
 
     /**
+     * Domain suffixes whose https images this provider serves artwork from; a host matches when it equals a suffix or ends with `.` and the suffix.
+     *
+     * @return list<string>
+     */
+    public static function artworkHosts(): array;
+
+    /**
      * Whether the user has linked everything this provider needs to act for them.
      */
     public function isLinked(): bool;

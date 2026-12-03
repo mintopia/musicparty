@@ -174,6 +174,9 @@ Redis 7.4 reads the append-only data written by 6.2 but 6.2 cannot read it back,
 volume before upgrading an old deployment. Data lives in the `dbdata` and `redisdata` volumes, and
 `docker compose down -v` deletes both.
 
+When Cache Artwork is on, cached album art is kept in `./artwork`. It is safe to delete: images are fetched again from
+the Music Provider on the next request, and `artwork:prune` removes files older than 30 days.
+
 ### Logs
 
 Logs go to stderr, so `docker compose logs` shows them, and to daily files in `./logs` (`laravel-YYYY-MM-DD.log`,

@@ -9,6 +9,7 @@ use App\Models\PartyMember;
 use App\Models\PartyMemberRole;
 use App\Models\UpcomingSong;
 use App\Models\Vote;
+use App\Services\Artwork\ArtworkUrls;
 use App\Support\ListOrder;
 use App\Support\SearchTokens;
 use Illuminate\Database\Eloquent\Collection;
@@ -197,7 +198,7 @@ class PartyMemberController extends Controller
         return [
             'songName' => $song->song->name,
             'albumName' => $song->song->album->name,
-            'imageUrl' => $song->song->album->image_url,
+            'imageUrl' => app(ArtworkUrls::class)->url($song->song->album->image_url),
             'artists' => array_values($song->song->artists->pluck('name')->all()),
             'url' => route('parties.songs.show', [$party->code, $song->id]),
         ];

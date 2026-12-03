@@ -36,6 +36,12 @@ return [
             'throw' => false,
         ],
 
+        'artwork' => [
+            'driver' => 'local',
+            'root' => storage_path('app/artwork'),
+            'throw' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
