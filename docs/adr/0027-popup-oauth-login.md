@@ -1,0 +1,18 @@
+# Login runs in a popup and hands over to the embedding page with a one-time code
+
+Music Party is embedded in an iframe on other sites, for example a LAN-party portal. Login was a full-page redirect to the provider, and Discord sends `X-Frame-Options: DENY`, so inside an iframe the provider page never rendered and login was impossible.
+
+Login now opens in a popup window. `Login.vue` generates a random `nonce` and opens `login.popup.start` (`GET login/{provider}/popup?nonce=...`) in a popup; the plain link remains as the no-JavaScript and popup-blocked fallback. The popup stores the nonce in its own session under `login.popup.nonce` and redirects to the provider with the same `login.return` callback as before, so the redirect URIs registered with providers do not change. `login_return` pulls the nonce; when it is present, a successful login signs the popup's session in and renders the Inertia page `Users/LoginPopupComplete` instead of redirecting. Failures render the same page in an error state with the message the redirect would have flashed. A popup that is already signed in skips OAuth and goes straight to the completion page.
+
+The popup is a top-level window, so its cookies live in a different cookie jar from the iframe's, which are third-party: partitioned in Firefox and Chrome (CHIPS) and blocked by default in Safari. Signing in inside the popup therefore does not sign in the iframe. The completion page instead receives a single-use handoff code from `LoginHandoff` (64 random characters, stored in the cache under `login-handoff:` plus the SHA-256 of the code, for 120 seconds, removed by `Cache::pull` on redemption) and sends it to `window.opener` with `postMessage`, targeted at `window.location.origin` only. The iframe accepts a message only if its origin is the app origin, its source is the popup it opened and its nonce matches, then posts the code to `login.popup.redeem` (`throttle:10,1`; not guest-only, because outside a frame the popup shares the opener's cookie jar and has already signed that session in). Redemption logs the user in within the iframe's own session and redirects exactly as `login_return` does: to the intended URL, or home, keeping the intended URL when the user still has to sign up. A suspended user is refused at redemption as well as at callback.
+
+Alternatives rejected:
+
+- `BroadcastChannel` and `localStorage` are partitioned by top-level site, so the iframe and the popup do not share them.
+- Polling the server for a completed login would need a ticket that the iframe creates and the popup completes. An attacker could start a ticket and trick a victim into completing it in a popup, signing the attacker into the victim's account (login CSRF and account takeover). The code travels from the popup to the opener only, and the nonce binds it to the window that opened the popup.
+
+Some providers send `Cross-Origin-Opener-Policy` headers that sever `window.opener`. When there is no opener, the completion page cannot deliver the code, so the popup continues as a signed-in top-level Music Party window by visiting `fallbackUrl` (the intended URL or home), which is an acceptable degraded result.
+
+Cookie defaults are unchanged. An operator embedding the app must make the session cookie third-party capable with `SESSION_SAME_SITE=none`, `SESSION_SECURE_COOKIE=true` and `SESSION_PARTITIONED_COOKIE=true`, which requires HTTPS; `.env.example` documents them. A plain-HTTP embedder cannot hold a session cookie in the iframe and can only use the popup's top-level window fallback.
+
+Linking a further account from the profile page is out of scope and remains a full-page redirect. Moving it to the popup flow is a possible follow-up. `tests/Feature/PopupLoginTest.php` pins the flow.

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\SocialProvider;
+use Illuminate\Http\RedirectResponse;
 use Laravel\Socialite\Contracts\Factory;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\SocialiteManager;
@@ -51,6 +52,11 @@ function fakeRemoteUser(string $id, ?string $email, array $raw = [], ?Throwable 
         public function with(array $parameters): static
         {
             return $this;
+        }
+
+        public function redirect(): RedirectResponse
+        {
+            return new RedirectResponse('https://provider.test/authorize');
         }
 
         protected function getAuthUrl($state): string

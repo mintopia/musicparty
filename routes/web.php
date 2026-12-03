@@ -133,6 +133,9 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 });
 
+Route::get('login/{socialprovider:code}/popup', [UserController::class, 'login_popup'])->name('login.popup.start');
+Route::post('login/popup/redeem', [UserController::class, 'login_popup_redeem'])->middleware('throttle:10,1')->name('login.popup.redeem');
+
 Route::middleware('guest')->group(function () {
     Route::get('login', [UserController::class, 'login'])->name('login');
     Route::get('login/{socialprovider:code}', [UserController::class, 'login_redirect'])->name('login.redirect');
