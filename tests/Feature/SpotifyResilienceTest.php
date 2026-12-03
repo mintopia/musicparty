@@ -204,19 +204,22 @@ describe('queue selector send loop', function () {
         Log::shouldHaveReceived('warning')->withArgs(fn (string $message): bool => str_contains($message, 'HTTP 502'))->once();
     });
 
-    it('does not take the playing track for a queued one after a failed send', function () {
+    it('does not take the playing track or its padded copies for a queued one after a failed send', function (array $queue) {
         $this->spotify->respond('queue', new SpotifyWebAPIException('Bad gateway', 502));
         resilienceRun($this->party);
 
         $this->spotify->respond('queue', true)->respond('getMyQueue', (object) [
             'currently_playing' => FakeSpotify::track(RESILIENCE_TRACK),
-            'queue' => [],
+            'queue' => array_map(FakeSpotify::track(...), $queue),
         ]);
         resilienceRun($this->party);
 
         expect($this->spotify->callsTo('queue'))->toHaveCount(2)
             ->and($this->request->fresh()->queued_at)->not->toBeNull();
-    });
+    })->with([
+        'empty queue' => [[]],
+        'queue padded with the playing track' => [[RESILIENCE_TRACK, RESILIENCE_TRACK]],
+    ]);
 
     it('sends the request on the next frame once the failure clears', function () {
         $this->spotify->respondInSequence('queue', [new SpotifyWebAPIException('Bad gateway', 502), true]);

@@ -21,7 +21,7 @@ interface ProviderPlayback
     public function queueDepth(array $playedTrackIds = []): int;
 
     /**
-     * Whether the track is in the provider's queue or already playing, to tell if a send that failed ambiguously took effect.
+     * Whether the track is waiting in the provider's queue, to tell if a send that failed ambiguously took effect; the playing track never counts.
      */
     public function isTrackQueued(string $trackId): bool;
 

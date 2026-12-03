@@ -495,7 +495,12 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
 
     public function isTrackQueued(string $trackId): bool
     {
-        $ids = array_map(fn (mixed $item): string => (string) SpotifyPayload::object($item)->id, (array) $this->readQueue()->queue);
+        $queue = $this->readQueue();
+        $playing = $queue->currently_playing ?? null;
+        if ($playing !== null && (string) SpotifyPayload::object($playing)->id === $trackId) {
+            return false;
+        }
+        $ids = array_map(fn (mixed $item): string => (string) SpotifyPayload::object($item)->id, (array) $queue->queue);
 
         return in_array($trackId, $ids, true);
     }
