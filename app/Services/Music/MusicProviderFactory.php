@@ -29,8 +29,17 @@ class MusicProviderFactory
 
     /**
      * @param  array<string, Closure(User, Purpose, ?string): (MusicProvider&ProviderPlayback)>  $registry
+     * @param  array<string, list<string>>  $artworkHosts  Artwork host suffixes per provider id
      */
-    public function __construct(protected array $registry = []) {}
+    public function __construct(protected array $registry = [], protected array $artworkHosts = []) {}
+
+    /**
+     * @return list<string>
+     */
+    public function artworkHosts(): array
+    {
+        return array_values(array_unique(array_merge(...array_values($this->artworkHosts))));
+    }
 
     /**
      * @param  Closure(User, Purpose, ?string): (MusicProvider&ProviderPlayback)  $resolver

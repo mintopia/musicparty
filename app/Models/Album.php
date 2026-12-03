@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Traits\ToString;
+use App\Services\Artwork\ArtworkUrls;
 use App\Services\Music\Data\AlbumRef;
 use Database\Factories\AlbumFactory;
 use Illuminate\Database\Eloquent\Collection;
@@ -80,7 +81,7 @@ class Album extends Model
         return [
             'provider_album_id' => $this->provider_album_id,
             'name' => $this->name,
-            'image_url' => $this->image_url,
+            'image_url' => app(ArtworkUrls::class)->url($this->image_url),
         ];
     }
 }

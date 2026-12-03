@@ -2,6 +2,7 @@
 
 namespace App\Services\Requests;
 
+use App\Services\Artwork\ArtworkUrls;
 use App\Services\Music\Data\ArtistRef;
 use App\Services\Music\Data\Track;
 
@@ -44,7 +45,7 @@ final readonly class TrackAnnotation
             'album' => [
                 'id' => $track->album->id,
                 'name' => $track->album->name,
-                'images' => $track->album->imageUrl === null ? [] : [['url' => $track->album->imageUrl]],
+                'images' => $track->album->imageUrl === null ? [] : [['url' => app(ArtworkUrls::class)->url($track->album->imageUrl)]],
             ],
             'artists' => array_map(fn (ArtistRef $artist): array => ['id' => $artist->id, 'name' => $artist->name], $track->artists),
             'upcoming' => $this->upcoming,

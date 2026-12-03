@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Party;
 use App\Models\Song;
 use App\Models\User;
+use App\Services\Artwork\ArtworkUrls;
 use Illuminate\Support\Collection;
 
 class PartyListing
@@ -64,7 +65,7 @@ class PartyListing
         return [
             'playback' => $playback,
             'detail' => $detail,
-            'cover' => $song?->album->image_url ?: null,
+            'cover' => app(ArtworkUrls::class)->url($song?->album->image_url ?: null),
         ];
     }
 }

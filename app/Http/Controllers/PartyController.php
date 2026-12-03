@@ -11,6 +11,7 @@ use App\Jobs\PartyUpdate;
 use App\Models\Party;
 use App\Models\UpcomingSong;
 use App\Models\User;
+use App\Services\Artwork\ArtworkUrls;
 use App\Services\ModSettingsStore;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\Notifications\NotificationPresenter;
@@ -167,7 +168,7 @@ class PartyController extends Controller
             'playlists' => array_map(fn ($playlist): array => [
                 'id' => $playlist->id,
                 'name' => $playlist->name,
-                'imageUrl' => $playlist->imageUrl,
+                'imageUrl' => app(ArtworkUrls::class)->url($playlist->imageUrl),
                 'trackCount' => $playlist->trackCount,
                 'ownerName' => $playlist->ownerName,
             ], $options->playlists($source)),

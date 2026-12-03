@@ -29,6 +29,8 @@ function scriptedRequest(string $application, array $script): object
     {
         public int $httpCalls = 0;
 
+        public int $pauses = 0;
+
         public array $headers = [];
 
         public function __construct(string $application, protected array $script)
@@ -45,6 +47,11 @@ function scriptedRequest(string $application, array $script): object
             }
 
             return ['body' => $outcome, 'headers' => [], 'status' => 200, 'url' => $url];
+        }
+
+        protected function pauseBeforeRetry(): void
+        {
+            $this->pauses++;
         }
 
         public function getLastResponse(): array
@@ -211,3 +218,47 @@ it('applies the configured HTTP timeouts to Spotify requests', function () {
 
     expect($options['curl_options'])->toBe([CURLOPT_TIMEOUT => 3, CURLOPT_CONNECTTIMEOUT => 2]);
 });
+
+it('retries a GET or PUT once after a transient 5xx and returns the second answer', function (string $method, int $status) {
+    $request = scriptedRequest('spotify', [new SpotifyWebAPIException('Bad gateway', $status), ['ok' => true]]);
+
+    expect($request->send($method, 'x')['body'])->toBe(['ok' => true])
+        ->and($request->httpCalls)->toBe(2)
+        ->and($request->pauses)->toBe(1);
+})->with([['GET', 502], ['PUT', 500], ['PUT', 503]]);
+
+it('retries a PUT once after the connection failed outright', function () {
+    $request = scriptedRequest('spotify', [new SpotifyWebAPIException('cURL transport error: 7 refused', 0), 'ok']);
+
+    $request->send('PUT', 'x');
+
+    expect($request->httpCalls)->toBe(2);
+});
+
+it('gives up after a single retry', function () {
+    $request = scriptedRequest('spotify', [new SpotifyWebAPIException('Bad gateway', 502), new SpotifyWebAPIException('Bad gateway', 502), 'ok']);
+
+    expect(fn () => $request->send('PUT', 'x'))->toThrow(SpotifyWebAPIException::class, 'Bad gateway');
+    expect($request->httpCalls)->toBe(2);
+});
+
+it('never retries a POST because it may already have taken effect', function (SpotifyWebAPIException $failure) {
+    $request = scriptedRequest('spotify', [$failure, 'ok']);
+
+    expect(fn () => $request->send('POST', 'x'))->toThrow(SpotifyWebAPIException::class);
+    expect($request->httpCalls)->toBe(1);
+})->with([
+    'bad gateway' => [fn () => new SpotifyWebAPIException('Bad gateway', 502)],
+    'connection failure' => [fn () => new SpotifyWebAPIException('cURL transport error: 7 refused', 0)],
+]);
+
+it('does not retry a timeout or a client error', function (SpotifyWebAPIException $failure) {
+    $request = scriptedRequest('spotify', [$failure, 'ok']);
+
+    expect(fn () => $request->send('PUT', 'x'))->toThrow(SpotifyWebAPIException::class);
+    expect($request->httpCalls)->toBe(1);
+})->with([
+    'gateway timeout' => [fn () => new SpotifyWebAPIException('Gateway timeout', 504)],
+    'timeout' => [fn () => new SpotifyWebAPIException('cURL transport error: 28 timed out', 0)],
+    'restriction' => [fn () => new SpotifyWebAPIException('Player command failed: Restriction violated', 403)],
+]);

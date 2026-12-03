@@ -3,6 +3,7 @@
 namespace App\Services\Dashboard;
 
 use App\Models\Party;
+use App\Services\Artwork\ArtworkUrls;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\PlaybackStatus;
 use Carbon\CarbonInterface;
@@ -67,7 +68,7 @@ class LiveParties
             'track' => $song === null ? null : [
                 'name' => $song->name,
                 'artists' => $song->artists->pluck('name')->implode(', '),
-                'image' => $song->album->image_url,
+                'image' => app(ArtworkUrls::class)->url($song->album->image_url),
                 'lastKnown' => $state === 'stale',
             ],
             'guestsOnline' => $guests,

@@ -24,6 +24,8 @@ x-app: &app
   volumes:
     # Daily log files and the AI review log; logs also go to stderr.
     - ./logs:/app/storage/logs
+    # Cached Music Provider artwork, used when Cache Artwork is on in the admin settings.
+    - ./artwork:/app/storage/app/artwork
   depends_on:
     database:
       condition: service_healthy

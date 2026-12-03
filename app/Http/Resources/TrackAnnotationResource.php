@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\Artwork\ArtworkUrls;
 use App\Services\Music\Data\ArtistRef;
 use App\Services\Requests\TrackAnnotation;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class TrackAnnotationResource extends JsonResource
             'album' => [
                 'id' => $track->album->id,
                 'name' => $track->album->name,
-                'image_url' => $track->album->imageUrl,
+                'image_url' => app(ArtworkUrls::class)->url($track->album->imageUrl),
             ],
             'artists' => array_map(
                 fn (ArtistRef $artist): array => ['id' => $artist->id, 'name' => $artist->name],

@@ -10,6 +10,7 @@ use App\Http\Requests\SearchRequest;
 use App\Http\Resources\TrackAnnotationResource;
 use App\Models\Party;
 use App\Models\PartyMember;
+use App\Services\Artwork\ArtworkUrls;
 use App\Services\Contracts\MusicProvider;
 use App\Services\Music\Data\AlbumSummary;
 use App\Services\Music\Data\Artist;
@@ -210,7 +211,7 @@ class PartySearchController extends Controller
         return [
             'id' => $album->ref->id,
             'name' => $album->ref->name,
-            'image_url' => $album->ref->imageUrl,
+            'image_url' => app(ArtworkUrls::class)->url($album->ref->imageUrl),
             'album_type' => $album->albumType,
             'artists' => array_map(fn (ArtistRef $artist): array => ['id' => $artist->id, 'name' => $artist->name], $album->artists),
             'release_year' => $album->releaseYear,
@@ -222,7 +223,7 @@ class PartySearchController extends Controller
      */
     protected function artistResult(Artist $artist): array
     {
-        return ['id' => $artist->ref->id, 'name' => $artist->ref->name, 'image_url' => $artist->imageUrl];
+        return ['id' => $artist->ref->id, 'name' => $artist->ref->name, 'image_url' => app(ArtworkUrls::class)->url($artist->imageUrl)];
     }
 
     /**
@@ -273,7 +274,7 @@ class PartySearchController extends Controller
             'album' => [
                 'id' => $found->ref->id,
                 'name' => $found->ref->name,
-                'image_url' => $found->ref->imageUrl,
+                'image_url' => app(ArtworkUrls::class)->url($found->ref->imageUrl),
                 'artists' => array_map(fn ($artist): array => ['id' => $artist->id, 'name' => $artist->name], $found->artists),
                 'release_year' => $found->releaseDate !== null ? substr($found->releaseDate, 0, 4) : null,
                 'track_count' => $found->totalTracks,
@@ -329,13 +330,13 @@ class PartySearchController extends Controller
         $albums = new LengthAwarePaginator($albumPage->items, $albumPage->total, $perPage, $page)
             ->setPath(route('parties.artists.show', ['party' => $party->code, 'artist' => $artist]))
             ->appends(array_filter(['query' => $props['query']]))
-            ->through(fn ($album): array => ['id' => $album->id, 'name' => $album->name, 'image_url' => $album->imageUrl]);
+            ->through(fn ($album): array => ['id' => $album->id, 'name' => $album->name, 'image_url' => app(ArtworkUrls::class)->url($album->imageUrl)]);
 
         return Inertia::render('Parties/Artist', [
             'artist' => [
                 'id' => $found->ref->id,
                 'name' => $found->ref->name,
-                'image_url' => $found->imageUrl,
+                'image_url' => app(ArtworkUrls::class)->url($found->imageUrl),
             ],
             'tracks' => $tracks,
             'albums' => $albums,

@@ -73,6 +73,10 @@ _Avoid_: Blocked, kicked
 The music service a Party draws its catalogue from, for search, track metadata and playlists (e.g. Spotify, potentially Tidal).
 _Avoid_: Backend, service, source
 
+**Artwork**:
+An album, artist or playlist image supplied by the Music Provider. With the Cache Artwork setting on, the server fetches it once and serves it to every browser from a disk cache.
+_Avoid_: Cover, thumbnail
+
 **Player**:
 Whatever reports what is actually playing for a Party. A Party never picks its Player; whichever one sends playback updates is the Player.
 _Avoid_: Device, provider

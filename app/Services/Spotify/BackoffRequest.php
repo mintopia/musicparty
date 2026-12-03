@@ -17,6 +17,14 @@ class BackoffRequest extends Request
 
     private const int CURL_TIMEOUT_ERRNO = 28;
 
+    private const int RETRY_DELAY_MICROSECONDS = 400_000;
+
+    private const array IDEMPOTENT_METHODS = ['GET', 'PUT'];
+
+    private const array TRANSIENT_STATUSES = [500, 502, 503, 504];
+
+    private const array RETRYABLE_STATUSES = [500, 502, 503];
+
     /**
      * @param  array<string, mixed>  $options
      */
@@ -74,7 +82,8 @@ class BackoffRequest extends Request
     }
 
     /**
-     * Retries a GET once when the connection failed outright; a timeout is not retried because it would double the wait.
+     * Retries an idempotent request (GET, PUT) once after a transient upstream failure: a 500, 502 or 503 (a 504 already waited out the upstream), or a connection that failed outright.
+     * A timeout is not retried because it would double the wait, and a POST is never retried because it may already have taken effect.
      *
      * @param  string|array<string, mixed>|object  $parameters
      * @param  array<string, string>  $headers
@@ -85,12 +94,29 @@ class BackoffRequest extends Request
         try {
             return $this->transport($method, $url, $parameters, $headers);
         } catch (SpotifyWebAPIException $e) {
-            if ($method !== 'GET' || self::transportErrno($e) === null || self::isTimeout($e)) {
+            if (! in_array($method, self::IDEMPOTENT_METHODS, true) || ! self::isRetryable($e) || self::isTimeout($e)) {
                 throw $e;
             }
 
+            $this->pauseBeforeRetry();
+
             return $this->transport($method, $url, $parameters, $headers);
         }
+    }
+
+    public static function isRetryable(SpotifyWebAPIException $e): bool
+    {
+        return in_array($e->getCode(), self::RETRYABLE_STATUSES, true) || self::transportErrno($e) !== null;
+    }
+
+    public static function isTransient(SpotifyWebAPIException $e): bool
+    {
+        return in_array($e->getCode(), self::TRANSIENT_STATUSES, true) || self::transportErrno($e) !== null;
+    }
+
+    protected function pauseBeforeRetry(): void
+    {
+        usleep(self::RETRY_DELAY_MICROSECONDS);
     }
 
     /**

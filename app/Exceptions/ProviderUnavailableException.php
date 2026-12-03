@@ -14,4 +14,11 @@ class ProviderUnavailableException extends RuntimeException
     {
         parent::__construct($timedOut ? 'The music provider timed out' : 'The music provider could not be reached', 0, $previous);
     }
+
+    public function upstreamStatus(): ?int
+    {
+        $status = $this->getPrevious()?->getCode();
+
+        return is_int($status) && $status >= 500 ? $status : null;
+    }
 }
