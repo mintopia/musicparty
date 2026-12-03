@@ -32,7 +32,7 @@ class PlaybackStatus
     {
         $timestamp = Cache::get($this->syncedKey($party));
 
-        return is_int($timestamp) ? CarbonImmutable::createFromTimestamp($timestamp) : null;
+        return is_numeric($timestamp) ? CarbonImmutable::createFromTimestamp((int) $timestamp) : null;
     }
 
     public function forParty(Party $party): object

@@ -47,7 +47,7 @@ class BackoffRequest extends Request
     {
         $until = Cache::get(self::cacheKey($application));
 
-        return is_int($until) ? max(0, $until - time()) : 0;
+        return is_numeric($until) ? max(0, (int) $until - time()) : 0;
     }
 
     /**

@@ -101,7 +101,8 @@ class PlaybackSync
             $party->refresh();
             $receivedKey = "party-pushed-received:{$party->id}";
             $lastReceivedMs = Cache::get($receivedKey);
-            if ($receivedAtMs !== null && is_int($lastReceivedMs) && $receivedAtMs < $lastReceivedMs) {
+            $lastReceivedMs = is_numeric($lastReceivedMs) ? (int) $lastReceivedMs : null;
+            if ($receivedAtMs !== null && $lastReceivedMs !== null && $receivedAtMs < $lastReceivedMs) {
                 Log::debug("{$party}: Dropping pushed frame received before the last applied one");
 
                 return;
