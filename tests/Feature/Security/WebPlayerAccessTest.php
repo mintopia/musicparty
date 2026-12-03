@@ -9,6 +9,7 @@ use App\Services\Playback\WebPlayerGrants;
 use App\Services\Spotify\SpotifyGateway;
 use App\Services\Spotify\SpotifyRelinkRequiredException;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -131,4 +132,11 @@ it('records which user was granted the channel for the socket that asked', funct
     expect(webPlayerChannelAllows($owner, $party))->toBeTrue();
 
     expect(app(WebPlayerGrants::class)->userIdFor('9.9', "private-webplayer.{$party->code}"))->toBe($owner->id);
+});
+
+it('reads a grant back as the user id when the cache returns it as a numeric string, as Redis does', function () {
+    $grants = app(WebPlayerGrants::class);
+    Cache::put($grants->key('9.9', 'private-webplayer.ABC'), '42');
+
+    expect($grants->userIdFor('9.9', 'private-webplayer.ABC'))->toBe(42);
 });
