@@ -80,7 +80,7 @@ it('keeps the provider URL in Discord webhook payloads even when on', function (
     $played = notificationPlayed($party);
     $played->song->album->forceFill(['image_url' => SCDN_ARTWORK])->save();
 
-    app()->call((new DeliverNotification($notification, $played->id))->handle(...));
+    app()->call(new DeliverNotification($notification, $played->id)->handle(...));
 
     Http::assertSent(fn (Request $request): bool => $request->data()['embeds'][0]['thumbnail']['url'] === SCDN_ARTWORK);
 });
