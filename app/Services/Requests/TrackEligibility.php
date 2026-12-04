@@ -5,6 +5,7 @@ namespace App\Services\Requests;
 use App\Enums\Purpose;
 use App\Models\Party;
 use App\Models\PartyMember;
+use App\Models\UpcomingSong;
 use App\Models\Vote;
 use App\Mods\ModExtensions;
 use App\Services\Music\Data\Track;
@@ -49,6 +50,7 @@ class TrackEligibility
                 decoration: $entry['decoration'] ?? null,
                 requestedByViewer: $entry['mine'] ?? false,
                 requestedAgo: $entry['ago'] ?? null,
+                othersVoted: $entry['others_voted'] ?? false,
             );
         }
 
@@ -57,12 +59,12 @@ class TrackEligibility
 
     /**
      * @param  list<Track>  $tracks
-     * @return array<string, array{id: int, score: int, vote: int|null, user: string|null, awaiting: bool, decoration: array<string, string|int>|null, mine: bool, ago: string|null}>
+     * @return array<string, array{id: int, score: int, vote: int|null, user: string|null, awaiting: bool, decoration: array<string, string|int>|null, mine: bool, ago: string|null, others_voted: bool}>
      */
     protected function waitingByProviderId(Party $party, PartyMember $member, array $tracks): array
     {
         $ids = array_map(fn (Track $track): string => $track->id, $tracks);
-        $upcomingSongs = $party->upcoming()->with(['song', 'user'])->whereNull('queued_at')
+        $upcomingSongs = $party->upcoming()->with(['song', 'user'])->withExists(UpcomingSong::othersVoted())->whereNull('queued_at')
             ->whereHas('song', fn ($query) => $query->whereIn('provider_track_id', $ids))
             ->get();
         if ($upcomingSongs->isEmpty()) {
@@ -86,6 +88,7 @@ class TrackEligibility
                 'decoration' => $this->mods->decorationFor($party, $upcoming->song, $upcoming)?->toArray(),
                 'mine' => $upcoming->user_id === $member->user_id,
                 'ago' => $upcoming->created_at === null ? null : ($upcoming->created_at->diffInSeconds() < 60 ? 'just now' : $upcoming->created_at->diffForHumans()),
+                'others_voted' => (bool) $upcoming->getAttribute('others_voted'),
             ];
         }
 

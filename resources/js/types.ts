@@ -77,6 +77,7 @@ export interface TrackAnnotation {
         requested_by: string | null;
         requested_by_you?: boolean;
         requested_ago?: string | null;
+        others_voted?: boolean;
     };
     eligibility: {allowed: boolean; outcome: 'allow' | 'flag' | 'reject'; reason: string | null};
     awaiting_approval?: boolean;
@@ -193,6 +194,8 @@ export interface LegacyUpcomingSong extends LegacyTrack {
     created_at: string;
     scheduled_for?: string | null;
     held?: boolean;
+    others_voted?: boolean;
+    queued_at?: string | null;
     random_order?: boolean;
     position?: number;
     version?: number;
@@ -462,6 +465,7 @@ export interface AiReviewDetail extends AiReviewRow {
     threshold: number;
     rejectBelow: number;
     flagBelow: number;
+    sourceReviewUrl: string | null;
     fate: AiReviewFate;
 }
 

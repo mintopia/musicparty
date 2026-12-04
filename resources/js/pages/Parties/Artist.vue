@@ -27,7 +27,7 @@ const props = defineProps<{
 }>();
 
 useQueueSync(props.party.code, ['tracks'], () => props.tracks?.data ?? []);
-const {message, notice, requestTrack, vote} = useTrackVoting(() => props.party.code, 'tracks');
+const {message, notice, requestTrack, vote, withdraw} = useTrackVoting(() => props.party.code, 'tracks');
 
 const searchUrl = computed(() => {
     const url = search(props.party.code).url;
@@ -87,6 +87,7 @@ const title = computed(() => `${props.artist?.name ?? 'Artist'} - ${props.party.
                         :album-route="(id: string) => showAlbum({party: party.code, album: id}).url + queryString"
                         @request="requestTrack"
                         @vote="vote"
+                        @withdraw="withdraw"
                     />
                 </div>
                 <h2 class="h3">Albums and singles</h2>

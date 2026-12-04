@@ -484,7 +484,18 @@ describe('Decision model', function () {
         expect(app(AiReviewBreaker::class)->isOpen($party))->toBeFalse();
     });
 
-    it('reuses the cached verdict for the same track in the same party', function () {
+    it('reviews the same track afresh for a different requester', function () {
+        Http::fake(['openrouter.ai/*' => Http::response(decisionAnswer(0.2))]);
+        [$party, $member] = decisionSetup();
+        $other = PartyMember::factory()->for($party)->for(User::factory())->create();
+
+        app(RequestRules::class)->check($party, $member, aiReviewTrack());
+        app(RequestRules::class)->check($party, $other, aiReviewTrack());
+
+        Http::assertSentCount(2);
+    });
+
+    it('reuses the cached verdict for the same track and requester in the same party', function () {
         Http::fake(['openrouter.ai/*' => Http::response(decisionAnswer(0.2))]);
         [$party, $member] = decisionSetup();
 
@@ -494,6 +505,19 @@ describe('Decision model', function () {
         expect($first->outcome)->toBe(RequestOutcome::Reject)
             ->and($second->outcome)->toBe(RequestOutcome::Reject);
         Http::assertSentCount(1);
+    });
+
+    it('links a review that reused a cached verdict to the review it reused', function () {
+        Http::fake(['openrouter.ai/*' => Http::response(decisionAnswer(0.2))]);
+        [$party, $member] = decisionSetup();
+
+        app(RequestRules::class)->check($party, $member, aiReviewTrack());
+        app(RequestRules::class)->check($party, $member, aiReviewTrack());
+
+        [$original, $reused] = AiReview::query()->orderBy('id')->get()->all();
+        expect($original->source_review_id)->toBeNull()
+            ->and($reused->reason)->toBe('Reused a cached verdict (reject)')
+            ->and($reused->source_review_id)->toBe($original->id);
     });
 
     it('stores the api key encrypted and never presents it', function () {

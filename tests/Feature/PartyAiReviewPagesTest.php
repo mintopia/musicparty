@@ -203,6 +203,20 @@ it('reports a rejected review whose Request never existed', function () {
         ->assertInertia(fn (Assert $page) => $page->where('review.fate.state', 'rejected')->where('review.fate.requestUrl', route('parties.songs.index', $this->party->code)));
 });
 
+it('links a reused verdict to the review it came from, and to nothing once that is gone', function () {
+    $original = AiReview::factory()->for($this->party)->outcome(AiReviewOutcome::Flag)->create();
+    $reused = AiReview::factory()->for($this->party)->outcome(AiReviewOutcome::Skipped)->create(['source_review_id' => $original->id]);
+
+    $this->actingAs($this->owner)->get(route('parties.ai-reviews.show', [$this->party->code, $reused]))
+        ->assertInertia(fn (Assert $page) => $page->where('review.sourceReviewUrl', route('parties.ai-reviews.show', [$this->party->code, $original->id])));
+    $this->actingAs($this->owner)->get(route('parties.ai-reviews.show', [$this->party->code, $original]))
+        ->assertInertia(fn (Assert $page) => $page->where('review.sourceReviewUrl', null));
+
+    $original->delete();
+    $this->actingAs($this->owner)->get(route('parties.ai-reviews.show', [$this->party->code, $reused]))
+        ->assertInertia(fn (Assert $page) => $page->where('review.sourceReviewUrl', null));
+});
+
 it('links back to the list with the filters it was opened from', function () {
     $review = AiReview::factory()->for($this->party)->create();
 

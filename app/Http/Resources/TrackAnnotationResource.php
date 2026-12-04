@@ -48,6 +48,7 @@ class TrackAnnotationResource extends JsonResource
                 'requested_by' => $annotation->user,
                 'requested_by_you' => $annotation->requestedByViewer,
                 'requested_ago' => $annotation->requestedAgo,
+                'others_voted' => $annotation->othersVoted,
             ],
             'eligibility' => [
                 'allowed' => $annotation->allowed,

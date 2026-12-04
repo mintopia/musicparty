@@ -32,7 +32,7 @@ const props = defineProps<{
 }>();
 
 useQueueSync(props.party.code, ['tracks'], () => props.tracks?.data ?? []);
-const {message, notice, requestTrack, vote} = useTrackVoting(() => props.party.code, 'tracks');
+const {message, notice, requestTrack, vote, withdraw} = useTrackVoting(() => props.party.code, 'tracks');
 
 const searchUrl = computed(() => {
     const url = search(props.party.code).url;
@@ -109,6 +109,7 @@ const title = computed(() => `${props.album?.name ?? 'Album'} - ${props.party.na
                         "
                         @request="requestTrack"
                         @vote="vote"
+                        @withdraw="withdraw"
                     />
                 </div>
             </template>

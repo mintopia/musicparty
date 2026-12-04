@@ -108,6 +108,7 @@ partyChannel.listen<{
     score: number;
     user: string | null;
     user_id: number | null;
+    others_voted?: boolean;
 }>('UpcomingSong\\UpdatedEvent', (payload) => {
     const viewerId = authUser?.id ?? null;
     annotatedTracks()
@@ -120,6 +121,7 @@ partyChannel.listen<{
                 score: payload.score,
                 requested_by: payload.user,
                 requested_by_you: viewerId !== null && payload.user_id === viewerId,
+                others_voted: payload.others_voted ?? false,
             };
         });
 });
@@ -139,6 +141,7 @@ partyChannel.listen<{id: number; played?: boolean}>('UpcomingSong\\RemovedEvent'
                 requested_by: null,
                 requested_by_you: false,
                 requested_ago: null,
+                others_voted: false,
             };
         });
 });

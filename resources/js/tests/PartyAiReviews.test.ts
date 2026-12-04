@@ -72,6 +72,7 @@ function detail(id: number, extra: Partial<AiReviewDetail> = {}): AiReviewDetail
         threshold: 0.5,
         rejectBelow: 0.75,
         flagBelow: 2.5,
+        sourceReviewUrl: null,
         fate: {
             state: 'queued',
             requestUrl: '/parties/ABCD/songs/9',
@@ -429,6 +430,15 @@ describe('AI review page', () => {
         const full = mountShow(detail(1, {reason: 'Fits well'}));
         expect(full.get('[data-test="verdict-body"]').classes()).not.toContain('d-flex');
         expect(full.get('[data-test="detail-reason"]').text()).toBe('Fits well');
+    });
+
+    it('links a reused verdict to the review it came from', () => {
+        const reused = mountShow(
+            detail(2, {reason: 'Reused a cached verdict (flag)', sourceReviewUrl: '/parties/ABCD/ai-reviews/1'}),
+        );
+        expect(reused.get('[data-test="source-review"]').attributes('href')).toBe('/parties/ABCD/ai-reviews/1');
+
+        expect(mountShow(detail(1)).find('[data-test="source-review"]').exists()).toBe(false);
     });
 
     it('attaches the comma to the requester in the meta line', () => {

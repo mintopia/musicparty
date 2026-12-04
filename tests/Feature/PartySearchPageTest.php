@@ -11,6 +11,7 @@ use App\Models\PlayedSong;
 use App\Models\Song;
 use App\Models\UpcomingSong;
 use App\Models\User;
+use App\Models\Vote;
 use App\Services\Contracts\MusicProvider;
 use App\Services\Contracts\ProviderPlayback;
 use App\Services\Music\MusicProviderFactory;
@@ -107,6 +108,20 @@ it('marks queued tracks and reports why a banned member cannot request', functio
                 ->where('results.top.track.queue.score', 5)
                 ->where('results.tracks.0.eligibility.allowed', false)
                 ->whereNot('results.tracks.0.eligibility.reason', null)));
+});
+
+it('says whether anyone but the requester has voted on a queued track', function () {
+    $mine = pageSearchUpcoming($this->party, FakeSpotify::track('mine'), $this->member->user);
+    $voted = pageSearchUpcoming($this->party, FakeSpotify::track('voted'), $this->member->user);
+    Vote::query()->create(['upcoming_song_id' => $mine->id, 'user_id' => $this->member->user_id, 'value' => 1]);
+    Vote::query()->create(['upcoming_song_id' => $voted->id, 'user_id' => User::factory()->create()->id, 'value' => -1]);
+    pageSearchResults($this->fake, FakeSpotify::track('mine'), FakeSpotify::track('voted'));
+
+    $this->actingAs($this->member->user, 'sanctum')
+        ->get(route('parties.search', ['party' => $this->party->code, 'query' => 'q']))
+        ->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $loaded) => $loaded
+            ->where('results.tracks.0.queue.others_voted', false)
+            ->where('results.tracks.1.queue.others_voted', true)));
 });
 
 it('tells the requester a queued track is theirs and when it was added', function () {

@@ -39,6 +39,10 @@ final class AiReviewTrace
 
     public ?string $errorMessage = null;
 
+    public ?int $sourceReviewId = null;
+
+    public ?int $reviewId = null;
+
     public function __construct(
         public readonly Party $party,
         public readonly PartyMember $member,

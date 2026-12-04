@@ -30,6 +30,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
 
 class UpcomingSongController extends Controller
 {
@@ -37,7 +38,7 @@ class UpcomingSongController extends Controller
 
     public function __construct()
     {
-        $this->authorizeResource(UpcomingSong::class, 'upcomingsong');
+        $this->authorizeResource(UpcomingSong::class, 'upcomingsong', ['except' => ['destroy']]);
     }
 
     public function index(UpcomingSongAugmentService $augmentService, QueueListing $queue, Request $request, Party $party): UpcomingSongResourceCollection
@@ -174,7 +175,7 @@ class UpcomingSongController extends Controller
 
     public function destroy(Party $party, UpcomingSong $upcomingsong, DeleteRequest $deleteRequest): Response
     {
-        $deleteRequest->handle($upcomingsong);
+        $deleteRequest->handle($upcomingsong, ability: Gate::allows('delete', $upcomingsong) ? 'delete' : 'withdraw');
 
         return response()->noContent();
     }
