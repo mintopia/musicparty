@@ -286,6 +286,32 @@ describe('Party search page', () => {
         expect(hrefs).toContain('/parties/ABCD/albums/a');
     });
 
+    it('tracks others_voted from broadcasts on search rows', async () => {
+        const wrapper = mount(Search, {
+            props: {
+                party,
+                params: {query: 'abba', perPage: 10},
+                results: results([track('t1')]),
+                playerState: idle,
+            },
+        });
+
+        listeners.handlers['UpcomingSong\\UpdatedEvent']({
+            id: 5,
+            provider_track_id: 't1',
+            score: 3,
+            user: 'sam',
+            user_id: 7,
+            others_voted: true,
+        });
+        await flushPromises();
+        expect(wrapper.findComponent({name: 'TrackRow'}).props('track').queue.others_voted).toBe(true);
+
+        listeners.handlers['UpcomingSong\\RemovedEvent']({id: 5});
+        await flushPromises();
+        expect(wrapper.findComponent({name: 'TrackRow'}).props('track').queue.others_voted).toBe(false);
+    });
+
     it('patches queue badges from broadcasts without reloading the search', async () => {
         const wrapper = mount(Search, {
             props: {

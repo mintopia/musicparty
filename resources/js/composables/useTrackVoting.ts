@@ -5,6 +5,7 @@ import {confirmRequest} from '@/composables/useRequestConfirmation';
 import {useRequestTrack} from '@/composables/useRequestTrack';
 import {flaggedWithdrawUrl} from '@/lib/flagged';
 import {rememberOwnRequest} from '@/lib/ownRequests';
+import {destroy} from '@/routes/api/v1/parties/upcomingsongs';
 import {store as storeVote} from '@/routes/api/v1/parties/upcomingsongs/vote';
 import type {TrackAnnotation} from '@/types';
 
@@ -42,13 +43,19 @@ export function useTrackVoting(party: MaybeRefOrGetter<string>, reloadKey: strin
     }
 
     async function withdraw(track: TrackAnnotation): Promise<void> {
+        const awaiting = track.awaiting_approval === true || track.flagged_request_id != null;
+        const upcomingId = track.flagged_request_id ?? track.queue.upcoming_id ?? 0;
+        const url = awaiting
+            ? flaggedWithdrawUrl(toValue(party), upcomingId)
+            : destroy({party: toValue(party), upcomingsong: upcomingId}).url;
         try {
-            await axios.delete(
-                flaggedWithdrawUrl(toValue(party), track.flagged_request_id ?? track.queue.upcoming_id ?? 0),
-            );
+            await axios.delete(url);
             router.reload({only: [reloadKey]});
-        } catch {
-            showMessage('This request could not be withdrawn.');
+        } catch (error) {
+            const serverMessage = axios.isAxiosError(error)
+                ? (error.response?.data as {message?: string} | undefined)?.message
+                : undefined;
+            showMessage(serverMessage ?? 'This request could not be withdrawn.');
         }
     }
 

@@ -95,6 +95,33 @@ describe('TrackRow', () => {
         expect(wrapper.emitted('withdraw')?.[0]).toEqual([track]);
     });
 
+    describe('withdraw of a queued request', () => {
+        const queued = (queue: Partial<TrackAnnotation['queue']>) =>
+            make({queue: {in_queue: true, upcoming_id: 4, score: 1, vote: 1, requested_by: 'Jess', ...queue}});
+
+        it('offers withdraw on my queued request until others vote', async () => {
+            const track = queued({requested_by_you: true, others_voted: false});
+            const wrapper = mount(TrackRow, {props: {track}});
+
+            expect(wrapper.get('[data-test=withdraw-queued]').attributes('aria-label')).toBe('Withdraw Song');
+            await wrapper.get('[data-test=withdraw-queued]').trigger('click');
+            expect(wrapper.emitted('withdraw')?.[0]).toEqual([track]);
+        });
+
+        it('hides withdraw when others voted or the request is not mine', () => {
+            expect(
+                mount(TrackRow, {props: {track: queued({requested_by_you: true, others_voted: true})}})
+                    .find('[data-test=withdraw-queued]')
+                    .exists(),
+            ).toBe(false);
+            expect(
+                mount(TrackRow, {props: {track: queued({requested_by_you: false, others_voted: false})}})
+                    .find('[data-test=withdraw-queued]')
+                    .exists(),
+            ).toBe(false);
+        });
+    });
+
     it('shows score and heart vote when downvotes are off', async () => {
         const track = inQueue(null);
         const wrapper = mount(TrackRow, {props: {track}});

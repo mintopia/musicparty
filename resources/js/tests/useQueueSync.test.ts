@@ -86,6 +86,18 @@ describe('useQueueSync', () => {
         expect(inertia.reload).not.toHaveBeenCalled();
     });
 
+    it('tracks others_voted from updates and clears it on removal', () => {
+        echo.map[UPDATED]({id: 5, provider_track_id: 't1', score: 3, user: 'sam', user_id: 7, others_voted: true});
+        expect(track.queue.others_voted).toBe(true);
+
+        echo.map[UPDATED]({id: 5, provider_track_id: 't1', score: 3, user: 'sam', user_id: 7, version: 99});
+        expect(track.queue.others_voted).toBe(false);
+
+        echo.map[UPDATED]({id: 5, provider_track_id: 't1', score: 3, user: 'sam', user_id: 7, others_voted: true});
+        echo.map[REMOVED]({id: 5});
+        expect(track.queue.others_voted).toBe(false);
+    });
+
     it('labels a freshly created request as just now and an older one blank', () => {
         echo.map[UPDATED]({
             id: 5,

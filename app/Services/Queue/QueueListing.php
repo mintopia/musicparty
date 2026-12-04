@@ -63,6 +63,7 @@ class QueueListing
         $loaded = UpcomingSong::query()
             ->whereIn('id', $slice)
             ->with(['user', 'song.album', 'song.artists'])
+            ->withExists(UpcomingSong::othersVoted())
             ->get()
             ->each(fn (UpcomingSong $request): UpcomingSong => $request->setRelation('party', $party))
             ->keyBy('id');

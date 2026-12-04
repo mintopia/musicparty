@@ -5,7 +5,9 @@ namespace App\Models;
 use App\Events\UpcomingSong\UpdatedEvent;
 use App\Exceptions\VoteException;
 use App\Mods\ModExtensions;
+use Closure;
 use Database\Factories\UpcomingSongFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -119,6 +121,7 @@ class UpcomingSong extends Model
         $data['scheduled_for'] = $this->scheduled_for?->toIso8601String();
         $data['user'] = $this->user->nickname ?? null;
         $data['user_id'] = $this->user_id;
+        $data['others_voted'] = array_key_exists('others_voted', $this->attributes) ? (bool) $this->attributes['others_voted'] : $this->hasVotesFromOthers();
         $decoration = app(ModExtensions::class)->decorationFor($this->party, $this->song, $this);
         $data['fallback_name'] = $decoration->displayName ?? 'From fallback playlist';
         $data['css_classes'] = $decoration->cssClass ?? '';
@@ -139,6 +142,19 @@ class UpcomingSong extends Model
         }
 
         return $this->addVote($user, -1);
+    }
+
+    /**
+     * @return array<string, Closure(Builder<Vote>): mixed>
+     */
+    public static function othersVoted(): array
+    {
+        return ['votes as others_voted' => fn (Builder $votes) => $votes->where(fn (Builder $query) => $query->whereNull('upcoming_songs.user_id')->orWhereColumn('votes.user_id', '!=', 'upcoming_songs.user_id'))];
+    }
+
+    public function hasVotesFromOthers(): bool
+    {
+        return $this->votes()->when($this->user_id !== null, fn ($query) => $query->where('user_id', '!=', $this->user_id))->exists();
     }
 
     public function assertNotSentToPlayer(): void

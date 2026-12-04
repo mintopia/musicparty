@@ -16,6 +16,7 @@ type UpdatedPayload = {
     user: string | null;
     user_id: number | null;
     created_at?: string | null;
+    others_voted?: boolean;
     version?: number;
 };
 
@@ -53,6 +54,7 @@ export function useQueueSync(party: string, only: string[], tracks: () => TrackA
                     requested_by: payload.user,
                     requested_by_you: viewerId !== null && payload.user_id === viewerId,
                     requested_ago: sameRequest ? track.queue.requested_ago : freshAgo(payload.created_at),
+                    others_voted: payload.others_voted ?? false,
                 };
             });
     };
@@ -73,6 +75,7 @@ export function useQueueSync(party: string, only: string[], tracks: () => TrackA
                     requested_by: null,
                     requested_by_you: false,
                     requested_ago: null,
+                    others_voted: false,
                 };
             });
     };

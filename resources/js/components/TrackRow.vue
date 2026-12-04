@@ -189,6 +189,17 @@ const castVote = (value: -1 | 0 | 1): void => emit('vote', props.track, value);
                         >
                             <i class="icon ti ti-x"></i>
                         </button>
+                        <button
+                            v-if="track.queue.requested_by_you && !track.queue.others_voted"
+                            type="button"
+                            class="btn btn-sm btn-ghost-danger btn-icon remove-button"
+                            :aria-label="`Withdraw ${displayName}`"
+                            title="Withdraw your request"
+                            data-test="withdraw-queued"
+                            @click="emit('withdraw', track)"
+                        >
+                            <i class="icon ti ti-x"></i>
+                        </button>
                     </div>
                     <button
                         v-else-if="isAwaiting && !confirmation"

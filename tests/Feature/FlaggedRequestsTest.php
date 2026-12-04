@@ -339,10 +339,12 @@ describe('withdrawing', function () {
         expect(UpcomingSong::count())->toBe(1);
     });
 
-    it('refuses withdrawing a request that is already in the queue', function () {
+    it('refuses withdrawing a request that is already in the queue through the flag route', function () {
         $request = flaggedRequest($this->party, $this->member->user, ['flagged_at' => null]);
 
-        $this->actingAs($this->member->user, 'sanctum')->delete(route('parties.requests.withdraw', [$this->party, $request]))->assertForbidden();
+        $this->actingAs($this->member->user, 'sanctum')->delete(route('parties.requests.withdraw', [$this->party, $request]))->assertConflict();
+
+        expect(UpcomingSong::find($request->id))->not->toBeNull();
     });
 });
 

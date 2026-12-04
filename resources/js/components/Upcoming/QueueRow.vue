@@ -34,6 +34,9 @@ const emit = defineEmits<{
     toggleMenu: [id: number];
 }>();
 
+const canWithdraw = computed(
+    () => props.isMine && !props.canManage && !props.song.others_voted && !props.song.queued_at,
+);
 const wham = computed(() => isWhamageddon(props.song));
 const nextBump = computed(() => nextWhamageddonBump(props.timezone, new Date(), props.song.decoration));
 
@@ -142,6 +145,18 @@ function formatPlaysAt(iso: string): string {
                 :prominent="wham"
                 @vote="(value) => emit('vote', value)"
             />
+        </div>
+        <div v-if="canWithdraw" class="q-manage">
+            <button
+                type="button"
+                class="btn btn-icon btn-ghost-secondary rm"
+                :aria-label="`Withdraw ${song.name}`"
+                title="Withdraw your request"
+                data-test="withdraw"
+                @click="emit('remove')"
+            >
+                <i class="icon ti ti-x"></i>
+            </button>
         </div>
         <div v-if="canManage" class="q-manage">
             <button

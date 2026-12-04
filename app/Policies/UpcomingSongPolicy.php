@@ -46,6 +46,7 @@ class UpcomingSongPolicy
 
     public function withdraw(User $user, UpcomingSong $upcomingSong): bool
     {
-        return $upcomingSong->flagged_at !== null && $upcomingSong->user_id === $user->id;
+        return $upcomingSong->user_id === $user->id
+            && ($upcomingSong->flagged_at !== null || ! $upcomingSong->hasVotesFromOthers());
     }
 }

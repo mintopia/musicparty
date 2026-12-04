@@ -1,6 +1,7 @@
 import {flushPromises, mount} from '@vue/test-utils';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import Upcoming from '../components/Upcoming.vue';
+import type {LegacyUpcomingSong} from '@/types';
 
 const axiosRequest = vi.hoisted(() => vi.fn());
 const loaderState = vi.hoisted(() => ({fail: false, retry: vi.fn()}));
@@ -41,6 +42,62 @@ const mountQueue = (canManage = true) =>
 
 const rowNames = (wrapper: ReturnType<typeof mountQueue>) =>
     wrapper.findAll('[data-test="track-row"]').map((row) => row.find('.q-title').text());
+
+describe('Upcoming member withdraw', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        axiosRequest.mockReset();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    const mine = (overrides: Partial<LegacyUpcomingSong> = {}): LegacyUpcomingSong => ({
+        ...(song(1) as unknown as LegacyUpcomingSong),
+        user_id: 7,
+        others_voted: false,
+        ...overrides,
+    });
+    const mountMember = (songs: LegacyUpcomingSong[]) =>
+        mount(Upcoming, {props: {party: 'ABC', canManage: false, initialState: songs}});
+
+    it('offers withdraw on my own row only while nobody else voted', () => {
+        const wrapper = mountMember([
+            mine(),
+            {...mine({id: 2}), name: 'Song 2', others_voted: true},
+            {...mine({id: 3}), name: 'Song 3', user_id: 9},
+            {...mine({id: 4}), name: 'Song 4', queued_at: '2030-01-01T00:00:00Z'},
+        ]);
+
+        const rows = wrapper.findAll('[data-test="track-row"]');
+        expect(rows[0].get('[data-test="withdraw"]').attributes('aria-label')).toBe('Withdraw Song 1');
+        expect(rows[1].find('[data-test="withdraw"]').exists()).toBe(false);
+        expect(rows[2].find('[data-test="withdraw"]').exists()).toBe(false);
+        expect(rows[3].find('[data-test="withdraw"]').exists()).toBe(false);
+    });
+
+    it('withdraws through the destroy route after the undo window', async () => {
+        axiosRequest.mockResolvedValue({});
+        const wrapper = mountMember([mine()]);
+
+        await wrapper.get('[data-test="withdraw"]').trigger('click');
+        expect(wrapper.findAll('[data-test="track-row"]')).toHaveLength(0);
+        await vi.advanceTimersByTimeAsync(8000);
+
+        expect(axiosRequest.mock.calls[0][0]).toMatchObject({
+            method: 'delete',
+            url: '/api/v1/parties/ABC/upcomingsongs/1',
+        });
+    });
+
+    it('leaves moderators with their own remove control only', () => {
+        const wrapper = mount(Upcoming, {props: {party: 'ABC', canManage: true, initialState: [mine()]}});
+
+        expect(wrapper.find('[data-test="withdraw"]').exists()).toBe(false);
+        expect(wrapper.find('[data-test="remove"]').exists()).toBe(true);
+    });
+});
 
 describe('Upcoming safe remove', () => {
     beforeEach(() => {

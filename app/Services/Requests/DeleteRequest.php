@@ -31,8 +31,15 @@ class DeleteRequest
         if ($requireFlagged) {
             $query->whereNotNull('flagged_at');
         }
+        if ($ability === 'withdraw') {
+            $query->whereDoesntHave('votes', fn ($votes) => $votes->whereColumn('votes.user_id', '!=', 'upcoming_songs.user_id'));
+        }
         if ($query->delete() === 0) {
-            throw new ConflictHttpException($requireFlagged ? 'This Request has already been handled' : 'Unable to delete a Request that has been sent to the Player');
+            throw new ConflictHttpException(match (true) {
+                $requireFlagged => 'This Request has already been handled',
+                $ability === 'withdraw' && $request->hasVotesFromOthers() => 'Unable to withdraw a Request that someone else has voted on',
+                default => 'Unable to delete a Request that has been sent to the Player',
+            });
         }
 
         RemovedEvent::dispatch($party, $id);

@@ -25,6 +25,7 @@ final readonly class TrackAnnotation
         public ?array $decoration = null,
         public bool $requestedByViewer = false,
         public ?string $requestedAgo = null,
+        public bool $othersVoted = false,
     ) {}
 
     /**
