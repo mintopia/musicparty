@@ -16,6 +16,7 @@ Music Party is embedded in an iframe on other sites, for example a LAN-party por
 **Consequences.**
 
 - Default `frame-ancestors 'self'` is a behaviour change: other sites can no longer frame the app unless listed. Embedded login could not work before the popup flow (ADR 0027) anyway.
+- If the setting cannot be read because the database is unavailable, the list counts as empty: `frame-ancestors 'self'` and the configured cookies. Error pages never depend on the database, and the fallback is the most restrictive policy.
 - Browsers without CHIPS treat `Partitioned` cookies as plain `SameSite=None`. CSRF tokens still apply to every state-changing request.
 - Browsers drop `Secure` cookies over plain HTTP except on `localhost`, so the cookie switch only happens on HTTPS requests (as seen through the trusted proxies) or on `localhost`. A plain-HTTP deployment such as `http://musicparty.lan` keeps its configured cookies, so turning the setting on never breaks ordinary logins there. It still sends the `frame-ancestors` allowlist, but logging in inside an iframe needs Music Party itself served over HTTPS. The embedding page can stay on HTTP.
 - The `SESSION_SAME_SITE`, `SESSION_SECURE_COOKIE` and `SESSION_PARTITIONED_COOKIE` lines are no longer recommended in `.env.example`.

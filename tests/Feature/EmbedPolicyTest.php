@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Rules\EmbedOriginList;
 use App\Support\EmbedPolicy;
 use Database\Seeders\SettingsSeeder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Cookie;
 
@@ -85,6 +86,23 @@ it('issues third-party capable cookies over https', function () {
     $cookie = responseCookie($this->get('https://musicparty.example.com/login'), sessionCookieName());
 
     expect($cookie->getSameSite())->toBe('none')->and($cookie->isSecure())->toBeTrue()->and($cookie->isPartitioned())->toBeTrue();
+});
+
+it('serves the laravel 404 with the restrictive policy when the database is unavailable', function () {
+    embedAllowList('http://lan-portal.local');
+    Cache::flush();
+    Setting::flushRequestCache();
+    config(['database.connections.unavailable' => ['driver' => 'sqlite', 'database' => '/nonexistent/musicparty.sqlite', 'prefix' => '']]);
+    config(['database.default' => 'unavailable']);
+
+    try {
+        $response = $this->get('/app/smoke-key?protocol=7');
+    } finally {
+        config(['database.default' => 'sqlite']);
+    }
+
+    $response->assertNotFound()->assertHeader('Content-Security-Policy', "frame-ancestors 'self'");
+    expect(responseCookie($response, sessionCookieName())->getSameSite())->toBe('lax');
 });
 
 it('restores the configured cookie policy when the list is cleared between requests', function () {

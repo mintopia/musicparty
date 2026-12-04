@@ -3,16 +3,17 @@
 namespace App\Support;
 
 use App\Models\Setting;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 
-final class EmbedPolicy
+final readonly class EmbedPolicy
 {
     public const string SETTING = 'embed-allowed-origins';
 
     private const array SESSION_KEYS = ['same_site', 'secure', 'partitioned'];
 
     /** @var array<string, mixed> */
-    private readonly array $sessionDefaults;
+    private array $sessionDefaults;
 
     public function __construct()
     {
@@ -30,11 +31,17 @@ final class EmbedPolicy
     }
 
     /**
+     * An unreadable setting counts as an empty list, the most restrictive policy, so error pages never depend on the database.
+     *
      * @return list<string>
      */
     public function allowedOrigins(): array
     {
-        $value = Setting::fetch(self::SETTING);
+        try {
+            $value = Setting::fetch(self::SETTING);
+        } catch (QueryException) {
+            return [];
+        }
 
         return self::parse(is_string($value) ? $value : null);
     }
