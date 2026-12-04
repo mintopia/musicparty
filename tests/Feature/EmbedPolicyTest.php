@@ -9,6 +9,7 @@ use App\Rules\EmbedOriginList;
 use App\Support\EmbedPolicy;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Cookie;
 
@@ -92,13 +93,15 @@ it('serves the laravel 404 with the restrictive policy when the database is unav
     embedAllowList('http://lan-portal.local');
     Cache::flush();
     Setting::flushRequestCache();
+    $default = config('database.default');
     config(['database.connections.unavailable' => ['driver' => 'sqlite', 'database' => '/nonexistent/musicparty.sqlite', 'prefix' => '']]);
     config(['database.default' => 'unavailable']);
 
     try {
         $response = $this->get('/app/smoke-key?protocol=7');
     } finally {
-        config(['database.default' => 'sqlite']);
+        config(['database.default' => $default]);
+        DB::purge('unavailable');
     }
 
     $response->assertNotFound()->assertHeader('Content-Security-Policy', "frame-ancestors 'self'");
