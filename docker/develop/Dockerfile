@@ -7,7 +7,7 @@ RUN apk add --no-cache git unzip nodejs npm && \
 
 COPY --from=composer:2.8 /usr/bin/composer /usr/local/bin/
 
-COPY docker/hooks/01-app-owner docker/hooks/05-reverb-proxy /docker-entrypoint.d/
+COPY docker/hooks/01-app-owner docker/hooks/05-reverb-proxy docker/hooks/06-metrics /docker-entrypoint.d/
 
 ENV PHP_INI_MODE=development \
     PHP_MEMORY_LIMIT=512M \

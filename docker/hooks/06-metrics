@@ -1,0 +1,21 @@
+#!/bin/sh
+set -e
+
+# HTTP metrics are off by default in Caddy; enabling them also registers the frankenphp_* metrics.
+CADDY_GLOBAL_OPTIONS="${CADDY_GLOBAL_OPTIONS:-}
+metrics {
+	per_host
+}"
+export CADDY_GLOBAL_OPTIONS
+
+# remote_ip, not client_ip: TRUSTED_PROXIES may be "*", which would let X-Forwarded-For spoof the allow-list.
+if [ -n "${METRICS_ALLOWED_IPS:-}" ]; then
+	CADDY_SERVER_EXTRA_DIRECTIVES="${CADDY_SERVER_EXTRA_DIRECTIVES:-}
+handle /metrics {
+	@metrics_denied not remote_ip ${METRICS_ALLOWED_IPS}
+	respond @metrics_denied 404
+	metrics
+}"
+	export CADDY_SERVER_EXTRA_DIRECTIVES
+fi
+exec "$@"

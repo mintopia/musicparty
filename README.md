@@ -80,6 +80,10 @@ Party answers on a single hostname. In production it refuses to start if `APP_UR
 `TRUSTED_PROXIES` is set in the compose file's `environment`, not `.env`. It trusts `X-Forwarded-*` from any proxy;
 narrow it to your proxy's address range if the web port is reachable by anything else.
 
+`METRICS_ALLOWED_IPS` serves Caddy and FrankenPHP Prometheus metrics at `/metrics` to the listed space-separated IPs or
+CIDR ranges, for example `10.0.0.0/8 192.168.0.0/16`. It matches the connecting address, not `X-Forwarded-For`, so
+list your Prometheus scraper, not your proxy. Everyone else gets a 404. Unset, `/metrics` is not served.
+
 Redis and database hosts are fixed by the image (`redis`, `database`), so the example needs no variables for them. The
 image runs on the [mintopia PHP base image](https://php.mintopia.net/usage/), so its tuning variables apply, for
 example `LARAVEL_OCTANE_WORKERS` and `PHP_MEMORY_LIMIT`.

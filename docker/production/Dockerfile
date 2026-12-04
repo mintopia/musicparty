@@ -46,7 +46,7 @@ LABEL org.opencontainers.image.authors="jess@mintopia.net"
 
 COPY --from=composer /app /app
 COPY --from=npm /app/public/build /app/public/build
-COPY docker/hooks/05-reverb-proxy docker/hooks/10-otel docker/hooks/30-mods-sync /docker-entrypoint.d/
+COPY docker/hooks/05-reverb-proxy docker/hooks/06-metrics docker/hooks/10-otel docker/hooks/30-mods-sync /docker-entrypoint.d/
 
 ENV PUID=1000 \
     PGID=1000 \

@@ -14,6 +14,8 @@ x-app: &app
     # Trusts X-Forwarded-* from any proxy. Narrow it to your proxy's address range
     # if the web port is reachable by anything else. Not read from .env.
     TRUSTED_PROXIES: "*"
+    # Space-separated IPs/CIDRs that may scrape Prometheus metrics at /metrics.
+    # METRICS_ALLOWED_IPS: "10.0.0.0/8"
     # Required here so compose fails early instead of the app failing at boot.
     APP_URL: "${APP_URL:?set APP_URL}"
     APP_KEY: "${APP_KEY:?set APP_KEY}"
