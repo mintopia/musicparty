@@ -462,6 +462,7 @@ export interface AiReviewDetail extends AiReviewRow {
     threshold: number;
     rejectBelow: number;
     flagBelow: number;
+    sourceReviewUrl: string | null;
     fate: AiReviewFate;
 }
 

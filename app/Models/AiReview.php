@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $user_id
  * @property int|null $party_member_id
  * @property int|null $upcoming_song_id
+ * @property int|null $source_review_id
  * @property string $track_provider
  * @property string $track_id
  * @property string $track_title
@@ -45,6 +46,7 @@ use Illuminate\Support\Carbon;
  * @property-read Party $party
  * @property-read User|null $user
  * @property-read UpcomingSong|null $upcomingSong
+ * @property-read AiReview|null $sourceReview
  *
  * @method static \Database\Factories\AiReviewFactory factory($count = null, $state = [])
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AiReview newModelQuery()
@@ -100,5 +102,11 @@ class AiReview extends Model
     public function upcomingSong(): BelongsTo
     {
         return $this->belongsTo(UpcomingSong::class);
+    }
+
+    /** @return BelongsTo<AiReview, $this> */
+    public function sourceReview(): BelongsTo
+    {
+        return $this->belongsTo(AiReview::class, 'source_review_id');
     }
 }

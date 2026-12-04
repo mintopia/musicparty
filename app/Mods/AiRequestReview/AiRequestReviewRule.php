@@ -50,11 +50,12 @@ class AiRequestReviewRule implements RequestRule
         $trace = new AiReviewTrace($context->party, $context->member, $track, $driver, $this->apiKeyOf($context->party));
         $this->log->debug('ai-review.start', $log);
 
-        $cached = Cache::get($this->verdictKey($context->party, $track));
-        if ($cached instanceof RequestDecision) {
-            $trace->skipReason = "Reused a cached verdict ({$cached->outcome->value})";
+        $cached = Cache::get($this->verdictKey($context, $track));
+        if ($cached instanceof CachedVerdict) {
+            $trace->skipReason = "Reused a cached verdict ({$cached->decision->outcome->value})";
+            $trace->sourceReviewId = $cached->reviewId;
 
-            return $this->logged($cached, $log, $startedAt, 'cached_verdict', $trace);
+            return $this->logged($cached->decision, $log, $startedAt, 'cached_verdict', $trace);
         }
         if ($this->breaker->isOpen($context->party)) {
             Log::warning('AI Request Review skipped: circuit breaker open');
@@ -88,7 +89,7 @@ class AiRequestReviewRule implements RequestRule
 
             $decision = $this->logged($this->interpret($verdict, $reason, $criterion), $log, $startedAt, is_string($verdict) ? "verdict:{$verdict}" : 'no_verdict', $trace);
 
-            return $this->succeeded($context->party, $track, $decision);
+            return $this->succeeded($context, $track, $decision, $trace);
         } catch (Throwable $e) {
             Log::warning("AI Request Review unavailable: {$e->getMessage()}");
 
@@ -96,17 +97,17 @@ class AiRequestReviewRule implements RequestRule
         }
     }
 
-    protected function succeeded(Party $party, Track $track, RequestDecision $decision): RequestDecision
+    protected function succeeded(RequestContext $context, Track $track, RequestDecision $decision, AiReviewTrace $trace): RequestDecision
     {
-        $this->breaker->recordSuccess($party);
-        Cache::put($this->verdictKey($party, $track), $decision, self::VERDICT_TTL_SECONDS);
+        $this->breaker->recordSuccess($context->party);
+        Cache::put($this->verdictKey($context, $track), new CachedVerdict($decision, $trace->reviewId), self::VERDICT_TTL_SECONDS);
 
         return $decision;
     }
 
-    protected function verdictKey(Party $party, Track $track): string
+    protected function verdictKey(RequestContext $context, Track $track): string
     {
-        return "ai-review.verdict.{$party->id}.{$this->settingsHash($party)}.{$track->providerId}.{$track->id}";
+        return "ai-review.verdict.{$context->party->id}.{$context->member->id}.{$this->settingsHash($context->party)}.{$track->providerId}.{$track->id}";
     }
 
     protected function settingsHash(Party $party): string
@@ -143,7 +144,7 @@ class AiRequestReviewRule implements RequestRule
             'latency_ms' => $latency,
         ]);
         if ($trace !== null) {
-            $this->recorder->record($trace, $decision, $latency);
+            $trace->reviewId = $this->recorder->record($trace, $decision, $latency)?->id;
         }
 
         return $decision;
@@ -201,7 +202,7 @@ class AiRequestReviewRule implements RequestRule
                 $this->allowsInternalEndpoints(),
             );
 
-            return $this->succeeded($party, $track, $this->logged($decision, $log, $startedAt, 'decision_model', $trace));
+            return $this->succeeded($context, $track, $this->logged($decision, $log, $startedAt, 'decision_model', $trace), $trace);
         } catch (Throwable $e) {
             Log::warning('AI Request Review unavailable: '.(($e instanceof DecisionModelException || $e instanceof UnsafeEndpointException) ? $e->getMessage() : $e::class));
 

@@ -47,6 +47,7 @@ class AiReviewRecorder
                 'total_tokens' => $trace->totalTokens,
                 'error_class' => $trace->errorClass,
                 'error_message' => $trace->errorMessage,
+                'source_review_id' => $trace->sourceReviewId,
                 'created_at' => now(),
             ]);
         } catch (Throwable $e) {

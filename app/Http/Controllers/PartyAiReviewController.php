@@ -73,7 +73,7 @@ class PartyAiReviewController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
-        $aiReview->loadMissing(['user:id,nickname', 'upcomingSong.played']);
+        $aiReview->loadMissing(['user:id,nickname', 'upcomingSong.played', 'sourceReview:id,party_id']);
         $percentage = app(ModSettingsStore::class)->value($party, AiRequestReviewMod::CODE, 'confidence_percentage');
 
         return Inertia::render('Parties/AiReviews/Show', [
@@ -96,6 +96,7 @@ class PartyAiReviewController extends Controller
                 'rejectBelow' => DecisionModelReviewer::REJECT_BELOW,
                 'flagBelow' => DecisionModelReviewer::FLAG_BELOW,
                 'fate' => $this->fate($party, $aiReview),
+                'sourceReviewUrl' => $aiReview->sourceReview?->party_id === $party->id ? route('parties.ai-reviews.show', [$party->code, $aiReview->sourceReview->id]) : null,
             ],
         ]);
     }

@@ -120,6 +120,13 @@ function decide(url: string | null): void {
                         <p v-if="review.reason" class="m-0 text-break" data-test="detail-reason">
                             {{ review.reason }}
                         </p>
+                        <Link
+                            v-if="review.sourceReviewUrl"
+                            :href="review.sourceReviewUrl"
+                            class="d-inline-block mt-2"
+                            data-test="source-review"
+                            >View the original review</Link
+                        >
                         <span v-else class="text-secondary" data-test="detail-reason">No reason given</span>
                     </div>
                 </div>
