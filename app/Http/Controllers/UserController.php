@@ -3,16 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\SocialProviderException;
+use App\Http\Requests\PopupLoginRedeemRequest;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\UserSignupRequest;
 use App\Models\Setting;
 use App\Models\SocialProvider;
+use App\Models\User;
+use App\Services\LoginHandoff;
 use App\Services\PartyInvite;
 use App\Services\SocialProviders\SpotifyProvider;
-use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -20,6 +23,12 @@ use Inertia\Response;
 
 class UserController extends Controller
 {
+    private const string LOGIN_FAILED_MESSAGE = 'Unable to log in';
+
+    private const string SUSPENDED_MESSAGE = 'Your account has been suspended';
+
+    public function __construct(private readonly LoginHandoff $handoff) {}
+
     public function profile(Request $request): Response
     {
         $user = $this->resolveAuthenticatedUser($request);
@@ -60,47 +69,138 @@ class UserController extends Controller
         return response()->redirectToRoute('home')->with('successMessage', 'Logged out.');
     }
 
-    public function login_redirect(SocialProvider $socialprovider): RedirectResponse
+    public function login_redirect(Request $request, SocialProvider $socialprovider): RedirectResponse
     {
+        $request->session()->forget(LoginHandoff::NONCE_SESSION_KEY);
         if (! $socialprovider->enabled || ! $socialprovider->auth_enabled) {
-            return response()->redirectToRoute('login')->with('errorMessage', 'Unable to log in');
+            return response()->redirectToRoute('login')->with('errorMessage', self::LOGIN_FAILED_MESSAGE);
         }
 
         return $socialprovider->redirect();
     }
 
-    public function login_return(Request $request, SocialProvider $socialprovider): RedirectResponse
+    public function login_popup(Request $request, SocialProvider $socialprovider): RedirectResponse|Response
     {
+        $nonce = $request->query('nonce');
+        if (! is_string($nonce) || preg_match(LoginHandoff::NONCE_FORMAT, $nonce) !== 1) {
+            abort(400, 'Invalid login request');
+        }
+        if (! $socialprovider->enabled || ! $socialprovider->auth_enabled) {
+            return $this->popupError($nonce, self::LOGIN_FAILED_MESSAGE);
+        }
+        $current = $request->user();
+        if ($current instanceof User) {
+            return $this->popupSuccess($request, $nonce, $current);
+        }
+        $request->session()->put(LoginHandoff::NONCE_SESSION_KEY, $this->handoff->popupSession($nonce, $socialprovider->code));
+
+        return $socialprovider->redirect();
+    }
+
+    public function login_popup_redeem(PopupLoginRedeemRequest $request): RedirectResponse
+    {
+        $user = $this->handoff->redeem($request->string('code')->toString());
+        if ($user === null) {
+            return response()->redirectToRoute('login')->with('errorMessage', self::LOGIN_FAILED_MESSAGE);
+        }
+        if ($user->suspended) {
+            return response()->redirectToRoute('login')->with('errorMessage', self::SUSPENDED_MESSAGE);
+        }
+
+        return $this->completeLogin($request, $user);
+    }
+
+    public function login_return(Request $request, SocialProvider $socialprovider): RedirectResponse|Response
+    {
+        $popupNonce = $this->handoff->nonceFromSession($request->session()->pull(LoginHandoff::NONCE_SESSION_KEY), $socialprovider->code);
+
         if (Auth::hasUser()) {
+            $current = $request->user();
+            if ($popupNonce !== null && $current instanceof User) {
+                return $this->popupSuccess($request, $popupNonce, $current);
+            }
+
             return response()->redirectToIntended(route('home'));
         }
         if (! $socialprovider->enabled || ! $socialprovider->auth_enabled) {
-            return response()->redirectToRoute('login')->with('errorMessage', 'Unable to log in');
+            return $this->loginFailed($popupNonce, self::LOGIN_FAILED_MESSAGE);
         }
         try {
             $user = $socialprovider->user();
             if ($user) {
                 if ($user->suspended) {
-                    return response()->redirectToRoute('login')->with('errorMessage', 'Your account has been suspended');
+                    return $this->loginFailed($popupNonce, self::SUSPENDED_MESSAGE);
                 }
-                $intended = $request->session()->get('url.intended');
-                Auth::login($user);
-                $user->last_login = Carbon::now();
-                $user->save();
-                $response = response()->redirectToIntended(route('home'));
-                if ($user->first_login && $intended !== null) {
-                    $request->session()->put('url.intended', $intended);
+                if ($popupNonce !== null) {
+                    $this->signIn($user);
+
+                    return $this->popupSuccess($request, $popupNonce, $user);
                 }
 
-                return $response;
+                return $this->completeLogin($request, $user);
             }
         } catch (SocialProviderException $ex) {
-            return response()->redirectToRoute('login')->with('errorMessage', $ex->getMessage());
+            return $this->loginFailed($popupNonce, $ex->getMessage());
         } catch (Exception $ex) {
             Log::error($ex->getMessage());
         }
 
-        return response()->redirectToRoute('login')->with('errorMessage', 'Unable to log in');
+        return $this->loginFailed($popupNonce, self::LOGIN_FAILED_MESSAGE);
+    }
+
+    private function signIn(User $user): void
+    {
+        $user->last_login = Carbon::now();
+        Auth::login($user);
+        $user->save();
+    }
+
+    private function completeLogin(Request $request, User $user): RedirectResponse
+    {
+        $intended = $request->session()->get('url.intended');
+        $this->signIn($user);
+        $response = response()->redirectToIntended(route('home'));
+        if ($user->first_login && $intended !== null) {
+            $request->session()->put('url.intended', $intended);
+        }
+
+        return $response;
+    }
+
+    private function loginFailed(?string $popupNonce, string $message): RedirectResponse|Response
+    {
+        if ($popupNonce !== null) {
+            return $this->popupError($popupNonce, $message);
+        }
+
+        return response()->redirectToRoute('login')->with('errorMessage', $message);
+    }
+
+    private function popupSuccess(Request $request, string $nonce, User $user): Response
+    {
+        if ($user->suspended) {
+            return $this->popupError($nonce, self::SUSPENDED_MESSAGE);
+        }
+        $intended = $request->session()->get('url.intended');
+
+        return Inertia::render('Users/LoginPopupComplete', [
+            'status' => 'success',
+            'code' => $this->handoff->issue($user),
+            'nonce' => $nonce,
+            'message' => null,
+            'fallbackUrl' => is_string($intended) ? $intended : route('home'),
+        ]);
+    }
+
+    private function popupError(string $nonce, string $message): Response
+    {
+        return Inertia::render('Users/LoginPopupComplete', [
+            'status' => 'error',
+            'code' => null,
+            'nonce' => $nonce,
+            'message' => $message,
+            'fallbackUrl' => route('login'),
+        ]);
     }
 
     public function login(Request $request, PartyInvite $invite): Response

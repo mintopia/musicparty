@@ -1,11 +1,13 @@
 import {mount} from '@vue/test-utils';
-import {describe, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 import {reactive} from 'vue';
+import {POPUP_LOGIN_MESSAGE_TYPE} from '@/lib/popupLogin';
 import Home from '@/pages/Home.vue';
 import Edit from '@/pages/Users/Edit.vue';
 import LinkedAccountDelete from '@/pages/Users/LinkedAccountDelete.vue';
 import PartyInviteCard from '@/components/PartyInviteCard.vue';
 import Login from '@/pages/Users/Login.vue';
+import LoginPopupComplete from '@/pages/Users/LoginPopupComplete.vue';
 import Profile from '@/pages/Users/Profile.vue';
 import Signup from '@/pages/Users/Signup.vue';
 import Spotify from '@/pages/Users/Spotify.vue';
@@ -14,11 +16,17 @@ const inertia = vi.hoisted(() => ({
     submitted: [] as {method: string; url: string; data: Record<string, unknown>}[],
     errors: {} as Record<string, string>,
     canLinkSpotify: true,
+    posts: [] as {url: string; data: Record<string, unknown>}[],
+    visits: [] as string[],
 }));
 
 vi.mock('@inertiajs/vue3', () => ({
     usePage: () => ({props: {auth: {can: {linkSpotify: inertia.canLinkSpotify}}}}),
     Head: {render: () => null},
+    router: {
+        post: (url: string, data: Record<string, unknown>) => inertia.posts.push({url, data}),
+        visit: (url: string) => inertia.visits.push(url),
+    },
     Link: {props: ['href'], template: '<a :href="href"><slot /></a>'},
     useForm: (initial: Record<string, unknown>) => {
         const form = reactive({
@@ -46,6 +54,12 @@ vi.mock('@/routes', () => ({home: () => ({url: '/'}), logout: () => ({url: '/log
 vi.mock('@/routes/login', () => ({
     redirect: (code: string) => ({url: `/login/${code}`}),
     signup: () => ({url: '/login/signup'}),
+}));
+vi.mock('@/routes/login/popup', () => ({
+    start: (code: string, options?: {query?: {nonce?: string}}) => ({
+        url: `/login/${code}/popup?nonce=${options?.query?.nonce ?? ''}`,
+    }),
+    redeem: Object.assign(() => ({url: '/login/popup/redeem'}), {url: () => '/login/popup/redeem'}),
 }));
 vi.mock('@/routes/linkedaccounts', () => ({
     create: (code: string) => ({url: `/profile/accounts/${code}/link`}),
@@ -110,6 +124,190 @@ describe('user pages', () => {
         expect(link.attributes('href')).toBe('/login/discord');
         expect(link.find('i').classes()).toContain('ti-brand-discord');
         expect(link.text()).toBe('Log in with Discord');
+    });
+
+    describe('popup login', () => {
+        const providers = [{code: 'discord', name: 'Discord'}];
+        const popupState = {closed: false};
+        const popup = popupState as unknown as Window;
+        const origin = window.location.origin;
+
+        function setup(open: Window | null = popup) {
+            inertia.posts.length = 0;
+            const openSpy = vi.spyOn(window, 'open').mockReturnValue(open);
+            const wrapper = mount(Login, {props: {providers}});
+            return {wrapper, openSpy};
+        }
+
+        async function start(
+            wrapper: ReturnType<typeof setup>['wrapper'],
+            openSpy: ReturnType<typeof setup>['openSpy'],
+        ) {
+            await wrapper.find('a.btn-discord').trigger('click');
+            const url = new URL(String(openSpy.mock.calls[0][0]), origin);
+            return url.searchParams.get('nonce') as string;
+        }
+
+        function send(data: unknown, init: {origin?: string; source?: Window | null} = {}) {
+            window.dispatchEvent(
+                new MessageEvent('message', {
+                    data,
+                    origin: init.origin ?? origin,
+                    source: 'source' in init ? init.source : popup,
+                }),
+            );
+        }
+
+        const originalLocation = window.location;
+        const originalSelf = Object.getOwnPropertyDescriptor(window, 'self');
+
+        afterEach(() => {
+            popupState.closed = false;
+            vi.restoreAllMocks();
+            vi.useRealTimers();
+            Object.defineProperty(window, 'location', {configurable: true, value: originalLocation});
+            if (originalSelf) {
+                Object.defineProperty(window, 'self', originalSelf);
+            }
+        });
+
+        it('opens a popup with a random nonce in the url', async () => {
+            const {wrapper, openSpy} = setup();
+            const nonce = await start(wrapper, openSpy);
+            expect(nonce).toMatch(/^[0-9a-f]{32}$/);
+            expect(openSpy.mock.calls[0][1]).toBe('musicparty-login');
+            expect(openSpy.mock.calls[0][2]).toBe('popup,width=500,height=750');
+            expect(wrapper.find('a.btn-discord').classes()).toContain('disabled');
+            wrapper.unmount();
+        });
+
+        it('redeems the code on a valid message', async () => {
+            const {wrapper, openSpy} = setup();
+            const nonce = await start(wrapper, openSpy);
+            send({type: POPUP_LOGIN_MESSAGE_TYPE, status: 'success', code: 'abc', nonce, message: null});
+            expect(inertia.posts).toEqual([{url: '/login/popup/redeem', data: {code: 'abc'}}]);
+            wrapper.unmount();
+        });
+
+        it('ignores messages with the wrong origin, source or nonce', async () => {
+            const {wrapper, openSpy} = setup();
+            const nonce = await start(wrapper, openSpy);
+            const good = {type: POPUP_LOGIN_MESSAGE_TYPE, status: 'success', code: 'abc', nonce, message: null};
+            send(good, {origin: 'https://evil.test'});
+            send(good, {source: {} as Window});
+            send(good, {source: null});
+            send({...good, nonce: 'wrong'});
+            send({...good, type: 'other'});
+            send('nonsense');
+            expect(inertia.posts).toEqual([]);
+            wrapper.unmount();
+        });
+
+        it('shows an error message from the popup', async () => {
+            const {wrapper, openSpy} = setup();
+            const nonce = await start(wrapper, openSpy);
+            send({type: POPUP_LOGIN_MESSAGE_TYPE, status: 'error', code: null, nonce, message: 'Provider disabled'});
+            await wrapper.vm.$nextTick();
+            expect(wrapper.find('[data-test=login-error]').text()).toBe('Provider disabled');
+            expect(inertia.posts).toEqual([]);
+            expect(wrapper.find('a.btn-discord').classes()).not.toContain('disabled');
+            wrapper.unmount();
+        });
+
+        it('falls back to navigation when the popup is blocked', async () => {
+            const assign = vi.fn();
+            Object.defineProperty(window, 'location', {
+                configurable: true,
+                value: {
+                    origin,
+                    set href(value: string) {
+                        assign(value);
+                    },
+                },
+            });
+            const {wrapper, openSpy} = setup(null);
+            await wrapper.find('a.btn-discord').trigger('click');
+            expect(openSpy).toHaveBeenCalledOnce();
+            expect(assign).toHaveBeenCalledWith('/login/discord');
+            wrapper.unmount();
+        });
+
+        it('shows the new tab hint only when framed and the popup closes without a message', async () => {
+            vi.useFakeTimers();
+            Object.defineProperty(window, 'self', {configurable: true, value: {}});
+            const {wrapper, openSpy} = setup();
+            await start(wrapper, openSpy);
+            popupState.closed = true;
+            vi.advanceTimersByTime(600);
+            await wrapper.vm.$nextTick();
+            expect(wrapper.find('[data-test=login-hint]').text()).toContain('Sign-in window closed');
+            expect(wrapper.find('[data-test=login-hint] a').attributes('href')).toBe('/');
+            expect(wrapper.find('[data-test=login-hint] a').attributes('rel')).toBe('noopener');
+            expect(wrapper.find('a.btn-discord').classes()).not.toContain('disabled');
+            wrapper.unmount();
+        });
+
+        it('asks for pop-ups instead of navigating the frame when the popup is blocked while framed', async () => {
+            Object.defineProperty(window, 'self', {configurable: true, value: {}});
+            const {wrapper, openSpy} = setup(null);
+            await wrapper.find('a.btn-discord').trigger('click');
+            expect(openSpy).toHaveBeenCalledOnce();
+            expect(wrapper.find('[data-test=login-error]').text()).toContain('blocked the sign-in window');
+            wrapper.unmount();
+        });
+
+        it('does not show the hint when not framed', async () => {
+            vi.useFakeTimers();
+            const {wrapper, openSpy} = setup();
+            await start(wrapper, openSpy);
+            popupState.closed = true;
+            vi.advanceTimersByTime(600);
+            await wrapper.vm.$nextTick();
+            expect(wrapper.find('[data-test=login-hint]').exists()).toBe(false);
+            wrapper.unmount();
+        });
+    });
+
+    describe('login popup completion', () => {
+        const base = {status: 'success' as const, code: 'abc', nonce: 'n1', message: null, fallbackUrl: '/'};
+
+        afterEach(() => {
+            vi.restoreAllMocks();
+            Object.defineProperty(window, 'opener', {configurable: true, value: null});
+        });
+
+        it('posts to the opener with the same origin and closes', () => {
+            const postMessage = vi.fn();
+            Object.defineProperty(window, 'opener', {configurable: true, value: {closed: false, postMessage}});
+            const close = vi.spyOn(window, 'close').mockImplementation(() => undefined);
+            inertia.visits.length = 0;
+            mount(LoginPopupComplete, {props: base});
+            expect(postMessage).toHaveBeenCalledWith(
+                {type: POPUP_LOGIN_MESSAGE_TYPE, status: 'success', code: 'abc', nonce: 'n1', message: null},
+                window.location.origin,
+            );
+            expect(close).toHaveBeenCalled();
+            expect(inertia.visits).toEqual([]);
+        });
+
+        it('visits the fallback url when there is no opener', () => {
+            Object.defineProperty(window, 'opener', {configurable: true, value: null});
+            inertia.visits.length = 0;
+            mount(LoginPopupComplete, {props: {...base, fallbackUrl: '/parties/KXQB'}});
+            expect(inertia.visits).toEqual(['/parties/KXQB']);
+        });
+
+        it('shows the error and a way back without an opener', () => {
+            Object.defineProperty(window, 'opener', {configurable: true, value: null});
+            inertia.visits.length = 0;
+            const wrapper = mount(LoginPopupComplete, {
+                props: {status: 'error', code: null, nonce: 'n1', message: 'Suspended', fallbackUrl: '/login'},
+            });
+            expect(wrapper.find('[data-test=popup-error]').text()).toBe('Suspended');
+            expect(wrapper.find('[data-test=popup-back]').attributes('href')).toBe('/login');
+            expect(wrapper.find('[data-test=popup-close]').exists()).toBe(true);
+            expect(inertia.visits).toEqual([]);
+        });
     });
 
     it('does not render the join steps when arriving from a party', () => {
