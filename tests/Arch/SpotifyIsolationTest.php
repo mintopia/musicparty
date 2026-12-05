@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\WebPlayerController;
+use App\Http\Middleware\RecordHttpRequestDuration;
 use App\Models\Party;
 use App\Models\User;
 use App\Providers\PrometheusServiceProvider;
@@ -24,6 +25,7 @@ arch('the Spotify SDK, gateway and payload helper are only used by the Spotify M
         SpotifyPayload::class,
         WebPlayerController::class,
         PrometheusServiceProvider::class,
+        RecordHttpRequestDuration::class,
     ]);
 
 arch('Party and User hold no Spotify client code')

@@ -47,6 +47,7 @@ class PlaybackSync
         protected MusicProviderFactory $providers,
         protected QueueSelector $selector,
         protected PlaybackStatus $status,
+        protected PlayerReportMetrics $reportMetrics,
     ) {}
 
     /**
@@ -54,17 +55,17 @@ class PlaybackSync
      */
     public function sync(Party $party, PlaybackSource $source = PlaybackSource::Polling, bool $force = false): bool
     {
-        return $this->withLock($party, function () use ($party, $source, $force): void {
+        $locked = $this->withLock($party, fn () => $this->reportMetrics->measure($source, function () use ($party, $source, $force): string {
             Log::info("{$party}: Updating state");
             if (! $force && $party->hasFreshPushedPlayback()) {
                 Log::debug("{$party}: Pushed playback state is fresh, not polling");
 
-                return;
+                return PlayerReportMetrics::STALE;
             }
             if (! $force && $party->poll && $party->updatedWithinDebounce()) {
                 Log::debug("{$party}: Already updated state recently");
 
-                return;
+                return PlayerReportMetrics::THROTTLED;
             }
 
             $progressOnly = false;
@@ -72,7 +73,7 @@ class PlaybackSync
                 if ($this->providers->partyNeedsRelink($party)) {
                     Log::debug("{$party}: Provider needs re-linking, skipping update");
 
-                    return;
+                    return PlayerReportMetrics::FAILED;
                 }
 
                 $provider = $this->providers->forParty($party, Purpose::Control);
@@ -86,7 +87,14 @@ class PlaybackSync
                     $this->touchLastUpdated($party);
                 }
             }
-        });
+
+            return $progressOnly ? PlayerReportMetrics::HEARTBEAT : PlayerReportMetrics::APPLIED;
+        }));
+        if (! $locked) {
+            $this->reportMetrics->record($source, PlayerReportMetrics::LOCK_LOST);
+        }
+
+        return $locked;
     }
 
     /**
@@ -96,10 +104,12 @@ class PlaybackSync
      * Returns false when the lock could not be acquired in time.
      *
      * @param  PlaybackState|callable(): ?PlaybackState  $state
+     * @param  PlaybackSource|null  $reportedSource  labels the player report metrics; required for a lazily mapped state
      */
-    public function apply(Party $party, PlaybackState|callable $state, ?int $receivedAtMs = null): bool
+    public function apply(Party $party, PlaybackState|callable $state, ?int $receivedAtMs = null, ?PlaybackSource $reportedSource = null): bool
     {
-        return $this->withLock($party, function () use ($party, $state, $receivedAtMs): void {
+        $reportedSource ??= $state instanceof PlaybackState ? $state->source : PlaybackSource::Polling;
+        $locked = $this->withLock($party, fn () => $this->reportMetrics->measure($reportedSource, function () use ($party, $state, $receivedAtMs): string {
             $party->refresh();
             $receivedKey = "party-pushed-received:{$party->id}";
             $lastReceivedMs = Cache::get($receivedKey);
@@ -107,29 +117,36 @@ class PlaybackSync
             if ($receivedAtMs !== null && $lastReceivedMs !== null && $receivedAtMs < $lastReceivedMs) {
                 Log::debug("{$party}: Dropping pushed frame received before the last applied one");
 
-                return;
+                return PlayerReportMetrics::STALE;
             }
 
             $state = is_callable($state) ? $state() : $state;
             if ($state === null) {
-                return;
+                return PlayerReportMetrics::FAILED;
             }
             if ($state->source === PlaybackSource::Encore && ! $state->isActive() && ! $party->isEncoreActive()) {
                 Log::debug("{$party}: Dropping inactive Encore state, Encore is not the active player");
 
-                return;
+                return PlayerReportMetrics::STALE;
             }
             if ($this->isStaleOrdered($party, $state)) {
                 Log::debug("{$party}: Dropping stale-ordered playback state from {$state->source->value}");
 
-                return;
+                return PlayerReportMetrics::STALE;
             }
 
-            $this->applyState($party, $this->providers->forParty($party, Purpose::Control), $state);
+            $progressOnly = $this->applyState($party, $this->providers->forParty($party, Purpose::Control), $state);
             if ($receivedAtMs !== null) {
                 Cache::put($receivedKey, $receivedAtMs, self::RECEIVED_ORDER_SECONDS);
             }
-        }, self::PUSHED_WAIT_SECONDS);
+
+            return $progressOnly ? PlayerReportMetrics::HEARTBEAT : PlayerReportMetrics::APPLIED;
+        }), self::PUSHED_WAIT_SECONDS);
+        if (! $locked) {
+            $this->reportMetrics->record($reportedSource, PlayerReportMetrics::LOCK_LOST);
+        }
+
+        return $locked;
     }
 
     /**

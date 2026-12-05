@@ -20,6 +20,11 @@ class WebPlayerStateMapper implements PushedStateMapper
         return 'private-webplayer.';
     }
 
+    public function source(): PlaybackSource
+    {
+        return PlaybackSource::WebPlayer;
+    }
+
     public function map(Party $party, string $event, array $data): ?PlaybackState
     {
         if ($event !== self::EVENT || ! $party->active) {
