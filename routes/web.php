@@ -22,6 +22,7 @@ use App\Http\Controllers\PartyModsController;
 use App\Http\Controllers\PartyNotificationController;
 use App\Http\Controllers\PartyRequestsToggleController;
 use App\Http\Controllers\PartySearchController;
+use App\Http\Controllers\PopupLoginController;
 use App\Http\Controllers\ThemeStylesheetController;
 use App\Http\Controllers\UpcomingSongController;
 use App\Http\Controllers\UserController;
@@ -133,8 +134,8 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 });
 
-Route::get('login/{socialprovider:code}/popup', [UserController::class, 'login_popup'])->name('login.popup.start');
-Route::post('login/popup/redeem', [UserController::class, 'login_popup_redeem'])->name('login.popup.redeem');
+Route::get('login/{socialprovider:code}/popup', [PopupLoginController::class, 'start'])->name('login.popup.start');
+Route::post('login/popup/redeem', [PopupLoginController::class, 'redeem'])->name('login.popup.redeem');
 
 Route::middleware('guest')->group(function () {
     Route::get('login', [UserController::class, 'login'])->name('login');

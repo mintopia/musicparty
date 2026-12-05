@@ -47,6 +47,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -66,8 +67,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $embedSessionDefaults = Arr::only((array) config('session'), ['same_site', 'secure', 'partitioned']);
         $this->app->scoped(ActiveTheme::class);
-        $this->app->singleton(EmbedPolicy::class);
+        $this->app->singleton(EmbedPolicy::class, fn (): EmbedPolicy => new EmbedPolicy($embedSessionDefaults));
         $this->app->tag([WebPlayerStateMapper::class], 'pushed-state-mappers');
         $this->app->bind(PushedStateRouter::class, fn (): PushedStateRouter => new PushedStateRouter($this->app->tagged('pushed-state-mappers')));
         $this->app->tag(EncoreStateMapper::class, 'pushed-state-mappers');
@@ -104,8 +106,6 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $this->app->make(EmbedPolicy::class);
-
         if (! $this->app->environment('production')) {
             $this->commands([ReviewSeed::class]);
         }

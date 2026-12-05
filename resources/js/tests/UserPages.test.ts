@@ -132,8 +132,11 @@ describe('user pages', () => {
         const popup = popupState as unknown as Window;
         const origin = window.location.origin;
 
-        function setup(open: Window | null = popup) {
+        function setup(open: Window | null = popup, framed = true) {
             inertia.posts.length = 0;
+            if (framed) {
+                Object.defineProperty(window, 'self', {configurable: true, value: {}});
+            }
             const openSpy = vi.spyOn(window, 'open').mockReturnValue(open);
             const wrapper = mount(Login, {props: {providers}});
             return {wrapper, openSpy};
@@ -214,27 +217,20 @@ describe('user pages', () => {
             wrapper.unmount();
         });
 
-        it('falls back to navigation when the popup is blocked', async () => {
-            const assign = vi.fn();
-            Object.defineProperty(window, 'location', {
-                configurable: true,
-                value: {
-                    origin,
-                    set href(value: string) {
-                        assign(value);
-                    },
-                },
-            });
-            const {wrapper, openSpy} = setup(null);
-            await wrapper.find('a.btn-discord').trigger('click');
-            expect(openSpy).toHaveBeenCalledOnce();
-            expect(assign).toHaveBeenCalledWith('/login/discord');
+        it('leaves the login button as a plain link at top level', async () => {
+            const {wrapper, openSpy} = setup(popup, false);
+            const link = wrapper.find('a.btn-discord');
+            expect(link.attributes('href')).toBe('/login/discord');
+            const event = new MouseEvent('click', {bubbles: true, cancelable: true});
+            link.element.dispatchEvent(event);
+            expect(event.defaultPrevented).toBe(false);
+            expect(openSpy).not.toHaveBeenCalled();
+            expect(link.classes()).not.toContain('disabled');
             wrapper.unmount();
         });
 
         it('shows the new tab hint only when framed and the popup closes without a message', async () => {
             vi.useFakeTimers();
-            Object.defineProperty(window, 'self', {configurable: true, value: {}});
             const {wrapper, openSpy} = setup();
             await start(wrapper, openSpy);
             popupState.closed = true;
@@ -248,7 +244,6 @@ describe('user pages', () => {
         });
 
         it('asks for pop-ups instead of navigating the frame when the popup is blocked while framed', async () => {
-            Object.defineProperty(window, 'self', {configurable: true, value: {}});
             const {wrapper, openSpy} = setup(null);
             await wrapper.find('a.btn-discord').trigger('click');
             expect(openSpy).toHaveBeenCalledOnce();
@@ -258,11 +253,12 @@ describe('user pages', () => {
 
         it('does not show the hint when not framed', async () => {
             vi.useFakeTimers();
-            const {wrapper, openSpy} = setup();
-            await start(wrapper, openSpy);
+            const {wrapper, openSpy} = setup(popup, false);
+            await wrapper.find('a.btn-discord').trigger('click');
             popupState.closed = true;
             vi.advanceTimersByTime(600);
             await wrapper.vm.$nextTick();
+            expect(openSpy).not.toHaveBeenCalled();
             expect(wrapper.find('[data-test=login-hint]').exists()).toBe(false);
             wrapper.unmount();
         });

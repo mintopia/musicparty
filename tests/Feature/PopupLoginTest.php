@@ -1,11 +1,14 @@
 <?php
 
 use App\Exceptions\SocialProviderException;
+use App\Http\Responses\Login\PopupLoginResponder;
 use App\Models\LinkedAccount;
 use App\Models\User;
 use App\Services\LoginHandoff;
 use App\Services\SocialProviders\DiscordProvider;
 use App\Services\SocialProviders\SteamProvider;
+use App\Services\UserSignIn;
+use App\Support\PopupLoginSession;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -24,7 +27,7 @@ function popupStartUrl(string $code = 'discord', ?string $nonce = POPUP_NONCE): 
 
 function popupSessionFor(string $provider = 'discord', string $nonce = POPUP_NONCE): array
 {
-    return [LoginHandoff::NONCE_SESSION_KEY => app(LoginHandoff::class)->popupSession($nonce, $provider)];
+    return [PopupLoginSession::KEY => PopupLoginSession::start($nonce, $provider)->toSession()];
 }
 
 function handoffCodeFor(User $user): string
@@ -38,8 +41,8 @@ it('stores the nonce and redirects to the provider when the popup starts', funct
 
     $this->get(popupStartUrl())->assertRedirectContains('provider.test');
 
-    expect(session(LoginHandoff::NONCE_SESSION_KEY))->toMatchArray(['nonce' => POPUP_NONCE, 'provider' => 'discord'])
-        ->and(session(LoginHandoff::NONCE_SESSION_KEY)['expires_at'])->toBeInt();
+    expect(session(PopupLoginSession::KEY))->toMatchArray(['nonce' => POPUP_NONCE, 'provider' => 'discord'])
+        ->and(session(PopupLoginSession::KEY)['expires_at'])->toBeInt();
     $this->assertGuest();
 });
 
@@ -49,7 +52,7 @@ it('starts a steam popup with its own nonce intact', function () {
 
     $this->get(popupStartUrl('steam'));
 
-    expect(session(LoginHandoff::NONCE_SESSION_KEY)['nonce'])->toBe(POPUP_NONCE)
+    expect(session(PopupLoginSession::KEY)['nonce'])->toBe(POPUP_NONCE)
         ->and(session(SteamProvider::NONCE_SESSION_KEY))->toBeString()->toHaveLength(40);
 });
 
@@ -73,7 +76,7 @@ it('rejects an invalid popup nonce', function (?string $nonce) {
 
     $this->get(popupStartUrl('discord', $nonce))->assertStatus(400);
 
-    expect(session(LoginHandoff::NONCE_SESSION_KEY))->toBeNull();
+    expect(session(PopupLoginSession::KEY))->toBeNull();
 })->with([
     'missing' => [null],
     'too short' => ['abc123'],
@@ -94,7 +97,7 @@ it('renders the error page when the provider is not enabled for login', function
             ->where('message', 'Unable to log in')
             ->where('fallbackUrl', route('login')));
 
-    expect(session(LoginHandoff::NONCE_SESSION_KEY))->toBeNull();
+    expect(session(PopupLoginSession::KEY))->toBeNull();
 })->with([
     'auth disabled' => [['auth_enabled' => false]],
     'provider disabled' => [['enabled' => false]],
@@ -122,7 +125,7 @@ it('issues a code without oauth when the popup is already signed in', function (
         });
 
     expect(app(LoginHandoff::class)->redeem($issued)?->is($user))->toBeTrue()
-        ->and(session(LoginHandoff::NONCE_SESSION_KEY))->toBeNull();
+        ->and(session(PopupLoginSession::KEY))->toBeNull();
 });
 
 it('uses the intended url as the fallback for a signed in popup', function () {
@@ -163,7 +166,7 @@ it('renders success with a code and signs the popup session in on callback', fun
 
     $this->assertAuthenticatedAs($account->user);
     expect($account->user->fresh()->last_login)->not->toBeNull()
-        ->and(session(LoginHandoff::NONCE_SESSION_KEY))->toBeNull()
+        ->and(session(PopupLoginSession::KEY))->toBeNull()
         ->and(app(LoginHandoff::class)->redeem($issued)?->is($account->user))->toBeTrue();
 });
 
@@ -363,7 +366,7 @@ it('ignores a popup nonce that is stale', function (string $scenario) {
 
     $this->withSession($session)->get(route('login.return', 'discord'))->assertRedirect(route('home'));
 
-    expect(session(LoginHandoff::NONCE_SESSION_KEY))->toBeNull();
+    expect(session(PopupLoginSession::KEY))->toBeNull();
 })->with(['expired', 'mismatch']);
 
 it('does not hijack a normal redirect login after an abandoned popup', function () {
@@ -407,4 +410,46 @@ it('stores only a hash of the handoff code', function () {
 
     expect(Cache::has('login-handoff:'.$code))->toBeFalse()
         ->and(Cache::has('login-handoff:'.hash('sha256', $code)))->toBeTrue();
+});
+
+it('writes no cache key when a code that was never issued is redeemed', function () {
+    $code = str_repeat('b', 64);
+
+    expect(app(LoginHandoff::class)->redeem($code))->toBeNull()
+        ->and(Cache::has('login-handoff-used:'.hash('sha256', $code)))->toBeFalse()
+        ->and(Cache::has('login-handoff:'.hash('sha256', $code)))->toBeFalse();
+});
+
+it('refuses a suspended user when the popup responder is already signed in', function () {
+    $user = User::factory()->create(['suspended' => true]);
+    $responder = new PopupLoginResponder(PopupLoginSession::start(POPUP_NONCE, 'discord'), app(LoginHandoff::class), app(UserSignIn::class));
+
+    $props = $responder->alreadySignedIn(request(), $user)->toResponse(request())->getOriginalContent()->getData()['page']['props'];
+
+    expect($props['status'])->toBe('error')
+        ->and($props['code'])->toBeNull()
+        ->and($props['message'])->toBe('Your account has been suspended');
+});
+
+it('parses a popup session at the boundary', function (mixed $stored) {
+    expect(PopupLoginSession::fromSession($stored))->toBeNull();
+})->with([
+    'null' => [null],
+    'string' => ['abc'],
+    'missing provider' => [['nonce' => POPUP_NONCE, 'expires_at' => 1]],
+    'bad nonce' => [['nonce' => 'short', 'provider' => 'discord', 'expires_at' => 1]],
+    'string expiry' => [['nonce' => POPUP_NONCE, 'provider' => 'discord', 'expires_at' => 'soon']],
+]);
+
+it('round trips a popup session and checks provider and expiry', function () {
+    $popup = PopupLoginSession::start(POPUP_NONCE, 'discord');
+    $restored = PopupLoginSession::fromSession($popup->toSession());
+
+    expect($restored?->nonce)->toBe(POPUP_NONCE)
+        ->and($restored->isFor('discord'))->toBeTrue()
+        ->and($restored->isFor('steam'))->toBeFalse();
+
+    $this->travel(11)->minutes();
+
+    expect($restored->isFor('discord'))->toBeFalse();
 });

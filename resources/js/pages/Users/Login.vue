@@ -70,17 +70,21 @@ function startPopupLogin(code: string): void {
         'popup,width=500,height=750',
     );
     if (opened === null) {
-        if (embedded) {
-            errorMessage.value = 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.';
-            return;
-        }
-        window.location.href = redirect(code).url;
+        errorMessage.value = 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.';
         return;
     }
     popupWindow = opened;
     busy.value = true;
     window.addEventListener('message', onMessage);
     pollTimer = setInterval(pollClosed, 500);
+}
+
+function onLoginClick(event: MouseEvent, code: string): void {
+    if (!embedded) {
+        return;
+    }
+    event.preventDefault();
+    startPopupLogin(code);
 }
 
 onBeforeUnmount(stopWaiting);
@@ -104,7 +108,7 @@ onBeforeUnmount(stopWaiting);
                     :href="redirect(provider.code).url"
                     :class="[`d-block ms-auto btn btn-${provider.code}`, {disabled: busy}]"
                     :aria-busy="busy"
-                    @click.prevent="startPopupLogin(provider.code)"
+                    @click="onLoginClick($event, provider.code)"
                 >
                     <i :class="`icon ti ti-brand-${provider.code}`"></i>
                     Log in with {{ provider.name }}

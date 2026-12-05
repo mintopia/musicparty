@@ -17,11 +17,16 @@ class ApplyEmbedPolicy
 
         $response = $next($request);
 
+        $frameAncestors = $this->policy->frameAncestors();
+        if ($frameAncestors === null) {
+            return $response;
+        }
+
         $existing = $response->headers->get('Content-Security-Policy');
         if ($existing === null) {
-            $response->headers->set('Content-Security-Policy', $this->policy->frameAncestors());
+            $response->headers->set('Content-Security-Policy', $frameAncestors);
         } elseif (! str_contains(strtolower($existing), 'frame-ancestors')) {
-            $response->headers->set('Content-Security-Policy', rtrim($existing, "; \t").'; '.$this->policy->frameAncestors());
+            $response->headers->set('Content-Security-Policy', rtrim($existing, "; \t").'; '.$frameAncestors);
         }
 
         return $response;

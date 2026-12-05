@@ -47,10 +47,10 @@ it('seeds the setting as a string with a description', function () {
         ->and($setting->description)->not->toBeEmpty();
 });
 
-it('only allows the site itself to frame the app and keeps lax cookies when the list is empty', function () {
+it('sends no frame policy and keeps lax cookies when the list is empty', function () {
     $response = $this->get(route('login'));
 
-    $response->assertHeader('Content-Security-Policy', "frame-ancestors 'self'");
+    $response->assertHeaderMissing('Content-Security-Policy');
     foreach ([sessionCookieName(), 'XSRF-TOKEN'] as $name) {
         $cookie = responseCookie($response, $name);
         expect($cookie->getSameSite())->toBe('lax')->and($cookie->isPartitioned())->toBeFalse();
@@ -89,7 +89,7 @@ it('issues third-party capable cookies over https', function () {
     expect($cookie->getSameSite())->toBe('none')->and($cookie->isSecure())->toBeTrue()->and($cookie->isPartitioned())->toBeTrue();
 });
 
-it('serves the laravel 404 with the restrictive policy when the database is unavailable', function () {
+it('serves the laravel 404 without a frame policy when the database is unavailable', function () {
     embedAllowList('http://lan-portal.local');
     Cache::flush();
     Setting::flushRequestCache();
@@ -104,7 +104,7 @@ it('serves the laravel 404 with the restrictive policy when the database is unav
         DB::purge('unavailable');
     }
 
-    $response->assertNotFound()->assertHeader('Content-Security-Policy', "frame-ancestors 'self'");
+    $response->assertNotFound()->assertHeaderMissing('Content-Security-Policy');
     expect(responseCookie($response, sessionCookieName())->getSameSite())->toBe('lax');
 });
 
@@ -115,9 +115,15 @@ it('restores the configured cookie policy when the list is cleared between reque
     embedAllowList(null);
     $response = $this->get(route('login'));
 
-    $response->assertHeader('Content-Security-Policy', "frame-ancestors 'self'");
+    $response->assertHeaderMissing('Content-Security-Policy');
     $cookie = responseCookie($response, sessionCookieName());
     expect($cookie->getSameSite())->toBe('lax')->and($cookie->isPartitioned())->toBeFalse();
+});
+
+it('leaves an existing policy untouched when the list is empty', function () {
+    Route::middleware(ApplyEmbedPolicy::class)->get('/_csp/plain', fn () => response('ok')->header('Content-Security-Policy', "default-src 'self'"));
+
+    $this->get('/_csp/plain')->assertHeader('Content-Security-Policy', "default-src 'self'");
 });
 
 it('appends frame-ancestors to an existing policy and leaves one that has it', function () {

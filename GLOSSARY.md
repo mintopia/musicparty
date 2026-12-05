@@ -119,3 +119,17 @@ _Avoid_: Plugin, webhook (on its own)
 One kind of Party event that Music Party posts to an address an Owner chose, with its own address and on/off switch. The address decides the format: a Discord address gets Discord messages, anything else gets plain JSON.
 Request Added is sent only for a Request a member made (including an approved Flagged Request), never for Fallback Playlist backfill or mod-created Requests.
 _Avoid_: Discord Notification, Announcement, webhook (on its own), Playback Webhook (that one is inbound)
+
+### Sign-in
+
+**Popup login**:
+Signing in through a provider in a separate browser window, used when Music Party is shown inside another site's frame and the provider refuses to render there. The window hands a Handoff code back to the frame, which signs in with it.
+_Avoid_: OAuth popup, popup auth
+
+**Handoff code**:
+A single-use code, valid for two minutes, that a Popup login window gives the framed page so it can sign in as the same user. Redeeming it twice fails.
+_Avoid_: Login token, ticket
+
+**Embed allowlist**:
+The admin setting listing the sites allowed to show Music Party in a frame. Blank leaves framing unrestricted; listing any site limits framing to those sites and lets them hold a signed-in session in the frame.
+_Avoid_: Frame whitelist, CSP setting

@@ -10,15 +10,10 @@ final readonly class EmbedPolicy
 {
     public const string SETTING = 'embed-allowed-origins';
 
-    private const array SESSION_KEYS = ['same_site', 'secure', 'partitioned'];
-
-    /** @var array<string, mixed> */
-    private array $sessionDefaults;
-
-    public function __construct()
-    {
-        $this->sessionDefaults = array_intersect_key((array) config('session'), array_flip(self::SESSION_KEYS));
-    }
+    /**
+     * @param  array<string, mixed>  $sessionDefaults  the session cookie config as configured, restored whenever embedding is off
+     */
+    public function __construct(private array $sessionDefaults) {}
 
     /**
      * @return list<string>
@@ -31,7 +26,7 @@ final readonly class EmbedPolicy
     }
 
     /**
-     * An unreadable setting counts as an empty list, the most restrictive policy, so error pages never depend on the database.
+     * An unreadable setting counts as an empty list, which leaves framing and cookies as configured, so error pages never depend on the database.
      *
      * @return list<string>
      */
@@ -51,9 +46,11 @@ final readonly class EmbedPolicy
         return $this->allowedOrigins() !== [];
     }
 
-    public function frameAncestors(): string
+    public function frameAncestors(): ?string
     {
-        return implode(' ', ["frame-ancestors 'self'", ...$this->allowedOrigins()]);
+        $origins = $this->allowedOrigins();
+
+        return $origins === [] ? null : implode(' ', ["frame-ancestors 'self'", ...$origins]);
     }
 
     /**
