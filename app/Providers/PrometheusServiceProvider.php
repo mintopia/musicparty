@@ -5,15 +5,26 @@ namespace App\Providers;
 use App\Metrics\MetricsRecorder;
 use App\Metrics\NullMetricsRecorder;
 use App\Metrics\PartyGauges;
+use App\Metrics\QueueMetrics;
 use App\Metrics\RedisMetricsRecorder;
 use App\Metrics\UserGauges;
 use App\Mods\AiRequestReview\AiReviewBreaker;
 use App\Mods\AiRequestReview\AiReviewMetrics;
 use App\Mods\AiRequestReview\AiReviewWait;
 use App\Services\Spotify\SpotifyMetrics;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Events\JobReleasedAfterException;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Prometheus\CollectorRegistry;
 use Prometheus\Storage\Redis;
+use Spatie\Prometheus\Collectors\Horizon\CurrentProcessesPerQueueCollector;
+use Spatie\Prometheus\Collectors\Horizon\CurrentWorkloadCollector;
+use Spatie\Prometheus\Collectors\Horizon\FailedRecentJobsCollector;
+use Spatie\Prometheus\Collectors\Horizon\HorizonStatusCollector;
+use Spatie\Prometheus\Collectors\Horizon\JobsPerMinuteCollector;
 use Spatie\Prometheus\Facades\Prometheus;
 
 class PrometheusServiceProvider extends ServiceProvider
@@ -22,6 +33,7 @@ class PrometheusServiceProvider extends ServiceProvider
     {
         $this->app->scoped(AiReviewWait::class);
         $this->app->scoped(SpotifyMetrics::class);
+        $this->app->scoped(QueueMetrics::class);
 
         $this->app->scoped(CollectorRegistry::class, fn (): CollectorRegistry => new CollectorRegistry($this->redisStorage(), false));
 
@@ -118,6 +130,35 @@ class PrometheusServiceProvider extends ServiceProvider
             ->helpText('AI Request Review tokens by kind, per Party and globally; the party label is empty for the global series')
             ->labels(['party', 'kind'])
             ->value(fn (): array => PartyGauges::samples('ai_review_tokens'));
+
+        $this->registerQueueMetrics();
+    }
+
+    private function registerQueueMetrics(): void
+    {
+        Prometheus::registerCollectorClasses([
+            CurrentWorkloadCollector::class,
+            CurrentProcessesPerQueueCollector::class,
+            HorizonStatusCollector::class,
+            JobsPerMinuteCollector::class,
+            FailedRecentJobsCollector::class,
+        ]);
+
+        Prometheus::addGauge('Horizon queue wait')
+            ->name('horizon_queue_wait_seconds')
+            ->helpText('Estimated seconds to clear each queue')
+            ->label('queue')
+            ->value(fn (): array => QueueMetrics::waitSamples());
+
+        Prometheus::addGauge('Scheduler heartbeat age')
+            ->name('scheduler_heartbeat_age_seconds')
+            ->helpText('Seconds since the scheduler last wrote its heartbeat; absent until the first beat')
+            ->value(fn (): array => QueueMetrics::schedulerHeartbeatSamples());
+
+        Event::listen(JobProcessing::class, fn (JobProcessing $e) => $this->app->make(QueueMetrics::class)->started($e));
+        Event::listen(JobProcessed::class, fn (JobProcessed $e) => $this->app->make(QueueMetrics::class)->processed($e));
+        Event::listen(JobFailed::class, fn (JobFailed $e) => $this->app->make(QueueMetrics::class)->failed($e));
+        Event::listen(JobReleasedAfterException::class, fn (JobReleasedAfterException $e) => $this->app->make(QueueMetrics::class)->released($e));
     }
 
     private function redisStorage(): Redis
