@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Metrics\MetricsRecorder;
+use App\Mods\AiRequestReview\AiReviewWait;
+use App\Services\Spotify\SpotifyMetrics;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/** Records app time: request wall-clock minus Spotify and AI review wait. */
+final class RecordHttpRequestDuration
+{
+    private const string STARTED_AT = '_metrics_started_at';
+
+    private const array BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $request->attributes->set(self::STARTED_AT, hrtime(true));
+
+        return $next($request);
+    }
+
+    public function terminate(Request $request, Response $response): void
+    {
+        $startedAt = $request->attributes->get(self::STARTED_AT);
+
+        if (! is_int($startedAt) || $this->isExcluded($request)) {
+            return;
+        }
+
+        $wall = (hrtime(true) - $startedAt) / 1e9;
+        $waited = app(SpotifyMetrics::class)->waitSeconds() + app(AiReviewWait::class)->seconds();
+
+        app(MetricsRecorder::class)->observe(
+            'http_request_duration_seconds',
+            'HTTP request duration excluding Spotify and AI review wait.',
+            max(0.0, $wall - $waited),
+            [
+                'route' => $request->route()?->getName() ?? 'other',
+                'method' => $request->method(),
+                'status_class' => intdiv($response->getStatusCode(), 100).'xx',
+            ],
+            self::BUCKETS,
+        );
+    }
+
+    private function isExcluded(Request $request): bool
+    {
+        $metrics = trim((string) config('prometheus.urls.default', 'metrics/app'), '/');
+        $horizon = trim((string) config('horizon.path', 'horizon'), '/');
+        $pulse = trim((string) config('pulse.path', 'pulse'), '/');
+
+        return $request->is($metrics, "{$horizon}", "{$horizon}/*", $pulse, "{$pulse}/*", 'webhooks/*', 'broadcasting/auth');
+    }
+}

@@ -52,6 +52,18 @@ final class FakeMetricsRecorder implements MetricsRecorder
         return count(array_filter($this->observations, fn (array $r): bool => $r['name'] === $name));
     }
 
+    /**
+     * @param  array<string, string>  $labels
+     * @return list<float>
+     */
+    public function observedValues(string $name, array $labels = []): array
+    {
+        return array_values(array_column(
+            array_filter($this->observations, fn (array $r): bool => $r['name'] === $name && $r['labels'] === $labels),
+            'value',
+        ));
+    }
+
     public function assertNothingRecorded(): void
     {
         Assert::assertSame([], $this->increments);
