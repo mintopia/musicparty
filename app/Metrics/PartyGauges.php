@@ -105,7 +105,7 @@ final class PartyGauges
     /**
      * @return array<int, string> party id => code
      */
-    private static function activePartyCodes(): array
+    public static function activePartyCodes(): array
     {
         $since = now()->subHours(max(1, TuningSetting::int(TuningSetting::METRICS_PARTY_ACTIVITY_HOURS)));
 

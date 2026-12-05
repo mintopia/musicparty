@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Metrics\MetricsRecorder;
 use App\Metrics\NullMetricsRecorder;
 use App\Metrics\PartyGauges;
+use App\Metrics\PlayerGauges;
 use App\Metrics\RedisMetricsRecorder;
 use App\Metrics\UserGauges;
 use App\Mods\AiRequestReview\AiReviewBreaker;
@@ -118,6 +119,18 @@ class PrometheusServiceProvider extends ServiceProvider
             ->helpText('AI Request Review tokens by kind, per Party and globally; the party label is empty for the global series')
             ->labels(['party', 'kind'])
             ->value(fn (): array => PartyGauges::samples('ai_review_tokens'));
+
+        Prometheus::addGauge('Party player last report')
+            ->name('party_player_last_report_timestamp')
+            ->helpText('Unix time of the last player report applied for each recently active Party')
+            ->labels(['party'])
+            ->value(fn (): array => PlayerGauges::samples('last_report'));
+
+        Prometheus::addGauge('Parties by player')
+            ->name('parties_by_player')
+            ->helpText('Recently active Parties by the source of their last player report; none when no report was applied')
+            ->labels(['source'])
+            ->value(fn (): array => PlayerGauges::samples('by_player'));
     }
 
     private function redisStorage(): Redis
