@@ -236,10 +236,27 @@ describe('user pages', () => {
             popupState.closed = true;
             vi.advanceTimersByTime(600);
             await wrapper.vm.$nextTick();
+            expect(wrapper.find('[data-test=login-hint]').exists()).toBe(false);
+            vi.advanceTimersByTime(1100);
+            await wrapper.vm.$nextTick();
             expect(wrapper.find('[data-test=login-hint]').text()).toContain('Sign-in window closed');
             expect(wrapper.find('[data-test=login-hint] a').attributes('href')).toBe('/');
             expect(wrapper.find('[data-test=login-hint] a').attributes('rel')).toBe('noopener');
             expect(wrapper.find('a.btn-discord').classes()).not.toContain('disabled');
+            wrapper.unmount();
+        });
+
+        it('still redeems a message that arrives after the poll saw the popup closed', async () => {
+            vi.useFakeTimers();
+            const {wrapper, openSpy} = setup();
+            const nonce = await start(wrapper, openSpy);
+            popupState.closed = true;
+            vi.advanceTimersByTime(600);
+            send({type: POPUP_LOGIN_MESSAGE_TYPE, status: 'success', code: 'abc', nonce, message: null});
+            vi.advanceTimersByTime(5000);
+            await wrapper.vm.$nextTick();
+            expect(inertia.posts).toEqual([{url: '/login/popup/redeem', data: {code: 'abc'}}]);
+            expect(wrapper.find('[data-test=login-hint]').exists()).toBe(false);
             wrapper.unmount();
         });
 

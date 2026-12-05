@@ -355,6 +355,18 @@ it('regenerates the session on popup mode callback login', function () {
     expect($this->app['session.store']->getId())->not->toBe($sessionId);
 });
 
+it('regenerates the session on redirect callback login and keeps the intended url', function () {
+    $provider = providerFor(DiscordProvider::class, 'discord');
+    LinkedAccount::factory()->create(['social_provider_id' => $provider->id, 'external_id' => 'd1']);
+    fakeRemoteUser('d1', 'a@example.com', ['verified' => true]);
+    $this->withSession(['url.intended' => '/parties']);
+    $sessionId = $this->app['session.store']->getId();
+
+    $this->get(route('login.return', 'discord'))->assertRedirect('/parties');
+
+    expect($this->app['session.store']->getId())->not->toBe($sessionId);
+});
+
 it('ignores a popup nonce that is stale', function (string $scenario) {
     $provider = providerFor(DiscordProvider::class, 'discord');
     LinkedAccount::factory()->create(['social_provider_id' => $provider->id, 'external_id' => 'd1']);

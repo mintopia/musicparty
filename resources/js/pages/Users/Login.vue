@@ -17,6 +17,9 @@ const embedded = window.self !== window.top;
 let popupWindow: Window | null = null;
 let expectedNonce = '';
 let pollTimer: ReturnType<typeof setInterval> | null = null;
+let graceTimer: ReturnType<typeof setTimeout> | null = null;
+
+const CLOSE_GRACE_MS = 1000;
 
 function generateNonce(): string {
     const bytes = new Uint8Array(16);
@@ -29,6 +32,10 @@ function stopWaiting(): void {
     if (pollTimer !== null) {
         clearInterval(pollTimer);
         pollTimer = null;
+    }
+    if (graceTimer !== null) {
+        clearTimeout(graceTimer);
+        graceTimer = null;
     }
     popupWindow = null;
     busy.value = false;
@@ -51,10 +58,16 @@ function onMessage(event: MessageEvent): void {
 }
 
 function pollClosed(): void {
-    if (popupWindow !== null && popupWindow.closed) {
+    if (popupWindow === null || !popupWindow.closed || pollTimer === null) {
+        return;
+    }
+    clearInterval(pollTimer);
+    pollTimer = null;
+    // The popup posts then closes; its message event may still be queued.
+    graceTimer = setTimeout(() => {
         stopWaiting();
         closedWithoutMessage.value = true;
-    }
+    }, CLOSE_GRACE_MS);
 }
 
 function startPopupLogin(code: string): void {

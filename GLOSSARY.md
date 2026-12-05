@@ -37,6 +37,10 @@ _Avoid_: Active, Process the queue and requests
 The area where a manager handles Flagged Requests, Rules and AI reviews. Its tabs are Flagged Requests, Rules and AI reviews.
 _Avoid_: Rules (as the page name), Flagged (as a tab name)
 
+**System votes**:
+A score adjustment a mod such as Whamageddon adds to a Request, stored as `score_adjustment`. It counts in the Request's Score but not its Votes, and the Requests page shows it as "+N system".
+_Avoid_: Bonus votes, fake votes
+
 **Scheduled Request**:
 A Request that a Party owner or moderator has set to play as soon as possible after a given time.
 _Avoid_: Timed request, booking
