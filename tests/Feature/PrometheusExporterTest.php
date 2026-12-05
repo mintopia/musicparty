@@ -4,12 +4,14 @@ use App\Metrics\FakeMetricsRecorder;
 use App\Metrics\MetricsRecorder;
 use App\Metrics\NullMetricsRecorder;
 use App\Metrics\RedisMetricsRecorder;
+use App\Metrics\RedisRegistry;
 use App\Providers\PrometheusServiceProvider;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Support\Facades\Route;
 use Prometheus\CollectorRegistry;
 use Prometheus\Storage\InMemory;
+use Prometheus\Storage\Redis as RedisStorage;
 use Spatie\Prometheus\Http\Controllers\PrometheusMetricsController;
 
 /** A bare client: Laravel's connection would add its own key prefix and never see the metrics keys. */
@@ -22,18 +24,31 @@ function metricsKeys(): array
     return $redis->keys(PrometheusServiceProvider::redisPrefix().'*');
 }
 
+/** Plain Redis-backed registry, independent of how the app binds its own. */
+function redisRegistry(): CollectorRegistry
+{
+    RedisStorage::setPrefix(PrometheusServiceProvider::redisPrefix());
+
+    return new CollectorRegistry(new RedisStorage([
+        'host' => (string) config('database.redis.default.host'),
+        'port' => (int) config('database.redis.default.port'),
+        'database' => (int) config('database.redis.default.database'),
+    ]), false);
+}
+
 function enableMetricsWithRoute(): void
 {
     config(['prometheus.enabled' => true, 'app.version' => '9.9.9']);
     app()->forgetInstance(CollectorRegistry::class);
+    app()->forgetInstance(RedisRegistry::class);
     app()->forgetInstance(MetricsRecorder::class);
     app(PrometheusServiceProvider::class, ['app' => app()])->boot();
     Route::get('/metrics/app', PrometheusMetricsController::class)->name('prometheus.default');
 }
 
 afterEach(function () {
-    app()->forgetInstance(CollectorRegistry::class);
-    app(CollectorRegistry::class)->wipeStorage();
+    app()->forgetInstance(RedisRegistry::class);
+    app(RedisRegistry::class)->wipeStorage();
 });
 
 it('does not serve the app metrics endpoint under default config', function () {
@@ -91,11 +106,25 @@ it('shows a counter incremented in a queued job on the web endpoint', function (
     };
     $job::dispatchSync();
 
-    app()->forgetInstance(CollectorRegistry::class);
+    app()->forgetInstance(RedisRegistry::class);
     app()->forgetInstance(MetricsRecorder::class);
 
     $this->get('/metrics/app')
         ->assertOk()
+        ->assertSee('musicparty_horizon_jobs_total{queue="default"} 1', false);
+});
+
+it('exports only current gauge series while keeping Redis counters', function () {
+    $stale = redisRegistry();
+    $stale->getOrRegisterGauge('musicparty', 'build_info', 'Music Party version', ['version'])->set(1, ['2.0.0']);
+    $stale->getOrRegisterCounter('musicparty', 'horizon_jobs_total', 'Jobs run', ['queue'])->inc(['default']);
+
+    enableMetricsWithRoute();
+
+    $this->get('/metrics/app')
+        ->assertOk()
+        ->assertSee('musicparty_build_info{version="9.9.9"} 1', false)
+        ->assertDontSee('version="2.0.0"', false)
         ->assertSee('musicparty_horizon_jobs_total{queue="default"} 1', false);
 });
 

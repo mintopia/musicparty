@@ -215,7 +215,8 @@ scrape_configs:
 
 `/metrics` is Caddy and FrankenPHP (`caddy_*`, `frankenphp_*`). `/metrics/app` is Music Party's own series, all prefixed
 `musicparty_`. Party activity gauges come from the database (cached 15 seconds); operational counters and histograms
-live in Redis. Per-Party series carry the Party code in `party` and exist only for Parties with a Request, Vote, Played
+live in Redis. Gauges are computed on each scrape and never stored, so a label set that stops being produced (an old
+version, an idle Party) disappears at once; gauge keys left in Redis by older releases are ignored. Per-Party series carry the Party code in `party` and exist only for Parties with a Request, Vote, Played
 Track or Rating in the last 24 hours; the empty `party` label is the global total. No label carries a user, email, IP
 address, track or raw URL. Histograms also export `_bucket`, `_sum` and `_count`. See
 [ADR 0030](docs/adr/0030-app-metrics-endpoint-and-sources.md).

@@ -1,6 +1,7 @@
 <?php
 
 use App\Metrics\MetricsRecorder;
+use App\Metrics\RedisRegistry;
 use App\Models\Party;
 use App\Models\UpcomingSong;
 use App\Providers\PrometheusServiceProvider;
@@ -9,7 +10,6 @@ use App\Services\Music\Data\PlaybackSource;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Laravel\Horizon\Contracts\WorkloadRepository;
-use Prometheus\CollectorRegistry;
 use Spatie\Prometheus\Http\Controllers\PrometheusMetricsController;
 
 /**
@@ -33,9 +33,9 @@ it('lists every README metric in /metrics/app and every counter and histogram in
     expect(count($metrics))->toBeGreaterThan(40);
 
     config(['prometheus.enabled' => true, 'app.version' => '9.9.9']);
-    app()->forgetInstance(CollectorRegistry::class);
+    app()->forgetInstance(RedisRegistry::class);
     app()->forgetInstance(MetricsRecorder::class);
-    app(CollectorRegistry::class)->wipeStorage();
+    app(RedisRegistry::class)->wipeStorage();
     app(PrometheusServiceProvider::class, ['app' => app()])->boot();
     Route::get('/metrics/app', PrometheusMetricsController::class)->name('prometheus.default');
 
@@ -69,7 +69,7 @@ it('lists every README metric in /metrics/app and every counter and histogram in
         array_map(fn (array $m): string => $m['name'], $metrics),
         fn (string $name): bool => ! str_contains((string) $body, "# TYPE musicparty_{$name} "),
     ));
-    app(CollectorRegistry::class)->wipeStorage();
+    app(RedisRegistry::class)->wipeStorage();
 
     expect($missing)->toBe([]);
 });

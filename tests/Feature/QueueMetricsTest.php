@@ -3,6 +3,7 @@
 use App\Jobs\RefreshPartyPlayback;
 use App\Metrics\FakeMetricsRecorder;
 use App\Metrics\MetricsRecorder;
+use App\Metrics\RedisRegistry;
 use App\Providers\PrometheusServiceProvider;
 use App\Services\Dashboard\SystemHealth;
 use Illuminate\Contracts\Queue\Job;
@@ -14,7 +15,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Laravel\Horizon\Contracts\WorkloadRepository;
-use Prometheus\CollectorRegistry;
 use Spatie\Prometheus\Http\Controllers\PrometheusMetricsController;
 
 function fakeQueueJob(string $name = RefreshPartyPlayback::class, string $queue = 'partyupdates'): Job
@@ -32,14 +32,14 @@ beforeEach(function () {
     $this->metrics = new FakeMetricsRecorder;
     app()->instance(MetricsRecorder::class, $this->metrics);
     config(['prometheus.enabled' => true]);
-    app()->forgetInstance(CollectorRegistry::class);
+    app()->forgetInstance(RedisRegistry::class);
     app(PrometheusServiceProvider::class, ['app' => app()])->boot();
     Route::get('/metrics/app', PrometheusMetricsController::class)->name('prometheus.default');
 });
 
 afterEach(function () {
-    app()->forgetInstance(CollectorRegistry::class);
-    app(CollectorRegistry::class)->wipeStorage();
+    app()->forgetInstance(RedisRegistry::class);
+    app(RedisRegistry::class)->wipeStorage();
 });
 
 it('records outcome and duration per job from queue events', function (string $outcome, Closure $finish) {

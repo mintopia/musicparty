@@ -8,6 +8,7 @@ use App\Metrics\PartyGauges;
 use App\Metrics\PlayerGauges;
 use App\Metrics\QueueMetrics;
 use App\Metrics\RedisMetricsRecorder;
+use App\Metrics\RedisRegistry;
 use App\Metrics\ReverbGauges;
 use App\Metrics\ReverbMetrics;
 use App\Metrics\UserGauges;
@@ -23,7 +24,6 @@ use Illuminate\Queue\Events\JobReleasedAfterException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\ParallelTesting;
 use Illuminate\Support\ServiceProvider;
-use Prometheus\CollectorRegistry;
 use Prometheus\Storage\Redis;
 use Spatie\Prometheus\Collectors\Horizon\CurrentProcessesPerQueueCollector;
 use Spatie\Prometheus\Collectors\Horizon\CurrentWorkloadCollector;
@@ -44,10 +44,10 @@ class PrometheusServiceProvider extends ServiceProvider
             $this->app->runningConsoleCommand('reverb:start'),
         ));
 
-        $this->app->scoped(CollectorRegistry::class, fn (): CollectorRegistry => new CollectorRegistry($this->redisStorage(), false));
+        $this->app->scoped(RedisRegistry::class, fn (): RedisRegistry => new RedisRegistry($this->redisStorage(), false));
 
         $this->app->scoped(MetricsRecorder::class, fn ($app): MetricsRecorder => $app['config']->get('prometheus.enabled')
-            ? new RedisMetricsRecorder($app->make(CollectorRegistry::class), (string) $app['config']->get('prometheus.default_namespace'))
+            ? new RedisMetricsRecorder($app->make(RedisRegistry::class), (string) $app['config']->get('prometheus.default_namespace'))
             : new NullMetricsRecorder);
     }
 

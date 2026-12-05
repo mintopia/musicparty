@@ -1,6 +1,6 @@
 <?php
 
-use Spatie\Prometheus\Actions\RenderCollectorsAction;
+use App\Metrics\RenderCollectorsAction;
 
 return [
     /*

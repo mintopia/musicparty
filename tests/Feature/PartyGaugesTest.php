@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AiReviewOutcome;
+use App\Metrics\RedisRegistry;
 use App\Models\AiReview;
 use App\Models\Party;
 use App\Models\PartyMember;
@@ -13,13 +14,12 @@ use App\Support\TuningSetting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Prometheus\CollectorRegistry;
 use Spatie\Prometheus\Http\Controllers\PrometheusMetricsController;
 
 function enablePartyGaugeEndpoint(): void
 {
     config(['prometheus.enabled' => true]);
-    app()->forgetInstance(CollectorRegistry::class);
+    app()->forgetInstance(RedisRegistry::class);
     app(PrometheusServiceProvider::class, ['app' => app()])->boot();
     Route::get('/metrics/app', PrometheusMetricsController::class)->name('prometheus.default');
 }
@@ -49,7 +49,7 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    app()->forgetInstance(CollectorRegistry::class);
+    app()->forgetInstance(RedisRegistry::class);
 });
 
 it('exports each party gauge per recently active party and globally with help text', function () {
