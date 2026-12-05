@@ -143,6 +143,12 @@ class SettingsSeeder extends Seeder
                 'validation' => 'required|integer|min:1|max:3650',
                 'description' => 'Days AI Request Review history is kept before it is pruned',
             ],
+            TuningSetting::METRICS_PARTY_ACTIVITY_HOURS => (object) [
+                'name' => 'Metrics party activity window',
+                'type' => SettingType::stInteger,
+                'validation' => 'required|integer|min:1|max:720',
+                'description' => 'Hours of Request, Vote, Played Track or Rating activity that keep a Party in the Prometheus per-Party gauges',
+            ],
         ];
         foreach ($settings as $code => $setting) {
             $this->updateSetting($code, $setting);

@@ -77,4 +77,5 @@ it('rejects out of range tuning values', function (string $code, mixed $value) {
     'zero burst' => [TuningSetting::SEARCH_BURST, 0],
     'non-numeric timeout' => [TuningSetting::SPOTIFY_TIMEOUT_SECONDS, 'soon'],
     'negative retention' => [TuningSetting::AI_REVIEW_RETENTION_DAYS, -1],
+    'zero metrics window' => [TuningSetting::METRICS_PARTY_ACTIVITY_HOURS, 0],
 ]);

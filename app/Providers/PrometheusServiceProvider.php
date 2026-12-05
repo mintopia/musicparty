@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Metrics\MetricsRecorder;
 use App\Metrics\NullMetricsRecorder;
+use App\Metrics\PartyGauges;
 use App\Metrics\RedisMetricsRecorder;
 use App\Metrics\UserGauges;
 use App\Mods\AiRequestReview\AiReviewBreaker;
@@ -57,6 +58,66 @@ class PrometheusServiceProvider extends ServiceProvider
             ->helpText('1 while the shared Spotify 429 backoff is on, per application')
             ->labels(['application'])
             ->value(fn (): array => SpotifyMetrics::backoffSamples());
+
+        Prometheus::addGauge('Party requests')
+            ->name('party_requests_total')
+            ->helpText('Requests made, per Party and globally; the party label is empty for the global series')
+            ->labels(['party'])
+            ->value(fn (): array => PartyGauges::samples('requests_total'));
+
+        Prometheus::addGauge('Party requests waiting')
+            ->name('party_requests_waiting')
+            ->helpText('Requests not yet Sent to Player, per Party and globally; the party label is empty for the global series')
+            ->labels(['party'])
+            ->value(fn (): array => PartyGauges::samples('requests_waiting'));
+
+        Prometheus::addGauge('Party requests flagged')
+            ->name('party_requests_flagged')
+            ->helpText('Waiting Requests flagged for moderation, per Party and globally; the party label is empty for the global series')
+            ->labels(['party'])
+            ->value(fn (): array => PartyGauges::samples('requests_flagged'));
+
+        Prometheus::addGauge('Party votes')
+            ->name('party_votes')
+            ->helpText('Votes on Requests by direction, per Party and globally; the party label is empty for the global series')
+            ->labels(['party', 'direction'])
+            ->value(fn (): array => PartyGauges::samples('votes'));
+
+        Prometheus::addGauge('Party tracks sent')
+            ->name('party_tracks_sent')
+            ->helpText('Requests Sent to Player, per Party and globally; the party label is empty for the global series')
+            ->labels(['party'])
+            ->value(fn (): array => PartyGauges::samples('tracks_sent'));
+
+        Prometheus::addGauge('Party tracks played')
+            ->name('party_tracks_played')
+            ->helpText('Played Tracks, including Fallback Tracks, by whether they were requested, per Party and globally; the party label is empty for the global series')
+            ->labels(['party', 'requested'])
+            ->value(fn (): array => PartyGauges::samples('tracks_played'));
+
+        Prometheus::addGauge('Party ratings')
+            ->name('party_ratings')
+            ->helpText('Ratings of Played Tracks by direction, per Party and globally; the party label is empty for the global series')
+            ->labels(['party', 'direction'])
+            ->value(fn (): array => PartyGauges::samples('ratings'));
+
+        Prometheus::addGauge('Party party members')
+            ->name('party_members')
+            ->helpText('Party members by role, per Party and globally; the party label is empty for the global series')
+            ->labels(['party', 'role'])
+            ->value(fn (): array => PartyGauges::samples('members'));
+
+        Prometheus::addGauge('Party ai reviews')
+            ->name('party_ai_reviews')
+            ->helpText('AI Request Reviews by outcome, per Party and globally; the party label is empty for the global series')
+            ->labels(['party', 'outcome'])
+            ->value(fn (): array => PartyGauges::samples('ai_reviews'));
+
+        Prometheus::addGauge('Party ai review tokens')
+            ->name('party_ai_review_tokens')
+            ->helpText('AI Request Review tokens by kind, per Party and globally; the party label is empty for the global series')
+            ->labels(['party', 'kind'])
+            ->value(fn (): array => PartyGauges::samples('ai_review_tokens'));
     }
 
     private function redisStorage(): Redis
