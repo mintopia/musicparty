@@ -2,30 +2,50 @@
 
 namespace App\Providers;
 
+use App\Metrics\MetricsRecorder;
+use App\Metrics\NullMetricsRecorder;
+use App\Metrics\RedisMetricsRecorder;
 use Illuminate\Support\ServiceProvider;
-use Spatie\Prometheus\Collectors\Horizon\CurrentMasterSupervisorCollector;
-use Spatie\Prometheus\Collectors\Horizon\CurrentProcessesPerQueueCollector;
-use Spatie\Prometheus\Collectors\Horizon\CurrentWorkloadCollector;
-use Spatie\Prometheus\Collectors\Horizon\FailedJobsPerHourCollector;
-use Spatie\Prometheus\Collectors\Horizon\HorizonStatusCollector;
-use Spatie\Prometheus\Collectors\Horizon\JobsPerMinuteCollector;
-use Spatie\Prometheus\Collectors\Horizon\RecentJobsCollector;
+use Prometheus\CollectorRegistry;
+use Prometheus\Storage\Redis;
 use Spatie\Prometheus\Facades\Prometheus;
 
 class PrometheusServiceProvider extends ServiceProvider
 {
-    public function registerHorizonCollectors(): self
+    public function register(): void
     {
-        Prometheus::registerCollectorClasses([
-            CurrentMasterSupervisorCollector::class,
-            CurrentProcessesPerQueueCollector::class,
-            CurrentWorkloadCollector::class,
-            FailedJobsPerHourCollector::class,
-            HorizonStatusCollector::class,
-            JobsPerMinuteCollector::class,
-            RecentJobsCollector::class,
-        ]);
+        $this->app->scoped(CollectorRegistry::class, fn (): CollectorRegistry => new CollectorRegistry($this->redisStorage(), false));
 
-        return $this;
+        $this->app->scoped(MetricsRecorder::class, fn ($app): MetricsRecorder => $app['config']->get('prometheus.enabled')
+            ? new RedisMetricsRecorder($app->make(CollectorRegistry::class), (string) $app['config']->get('prometheus.default_namespace'))
+            : new NullMetricsRecorder);
+    }
+
+    public function boot(): void
+    {
+        if (! config('prometheus.enabled')) {
+            return;
+        }
+
+        Prometheus::addGauge('Build info')
+            ->name('build_info')
+            ->helpText('Music Party version')
+            ->labels(['version'])
+            ->value(1, [(string) config('app.version')]);
+    }
+
+    private function redisStorage(): Redis
+    {
+        /** @var array<string, mixed> $redis */
+        $redis = config('database.redis.default');
+
+        Redis::setPrefix('musicparty_metrics');
+
+        return new Redis([
+            'host' => $redis['host'],
+            'port' => (int) $redis['port'],
+            'password' => $redis['password'] === 'null' ? null : $redis['password'],
+            'database' => (int) $redis['database'],
+        ]);
     }
 }
