@@ -548,12 +548,25 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Compute app version
+        id: version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$(git describe --tags --always)"
+            version="${version#v}"
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "App version: ${version}"
+
       - name: Find an image already built for this tree
         id: tree
         run: |
           tree=$(git rev-parse "HEAD^{tree}")
           echo "tree=${tree}" >> "$GITHUB_OUTPUT"
-          if docker buildx imagetools inspect "${REGISTRY}/${IMAGE_NAME}:tree-${tree}" >/dev/null 2>&1; then
+          # Tag builds rebuild: a promoted branch image would carry the branch version.
+          if [ "$GITHUB_REF_TYPE" != tag ] && docker buildx imagetools inspect "${REGISTRY}/${IMAGE_NAME}:tree-${tree}" >/dev/null 2>&1; then
             echo "promote=true" >> "$GITHUB_OUTPUT"
             echo "Image for tree ${tree} already exists; promoting it by digest instead of rebuilding"
           else
@@ -596,6 +609,7 @@ jobs:
           context: .
           load: true
           tags: musicparty-secret-audit:ci
+          build-args: APP_VERSION=${{ steps.version.outputs.version }}
           cache-from: type=gha,scope=production
 
       - name: Verify image contains no baked secrets
@@ -611,6 +625,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: APP_VERSION=${{ steps.version.outputs.version }}
           cache-from: type=gha,scope=production
           cache-to: type=gha,scope=production,mode=max
           platforms: linux/amd64,linux/arm64
