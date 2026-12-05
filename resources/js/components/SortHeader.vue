@@ -29,5 +29,9 @@ const href = computed(() => {
 
 <template>
     <Link :href="href" class="mp-sort">{{ title }}</Link>
-    <i v-if="active" class="icon ti" :class="`ti-caret-${orderDirection === 'asc' ? 'up' : 'down'}-filled`"></i>
+    <i
+        v-if="active"
+        class="icon ti"
+        :class="orderDirection === 'asc' ? 'ti-caret-up-filled' : 'ti-caret-down-filled'"
+    ></i>
 </template>

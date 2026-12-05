@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {providerIcon} from '@/lib/providerIcon';
 import {Head, router} from '@inertiajs/vue3';
 import {onBeforeUnmount, ref} from 'vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
@@ -123,7 +124,7 @@ onBeforeUnmount(stopWaiting);
                     :aria-busy="busy"
                     @click="onLoginClick($event, provider.code)"
                 >
-                    <i :class="`icon ti ti-brand-${provider.code}`"></i>
+                    <i :class="`icon ti ${providerIcon(provider.code)}`"></i>
                     Log in with {{ provider.name }}
                 </a>
             </p>

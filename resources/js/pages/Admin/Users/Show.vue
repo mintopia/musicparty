@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {providerIcon} from '@/lib/providerIcon';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import {adminUserCrumbs} from '@/lib/breadcrumbs';
 import {Head, Link} from '@inertiajs/vue3';
@@ -42,8 +43,6 @@ interface PartyRow {
     name: string;
     role: string | null;
 }
-
-const brandIcon = (code: string | null): string => (code === 'spotifysearch' ? 'spotify' : (code ?? ''));
 
 const props = defineProps<{user: ShowUser; accounts: LinkedAccountRow[]; parties: PartyRow[]}>();
 
@@ -186,7 +185,7 @@ const summary = [
                                             <td class="text-nowrap">
                                                 <i
                                                     class="ti mp-provider-icon me-2"
-                                                    :class="`ti-brand-${brandIcon(account.provider_code)}`"
+                                                    :class="providerIcon(account.provider_code)"
                                                     aria-hidden="true"
                                                 ></i
                                                 >{{ account.provider }}
@@ -223,7 +222,7 @@ const summary = [
                                         <span
                                             ><i
                                                 class="ti mp-provider-icon me-2"
-                                                :class="`ti-brand-${brandIcon(account.provider_code)}`"
+                                                :class="providerIcon(account.provider_code)"
                                                 aria-hidden="true"
                                             ></i
                                             >{{ account.provider }}</span

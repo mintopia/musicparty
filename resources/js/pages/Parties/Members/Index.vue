@@ -280,7 +280,7 @@ function confirmBan(): void {
             </div>
             <EmptyState
                 v-else-if="filtered"
-                icon="ti-users-off"
+                icon="ti-user-search"
                 :title="`No members match ${query.trim()}`"
                 description="Remove a filter to see more members."
             >
@@ -291,7 +291,7 @@ function confirmBan(): void {
             </EmptyState>
             <EmptyState
                 v-else
-                icon="ti-users-off"
+                icon="ti-users"
                 title="No members yet"
                 description="People who join this party will appear here."
             />
