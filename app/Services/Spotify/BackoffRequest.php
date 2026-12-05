@@ -25,6 +25,8 @@ class BackoffRequest extends Request
 
     private const array RETRYABLE_STATUSES = [500, 502, 503];
 
+    private bool $retried = false;
+
     /**
      * @param  array<string, mixed>  $options
      */
@@ -65,19 +67,30 @@ class BackoffRequest extends Request
      */
     public function send(string $method, string $url, string|array|object $parameters = [], array $headers = []): array
     {
+        $metrics = app(SpotifyMetrics::class);
+
         $remaining = self::backoffRemaining($this->application);
         if ($remaining > 0) {
+            $metrics->recordBackoffSkipped($this->application, $method, $url);
+
             throw new SpotifyBackoffException($remaining);
         }
+
+        $started = hrtime(true);
+        $this->retried = false;
+        $failure = null;
 
         try {
             return $this->transportWithRetry($method, $url, $parameters, $headers);
         } catch (SpotifyWebAPIException $e) {
+            $failure = $e;
             if ($e->isRateLimited()) {
                 $this->startBackoff($this->retryAfterSeconds());
             }
 
             throw $e;
+        } finally {
+            $metrics->recordCall($this->application, $method, $url, $metrics->resultFor($failure), (hrtime(true) - $started) / 1e9, $this->retried);
         }
     }
 
@@ -98,6 +111,7 @@ class BackoffRequest extends Request
                 throw $e;
             }
 
+            $this->retried = true;
             $this->pauseBeforeRetry();
 
             return $this->transport($method, $url, $parameters, $headers);
