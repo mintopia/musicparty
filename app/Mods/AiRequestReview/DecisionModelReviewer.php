@@ -3,6 +3,7 @@
 namespace App\Mods\AiRequestReview;
 
 use App\Enums\AiReviewCriterion;
+use App\Enums\AiReviewErrorReason;
 use App\Services\Requests\RequestDecision;
 use App\Support\Outbound\EndpointGuard;
 use App\Support\Outbound\UnsafeEndpointException;
@@ -65,7 +66,7 @@ TEXT;
         try {
             $addresses = $this->guard->assertSafe($endpoint, $allowInternal);
         } catch (UnsafeEndpointException $e) {
-            throw new DecisionModelException($e->getMessage(), previous: $e);
+            throw new DecisionModelException($e->getMessage(), AiReviewErrorReason::UnsafeEndpoint, $e);
         }
 
         $payload = $this->payload($model, $guidelines, $state);
@@ -93,7 +94,7 @@ TEXT;
                 ->withOptions($this->guard->pinnedOptions($endpoint, $addresses))
                 ->post($endpoint, $payload);
         } catch (ConnectionException) {
-            throw new DecisionModelException('Decision model request failed to connect or timed out');
+            throw new DecisionModelException('Decision model request failed to connect or timed out', AiReviewErrorReason::Timeout);
         }
 
         $log += ['latency_ms' => $this->log->elapsedMs($startedAt), 'status' => $response->status()];
@@ -148,7 +149,7 @@ TEXT;
     protected function interpret(Response $response, float $confidenceThreshold, array $log = [], ?AiReviewTrace $trace = null): RequestDecision
     {
         if (! $response->successful()) {
-            throw new DecisionModelException("Decision model responded with HTTP {$response->status()}");
+            throw new DecisionModelException("Decision model responded with HTTP {$response->status()}", AiReviewErrorReason::HttpError);
         }
 
         try {

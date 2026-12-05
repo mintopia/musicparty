@@ -3,11 +3,14 @@
 namespace App\Providers;
 
 use App\Console\Review\ReviewSeed;
+use App\Enums\Limiter;
 use App\Enums\Purpose;
 use App\Events\User\SpotifyAccessTokenUpdatedEvent;
 use App\Listeners\BroadcastWebPlayerToken;
 use App\Listeners\DispatchPushedPlaybackState;
 use App\Listeners\MessageLoggedListener;
+use App\Metrics\OperationalMetrics;
+use App\Metrics\ReverbMetrics;
 use App\Models\Party;
 use App\Models\PlayedSong;
 use App\Models\Setting;
@@ -44,6 +47,7 @@ use App\Support\Impersonation;
 use App\Support\TuningSetting;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Queue\Events\JobProcessing;
@@ -55,6 +59,7 @@ use Laravel\Octane\Events\RequestReceived;
 use Laravel\Pulse\Facades\Pulse;
 use Laravel\Reverb\Events\ChannelRemoved;
 use Laravel\Reverb\Events\MessageReceived;
+use Laravel\Reverb\Events\MessageSent;
 use Random\Randomizer;
 use SocialiteProviders\Discord\DiscordExtendSocialite;
 use SocialiteProviders\LaravelPassport\LaravelPassportExtendSocialite;
@@ -135,13 +140,15 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(SpotifyAccessTokenUpdatedEvent::class, BroadcastWebPlayerToken::class);
         Event::listen(MessageReceived::class, DispatchPushedPlaybackState::class);
         Event::listen(ChannelRemoved::class, [DispatchPushedPlaybackState::class, 'handleChannelRemoved']);
+        Event::listen(MessageReceived::class, ReverbMetrics::class.'@handleReceived');
+        Event::listen(MessageSent::class, ReverbMetrics::class.'@handleSent');
 
-        RateLimiter::for('search', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
-        RateLimiter::for('votes', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
-        RateLimiter::for('requests', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('search', fn (Request $request) => $this->metered(Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()), Limiter::Search));
+        RateLimiter::for('votes', fn (Request $request) => $this->metered(Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()), Limiter::Votes));
+        RateLimiter::for('requests', fn (Request $request) => $this->metered(Limit::perMinute(20)->by($request->user()?->id ?: $request->ip()), Limiter::Requests));
         RateLimiter::for('notification-test', fn (Request $request) => Limit::perMinute(6)->by(($request->user()?->id ?: $request->ip()).':'.($request->route('party') instanceof Party ? $request->route('party')->code : '')));
-        RateLimiter::for('join', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
-        RateLimiter::for('webhook-global', fn () => Limit::perMinute(TuningSetting::int(TuningSetting::WEBHOOK_GLOBAL_PER_MINUTE))->by('webhook-global'));
+        RateLimiter::for('join', fn (Request $request) => $this->metered(Limit::perMinute(30)->by($request->ip()), Limiter::Join));
+        RateLimiter::for('webhook-global', fn () => $this->metered(Limit::perMinute(TuningSetting::int(TuningSetting::WEBHOOK_GLOBAL_PER_MINUTE))->by('webhook-global'), Limiter::Webhooks));
         RateLimiter::for('playback', fn (Request $request) => Limit::perMinute(30)->by(($request->user()?->id ?: $request->ip()).':'.($request->route('party') instanceof Party ? $request->route('party')->code : '')));
 
         view()->composer('app', function ($view) {
@@ -155,5 +162,17 @@ class AppServiceProvider extends ServiceProvider
             'extra' => $user->getEmail() ?? '',
             'avatar' => $user->avatarUrl() ?? '',
         ]);
+    }
+
+    /**
+     * Counts a hit, then throws what the throttle middleware would have thrown by default.
+     */
+    private function metered(Limit $limit, Limiter $limiter): Limit
+    {
+        return $limit->response(function (Request $request, array $headers) use ($limiter): never {
+            $this->app->make(OperationalMetrics::class)->rateLimitHit($limiter);
+
+            throw new ThrottleRequestsException('Too Many Attempts.', null, $headers);
+        });
     }
 }

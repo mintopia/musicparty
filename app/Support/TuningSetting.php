@@ -24,6 +24,8 @@ final class TuningSetting
 
     public const string AI_REVIEW_RETENTION_DAYS = 'ai-review-retention-days';
 
+    public const string METRICS_PARTY_ACTIVITY_HOURS = 'metrics-party-activity-hours';
+
     /** @var array<string, int|float> */
     public const array DEFAULTS = [
         self::REQUEST_LOCK_WAIT_SECONDS => 10,
@@ -35,6 +37,7 @@ final class TuningSetting
         self::SPOTIFY_TIMEOUT_SECONDS => 8,
         self::SPOTIFY_CONNECT_TIMEOUT_SECONDS => 4,
         self::AI_REVIEW_RETENTION_DAYS => 30,
+        self::METRICS_PARTY_ACTIVITY_HOURS => 24,
     ];
 
     public static function int(string $code): int

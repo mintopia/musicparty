@@ -6,6 +6,7 @@ use App\Enums\Purpose;
 use App\Exceptions\NoActiveDeviceException;
 use App\Exceptions\PlayerRestrictedException;
 use App\Exceptions\ProviderUnavailableException;
+use App\Metrics\OperationalMetrics;
 use App\Models\Party;
 use App\Models\Song;
 use App\Models\UpcomingSong;
@@ -167,6 +168,9 @@ class QueueSelector
         $this->rememberInFlight($party, $track->id);
         $request->queued_at = Carbon::now();
         $request->save();
+        if ($request->user_id === null) {
+            app(OperationalMetrics::class)->fallbackTrackSent();
+        }
         if ($current->history_playlist_id !== null) {
             Log::info("{$party}: Adding {$request->song} to history playlist");
             $provider->appendToPlaylist($current->history_playlist_id, [$track]);

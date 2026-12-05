@@ -115,7 +115,10 @@ class SpotifyGateway
             try {
                 $refreshed = $session->refreshAccessToken($account->refresh_token ?? '');
             } catch (SpotifyWebAPIException $e) {
-                if ($this->isRevokedRefresh($e)) {
+                $revoked = $this->isRevokedRefresh($e);
+                app(SpotifyMetrics::class)->recordTokenRefresh($revoked ? 'revoked' : 'error');
+
+                if ($revoked) {
                     Log::warning("Linked account {$account->id}: Spotify refresh revoked, marking for re-link");
                     $account->needs_relink_at = now();
                     $account->save();
@@ -125,6 +128,8 @@ class SpotifyGateway
 
                 throw $e;
             }
+
+            app(SpotifyMetrics::class)->recordTokenRefresh($refreshed ? 'ok' : 'error');
 
             if (! $refreshed) {
                 throw new SpotifyWebAPIException('Spotify token refresh returned no access token');

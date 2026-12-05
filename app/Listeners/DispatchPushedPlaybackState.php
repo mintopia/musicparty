@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Playback\EncoreConnection;
 use App\Services\Playback\PushedStateRouter;
 use App\Services\Playback\WebPlayerGrants;
+use App\Services\PlayerReportMetrics;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -106,6 +107,7 @@ class DispatchPushedPlaybackState
                 'connection' => $event->connection->id(),
                 'channel' => $channel,
             ]);
+            app(PlayerReportMetrics::class)->record($route[0]->source(), PlayerReportMetrics::THROTTLED);
 
             return;
         }

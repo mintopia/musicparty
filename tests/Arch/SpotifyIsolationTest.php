@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\WebPlayerController;
+use App\Http\Middleware\RecordHttpRequestDuration;
 use App\Models\Party;
 use App\Models\User;
+use App\Providers\PrometheusServiceProvider;
 use App\Support\SpotifyPayload;
 use Symfony\Component\Finder\Finder;
 
@@ -22,6 +24,9 @@ arch('the Spotify SDK, gateway and payload helper are only used by the Spotify M
         'App\Services\Spotify',
         SpotifyPayload::class,
         WebPlayerController::class,
+        RecordHttpRequestDuration::class,
+        PrometheusServiceProvider::class,
+        RecordHttpRequestDuration::class,
     ]);
 
 arch('Party and User hold no Spotify client code')
