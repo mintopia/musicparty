@@ -16,6 +16,17 @@ final class SpotifyMetrics
 
     public function __construct(private readonly MetricsRecorder $metrics) {}
 
+    /**
+     * @return list<array{int, list<string>}>
+     */
+    public static function backoffSamples(): array
+    {
+        return array_map(
+            fn (string $application): array => [BackoffRequest::backoffRemaining($application) > 0 ? 1 : 0, [$application]],
+            self::APPLICATIONS,
+        );
+    }
+
     public function waitSeconds(): float
     {
         return $this->waitSeconds;

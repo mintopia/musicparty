@@ -9,7 +9,6 @@ use App\Metrics\UserGauges;
 use App\Mods\AiRequestReview\AiReviewBreaker;
 use App\Mods\AiRequestReview\AiReviewMetrics;
 use App\Mods\AiRequestReview\AiReviewWait;
-use App\Services\Spotify\BackoffRequest;
 use App\Services\Spotify\SpotifyMetrics;
 use Illuminate\Support\ServiceProvider;
 use Prometheus\CollectorRegistry;
@@ -57,10 +56,7 @@ class PrometheusServiceProvider extends ServiceProvider
             ->name('spotify_backoff_active')
             ->helpText('1 while the shared Spotify 429 backoff is on, per application')
             ->labels(['application'])
-            ->value(fn (): array => array_map(
-                fn (string $application): array => [BackoffRequest::backoffRemaining($application) > 0 ? 1 : 0, [$application]],
-                SpotifyMetrics::APPLICATIONS,
-            ));
+            ->value(fn (): array => SpotifyMetrics::backoffSamples());
     }
 
     private function redisStorage(): Redis

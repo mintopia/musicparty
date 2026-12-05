@@ -108,3 +108,19 @@ it('accumulates wait per request scope', function () {
     expect(app(SpotifyMetrics::class))->not->toBe($metrics)
         ->and(app(SpotifyMetrics::class)->waitSeconds())->toBe(0.0);
 });
+
+it('reports the backoff gauge as 1 per application while backing off and 0 after', function () {
+    expect(SpotifyMetrics::backoffSamples())->toBe([[0, ['spotify']], [0, ['spotifysearch']]]);
+
+    $request = metricsRequest('spotify', [new SpotifyWebAPIException('limited', 429)]);
+    try {
+        $request->send('GET', 'https://api.spotify.com/v1/me');
+    } catch (SpotifyWebAPIException) {
+    }
+
+    expect(SpotifyMetrics::backoffSamples())->toBe([[1, ['spotify']], [0, ['spotifysearch']]]);
+
+    Cache::flush();
+
+    expect(SpotifyMetrics::backoffSamples())->toBe([[0, ['spotify']], [0, ['spotifysearch']]]);
+});
