@@ -6,9 +6,11 @@ use App\Models\Party;
 use App\Models\UpcomingSong;
 use App\Mods\ModExtensions;
 use App\Services\QueueSelector;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 /**
  * Pages through the Party's waiting Requests in the order the selector ranks them. Held Requests (not yet released) sit at
@@ -18,7 +20,13 @@ class QueueListing
 {
     private const int CACHE_SECONDS = 5;
 
-    public function __construct(private readonly QueueSelector $selector, private readonly ModExtensions $mods) {}
+    private const int LOCK_SECONDS = 10;
+
+    public function __construct(
+        private readonly QueueSelector $selector,
+        private readonly ModExtensions $mods,
+        private readonly int $lockWaitSeconds = 2,
+    ) {}
 
     public function position(Party $party, UpcomingSong $request): ?int
     {
@@ -46,7 +54,13 @@ class QueueListing
 
     public static function forget(int $partyId): void
     {
-        Cache::forget(self::cacheKey($partyId));
+        // New generation, not a delete: a recompute already running stores under the dead key instead of resurrecting a stale ranking.
+        Cache::forever(self::generationKey($partyId), (string) Str::uuid7());
+    }
+
+    public static function lockName(int $partyId): string
+    {
+        return "queue-listing:lock:{$partyId}";
     }
 
     /**
@@ -87,7 +101,18 @@ class QueueListing
      */
     private function ranked(Party $party): array
     {
-        return Cache::remember(self::cacheKey($party->id), self::CACHE_SECONDS, fn (): array => self::listed($this->selector->rankedQueue($party, includeHeld: true)));
+        $key = self::cacheKey($party->id);
+        if (($cached = Cache::get($key)) !== null) {
+            return $cached;
+        }
+
+        $remember = fn (): array => Cache::remember($key, self::CACHE_SECONDS, fn (): array => self::listed($this->selector->rankedQueue($party, includeHeld: true)));
+
+        try {
+            return Cache::lock(self::lockName($party->id), self::LOCK_SECONDS)->block($this->lockWaitSeconds, $remember);
+        } catch (LockTimeoutException) {
+            return $remember();
+        }
     }
 
     /**
@@ -116,6 +141,13 @@ class QueueListing
 
     private static function cacheKey(int $partyId): string
     {
-        return "queue-listing:v2:{$partyId}";
+        $generation = Cache::get(self::generationKey($partyId), '0');
+
+        return "queue-listing:v3:{$partyId}:{$generation}";
+    }
+
+    private static function generationKey(int $partyId): string
+    {
+        return "queue-listing:generation:{$partyId}";
     }
 }
