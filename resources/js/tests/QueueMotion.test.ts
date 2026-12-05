@@ -40,8 +40,13 @@ const song = (id: number, extra: Record<string, unknown> = {}) => ({
     ...extra,
 });
 
-function stubMotion(reduced = false): ReturnType<typeof vi.fn> {
-    const animate = vi.fn(() => ({finished: Promise.resolve(), cancel: vi.fn(), id: ''}));
+function stubMotion(reduced = false, {progress = 1, settles = true} = {}): ReturnType<typeof vi.fn> {
+    const animate = vi.fn(() => ({
+        finished: settles ? Promise.resolve() : new Promise(() => undefined),
+        cancel: vi.fn(),
+        id: '',
+        effect: {getComputedTiming: () => ({progress})},
+    }));
     vi.stubGlobal('matchMedia', () => ({matches: reduced}));
     Object.defineProperty(Element.prototype, 'animate', {value: animate, configurable: true, writable: true});
     Object.defineProperty(Element.prototype, 'getAnimations', {value: () => [], configurable: true, writable: true});
@@ -131,7 +136,73 @@ describe('RollingNumber', () => {
         expect(wrapper.element.textContent).toBe('20');
         expect(animate).toHaveBeenCalledTimes(2);
         const columns = wrapper.findAll<HTMLElement>('.odo-col');
-        expect(columns.map((column) => Number(column.element.dataset.idx) % 10)).toEqual([2, 0]);
+        expect(columns.map((column) => column.element.dataset.d)).toEqual(['2', '0']);
+    });
+
+    it('holds one cell per digit at rest and collapses the strip once a roll settles', async () => {
+        stubMotion();
+        const wrapper = mount(RollingNumber, {props: {value: 128}});
+        expect(wrapper.findAll('.odo-col > i')).toHaveLength(3);
+
+        await wrapper.setProps({value: 135});
+        await flushPromises();
+
+        const cells = wrapper.findAll<HTMLElement>('.odo-col > i');
+        expect(cells.map((cell) => cell.element.dataset.d)).toEqual(['1', '3', '5']);
+        expect(wrapper.findAll<HTMLElement>('.odo-col').map((column) => column.element.style.transform)).toEqual([
+            '',
+            '',
+            '',
+        ]);
+    });
+
+    it('rolls a negative score one cell towards zero rather than the long way round', async () => {
+        const animate = stubMotion();
+        const wrapper = mount(RollingNumber, {props: {value: -1}});
+        await wrapper.setProps({value: 0});
+        await wrapper.setProps({value: -2});
+
+        const transforms = animate.mock.calls.map((call) =>
+            (call as unknown as [Keyframe[]])[0].map((frame) => frame.transform),
+        );
+        expect(transforms).toEqual([
+            ['translateY(-2lh)', 'translateY(-1lh)'],
+            ['translateY(-1lh)', 'translateY(-3lh)'],
+        ]);
+    });
+
+    it('settles a column still rolling when a hand-off starts', async () => {
+        stubMotion(false, {progress: 0.5, settles: false});
+        const wrapper = mount(RollingNumber, {props: {value: 14}});
+        await wrapper.setProps({value: 15});
+        setHandoffActive(true);
+        await wrapper.setProps({value: 25});
+        setHandoffActive(false);
+
+        expect(wrapper.findAll<HTMLElement>('.odo-col > i').map((cell) => cell.element.dataset.d)).toEqual(['2', '5']);
+    });
+
+    it('continues an interrupted roll from where it is showing without reading layout', async () => {
+        const animate = stubMotion(false, {progress: 0.5, settles: false});
+        const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect');
+        const style = vi.spyOn(window, 'getComputedStyle');
+        const wrapper = mount(RollingNumber, {props: {value: 5}});
+        await wrapper.setProps({value: 6});
+        await wrapper.setProps({value: 7});
+
+        const [frames] = animate.mock.calls[1] as unknown as [Keyframe[]];
+        expect(frames.map((frame) => frame.transform)).toEqual(['translateY(-1.5lh)', 'translateY(-3lh)']);
+        expect(wrapper.findAll<HTMLElement>('.odo-col > i').map((cell) => cell.element.dataset.d)).toEqual([
+            '4',
+            '5',
+            '6',
+            '7',
+            '8',
+        ]);
+        expect(rect).not.toHaveBeenCalled();
+        expect(style).not.toHaveBeenCalled();
+        rect.mockRestore();
+        style.mockRestore();
     });
 
     it('swaps instantly during a hand-off', async () => {
@@ -142,7 +213,8 @@ describe('RollingNumber', () => {
         setHandoffActive(false);
 
         expect(animate).not.toHaveBeenCalled();
-        expect(Number(wrapper.get<HTMLElement>('.odo-col').element.dataset.idx) % 10).toBe(6);
+        expect(wrapper.get<HTMLElement>('.odo-col').element.dataset.d).toBe('6');
+        expect(wrapper.findAll('.odo-col > i')).toHaveLength(1);
     });
 });
 
