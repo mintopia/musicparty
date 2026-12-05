@@ -97,18 +97,36 @@ it('lists requests in the same order the selector ranks them with a trust bonus'
     expect($listed)->toBe([$high->id, $low->id])->and($picked)->toBe($listed);
 });
 
-it('lists held requests last and flags them as held, without flagging a next request', function () {
+it('lists held requests at their score place and flags them as held', function () {
     $party = dashboardParty();
     $held = dashboardRequest($party, ['score' => 50, 'queued_at' => null, 'not_before' => now()->addHour()]);
     $first = dashboardRequest($party, ['score' => 2, 'queued_at' => null]);
     $second = dashboardRequest($party, ['score' => 1, 'queued_at' => null]);
 
-    $page = app(QueueListing::class)->page($party, 0, 10);
+    $listing = app(QueueListing::class);
+    $page = $listing->page($party, 0, 10);
 
-    expect($page['items']->pluck('id')->all())->toBe([$first->id, $second->id, $held->id])
-        ->and($page['placements'][$first->id])->toHaveKey('held', false)
-        ->and($page['placements'][$second->id])->toHaveKey('held', false)
-        ->and($page['placements'][$held->id])->toHaveKey('held', true);
+    expect($page['items']->pluck('id')->all())->toBe([$held->id, $first->id, $second->id])
+        ->and($page['placements'][$held->id])->toMatchArray(['position' => 1, 'held' => true])
+        ->and($page['placements'][$first->id])->toMatchArray(['position' => 2, 'held' => false])
+        ->and($page['placements'][$second->id])->toMatchArray(['position' => 3, 'held' => false])
+        ->and($listing->placement($party, $held->id))->toMatchArray(['position' => 1, 'held' => true])
+        ->and($listing->position($party, $first))->toBe(2)
+        ->and(app(QueueSelector::class)->pick($party, 1)->pluck('id')->all())->toBe([$first->id]);
+});
+
+it('ranks a scheduled request by score until it is due, then first', function () {
+    $party = dashboardParty();
+    $scheduled = dashboardRequest($party, ['score' => 1, 'queued_at' => null, 'scheduled_for' => now()->addHour(), 'not_before' => now()->addHour()]);
+    $top = dashboardRequest($party, ['score' => 5, 'queued_at' => null]);
+    $low = dashboardRequest($party, ['score' => 0, 'queued_at' => null]);
+
+    expect(app(QueueListing::class)->page($party, 0, 10)['items']->pluck('id')->all())->toBe([$top->id, $scheduled->id, $low->id]);
+
+    QueueListing::forget($party->id);
+    $this->travel(2)->hours();
+
+    expect(app(QueueListing::class)->page($party, 0, 10)['items']->pluck('id')->all())->toBe([$scheduled->id, $top->id, $low->id]);
 });
 
 it('serves the api listing in selector order and rejects an oversized per_page', function () {

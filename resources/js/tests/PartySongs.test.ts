@@ -35,6 +35,7 @@ const row = (id: number, queuedAt: typeof when | null = null) => ({
     imageUrl: '/a.png',
     votes: 2,
     score: 1,
+    scoreAdjustment: 0,
     createdAt: when,
     queuedAt,
     url: `/parties/ABCD/songs/${id}`,
@@ -63,6 +64,20 @@ describe('Party songs index', () => {
     };
 
     beforeEach(() => inertia.get.mockReset());
+
+    it('shows a signed system votes note only when the score adjustment is non-zero', () => {
+        const wrapper = mount(Index, {
+            props: {
+                ...props,
+                songs: paginator([row(1), {...row(2), scoreAdjustment: 3}, {...row(3), scoreAdjustment: -2}]),
+            },
+        });
+        const notes = wrapper.findAll('[data-test="system-votes"]').map((n) => n.text());
+        expect(notes.filter((t) => t === '+3 system').length).toBeGreaterThan(0);
+        expect(notes.filter((t) => t === '-2 system').length).toBeGreaterThan(0);
+        expect(notes.every((t) => t !== '+0 system' && t !== '0 system')).toBe(true);
+        expect(wrapper.findAll('[data-test="song-row"]')[0].find('[data-test="system-votes"]').exists()).toBe(false);
+    });
 
     it('renders the rows with relative times and unsent state', () => {
         const wrapper = mount(Index, {props});

@@ -17,14 +17,12 @@ export function createVersionGuard(): (id: number, version: number | undefined) 
 }
 
 export function sortQueue<T extends LegacyUpcomingSong>(list: T[]): void {
+    const due = (song: T): boolean => Boolean(song.scheduled_for) && !song.held;
     list.sort((alpha, bravo) => {
-        if (Boolean(alpha.held) !== Boolean(bravo.held)) {
-            return alpha.held ? 1 : -1;
+        if (due(alpha) !== due(bravo)) {
+            return due(alpha) ? -1 : 1;
         }
-        if (Boolean(alpha.scheduled_for) !== Boolean(bravo.scheduled_for)) {
-            return alpha.scheduled_for ? -1 : 1;
-        }
-        if (alpha.scheduled_for && bravo.scheduled_for) {
+        if (due(alpha) && due(bravo) && alpha.scheduled_for && bravo.scheduled_for) {
             const byTime = Date.parse(alpha.scheduled_for) - Date.parse(bravo.scheduled_for);
             if (byTime !== 0) {
                 return Math.sign(byTime);

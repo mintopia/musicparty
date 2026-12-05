@@ -6,6 +6,7 @@ use App\Enums\SettingType;
 use App\Models\Setting;
 use App\Services\Artwork\ArtworkUrls;
 use App\Services\Music\MusicProviderFactory;
+use App\Support\EmbedPolicy;
 use App\Support\TuningSetting;
 use Illuminate\Database\Seeder;
 use stdClass;
@@ -52,6 +53,12 @@ class SettingsSeeder extends Seeder
                 'name' => 'Favicon',
                 'validation' => 'sometimes|nullable|string|url:http,https',
                 'description' => 'URL for a favicon to use',
+            ],
+
+            EmbedPolicy::SETTING => (object) [
+                'name' => 'Sites allowed to embed Music Party',
+                'validation' => 'sometimes|nullable|string|max:2000',
+                'description' => 'Origins allowed to show Music Party in a frame, separated by commas or spaces (for example http://lan-portal.local, https://*.example.com). Leave blank and any site may show Music Party in a frame, but signing in inside the frame only works for sites listed here. Listing a site limits framing to the listed sites and makes login cookies third-party capable (SameSite=None; Secure; Partitioned), which needs HTTPS',
             ],
 
             'defaultparty' => (object) [

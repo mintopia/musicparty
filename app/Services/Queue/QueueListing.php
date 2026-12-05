@@ -11,8 +11,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Pages through the Party's waiting Requests in the order the selector ranks them, with held Requests (not yet released)
- * listed after the ready ones and flagged as held.
+ * Pages through the Party's waiting Requests in the order the selector ranks them. Held Requests (not yet released) sit at
+ * their score's place and are flagged as held; a scheduled Request only goes first once it is due.
  */
 class QueueListing
 {
@@ -22,8 +22,7 @@ class QueueListing
 
     public function position(Party $party, UpcomingSong $request): ?int
     {
-        $queue = $this->selector->rankedQueue($party, includeHeld: true);
-        $index = $queue['ready']->concat($queue['held'])->values()->search(fn (UpcomingSong $candidate): bool => $candidate->id === $request->id);
+        $index = array_search($request->id, self::listed($this->selector->rankedQueue($party, includeHeld: true))['order'], true);
 
         return $index === false ? null : $index + 1;
     }
@@ -34,15 +33,14 @@ class QueueListing
     public function placement(Party $party, int $requestId): ?array
     {
         $ranked = $this->ranked($party);
-        $ready = array_search($requestId, $ranked['ready'], true);
-        $held = array_search($requestId, $ranked['held'], true);
-        if ($ready === false && $held === false) {
+        $index = array_search($requestId, $ranked['order'], true);
+        if ($index === false) {
             return null;
         }
 
         return [
-            'position' => $ready !== false ? $ready + 1 : count($ranked['ready']) + $held + 1,
-            'held' => $ready === false,
+            'position' => $index + 1,
+            'held' => in_array($requestId, $ranked['held'], true),
         ] + ($party->weighted ? ['random_order' => true] : []);
     }
 
@@ -57,7 +55,7 @@ class QueueListing
     public function page(Party $party, int $offset, int $limit): array
     {
         $ranked = $this->ranked($party);
-        $ordered = array_merge($ranked['ready'], $ranked['held']);
+        $ordered = $ranked['order'];
         $slice = array_slice($ordered, $offset, $limit);
 
         $loaded = UpcomingSong::query()
@@ -85,22 +83,39 @@ class QueueListing
     }
 
     /**
-     * @return array{ready: list<int>, held: list<int>}
+     * @return array{order: list<int>, held: list<int>}
      */
     private function ranked(Party $party): array
     {
-        return Cache::remember(self::cacheKey($party->id), self::CACHE_SECONDS, function () use ($party): array {
-            $queue = $this->selector->rankedQueue($party, includeHeld: true);
+        return Cache::remember(self::cacheKey($party->id), self::CACHE_SECONDS, fn (): array => self::listed($this->selector->rankedQueue($party, includeHeld: true)));
+    }
 
-            return [
-                'ready' => array_values($queue['ready']->pluck('id')->map(fn ($id): int => (int) $id)->all()),
-                'held' => array_values($queue['held']->pluck('id')->map(fn ($id): int => (int) $id)->all()),
-            ];
-        });
+    /**
+     * @param  array{ready: Collection<int, UpcomingSong>, held: Collection<int, UpcomingSong>, scores: array<int, int>}  $queue
+     * @return array{order: list<int>, held: list<int>}
+     */
+    private static function listed(array $queue): array
+    {
+        $scores = $queue['scores'];
+        $key = fn (UpcomingSong $request, bool $ready): array => [
+            $ready && $request->scheduled_for !== null ? 0 : 1,
+            $ready ? $request->scheduled_for : null,
+            -$scores[$request->id],
+            $request->created_at,
+            $request->id,
+        ];
+        $entries = $queue['ready']->map(fn (UpcomingSong $request): array => [$request, $key($request, true)])
+            ->concat($queue['held']->map(fn (UpcomingSong $request): array => [$request, $key($request, false)]))
+            ->sort(fn (array $a, array $b): int => $a[1] <=> $b[1]);
+
+        return [
+            'order' => array_values($entries->map(fn (array $entry): int => (int) $entry[0]->id)->all()),
+            'held' => array_values($queue['held']->map(fn (UpcomingSong $request): int => (int) $request->id)->all()),
+        ];
     }
 
     private static function cacheKey(int $partyId): string
     {
-        return "queue-listing:{$partyId}";
+        return "queue-listing:v2:{$partyId}";
     }
 }

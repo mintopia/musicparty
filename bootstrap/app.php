@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\ErrorPageResponder;
+use App\Http\Middleware\ApplyEmbedPolicy;
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\EncryptCookies;
 use App\Http\Middleware\EnsureUserIsNotSuspended;
@@ -58,6 +59,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->group('web', [
+            ApplyEmbedPolicy::class,
             EncryptCookies::class,
             AddQueuedCookiesToResponse::class,
             StartSession::class,

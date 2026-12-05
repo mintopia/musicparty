@@ -41,13 +41,15 @@ class Whamageddon
 
             return;
         }
-        $hour = $this->partyNow()->hour;
-        if ($this->quietHours()->contains($hour)) {
+        $upcoming = $this->getUpcomingSong();
+        if ($this->quietHours()->contains($this->partyNow()->hour)) {
             Log::info("{$this->party} Whamageddon: Skipping upvote because it's during quiet hours");
+            if ($upcoming !== null && $upcoming->queued_at === null) {
+                $this->delayPlayback($upcoming);
+            }
 
             return;
         }
-        $upcoming = $this->getUpcomingSong();
         if ($upcoming === null) {
             Log::info("{$this->party} Whamageddon: No upcoming song found, adding to party");
             $this->addToParty();
@@ -73,25 +75,23 @@ class Whamageddon
     protected function delayPlayback(UpcomingSong $upcoming): void
     {
         $now = $this->partyNow();
-        $hour = $now->hour;
         $quiet = $this->quietHours();
-        if (! $quiet->isActive()) {
-            if ($upcoming->not_before) {
+        if (! $quiet->contains($now->hour)) {
+            if ($upcoming->not_before !== null) {
                 $upcoming->not_before = null;
                 $upcoming->save();
+                Log::info("{$this->party} Whamageddon: Quiet hours are over, allowing playback");
             }
 
             return;
         }
-        if ($hour >= 23) {
-            $upcoming->not_before = Carbon::instance($now->startOfDay()->addDay()->hour($quiet->until))->utc();
-            Log::info("{$this->party} Whamageddon: Delaying Playback until {$quiet->until}:00 tomorrow");
-            $upcoming->save();
-        } elseif ($upcoming->not_before && $hour >= $quiet->until) {
-            $upcoming->not_before = null;
-            $upcoming->save();
-            Log::info("{$this->party} Whamageddon: Quiet hours are over, allowing playback");
+        $until = $now->startOfDay()->hour($quiet->until);
+        if ($until <= $now) {
+            $until = $until->addDay();
         }
+        $upcoming->not_before = Carbon::instance($until)->utc();
+        $upcoming->save();
+        Log::info("{$this->party} Whamageddon: Delaying playback until {$quiet->until}:00");
     }
 
     protected function quietHours(): QuietHours

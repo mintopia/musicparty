@@ -5,11 +5,15 @@ namespace App\Http\Controllers;
 use App\Exceptions\SocialProviderException;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\UserSignupRequest;
+use App\Http\Responses\Login\PopupLoginResponder;
+use App\Http\Responses\Login\RedirectLoginResponder;
 use App\Models\Setting;
 use App\Models\SocialProvider;
+use App\Models\User;
 use App\Services\PartyInvite;
 use App\Services\SocialProviders\SpotifyProvider;
-use Carbon\Carbon;
+use App\Services\UserSignIn;
+use App\Support\PopupLoginSession;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,47 +64,44 @@ class UserController extends Controller
         return response()->redirectToRoute('home')->with('successMessage', 'Logged out.');
     }
 
-    public function login_redirect(SocialProvider $socialprovider): RedirectResponse
+    public function login_redirect(Request $request, SocialProvider $socialprovider): RedirectResponse
     {
+        $request->session()->forget(PopupLoginSession::KEY);
         if (! $socialprovider->enabled || ! $socialprovider->auth_enabled) {
-            return response()->redirectToRoute('login')->with('errorMessage', 'Unable to log in');
+            return response()->redirectToRoute('login')->with('errorMessage', UserSignIn::FAILED_MESSAGE);
         }
 
         return $socialprovider->redirect();
     }
 
-    public function login_return(Request $request, SocialProvider $socialprovider): RedirectResponse
+    public function login_return(Request $request, SocialProvider $socialprovider, RedirectLoginResponder $redirectResponder): RedirectResponse|Response
     {
-        if (Auth::hasUser()) {
-            return response()->redirectToIntended(route('home'));
+        $popup = PopupLoginSession::fromSession($request->session()->pull(PopupLoginSession::KEY));
+        $responder = $popup?->isFor($socialprovider->code)
+            ? app()->makeWith(PopupLoginResponder::class, ['popup' => $popup])
+            : $redirectResponder;
+
+        $current = Auth::hasUser() ? $request->user() : null;
+        if ($current instanceof User) {
+            return $responder->alreadySignedIn($request, $current);
         }
         if (! $socialprovider->enabled || ! $socialprovider->auth_enabled) {
-            return response()->redirectToRoute('login')->with('errorMessage', 'Unable to log in');
+            return $responder->failed(UserSignIn::FAILED_MESSAGE);
         }
         try {
             $user = $socialprovider->user();
             if ($user) {
-                if ($user->suspended) {
-                    return response()->redirectToRoute('login')->with('errorMessage', 'Your account has been suspended');
-                }
-                $intended = $request->session()->get('url.intended');
-                Auth::login($user);
-                $user->last_login = Carbon::now();
-                $user->save();
-                $response = response()->redirectToIntended(route('home'));
-                if ($user->first_login && $intended !== null) {
-                    $request->session()->put('url.intended', $intended);
-                }
-
-                return $response;
+                return $user->suspended
+                    ? $responder->failed(UserSignIn::SUSPENDED_MESSAGE)
+                    : $responder->signedIn($request, $user);
             }
         } catch (SocialProviderException $ex) {
-            return response()->redirectToRoute('login')->with('errorMessage', $ex->getMessage());
+            return $responder->failed($ex->getMessage());
         } catch (Exception $ex) {
             Log::error($ex->getMessage());
         }
 
-        return response()->redirectToRoute('login')->with('errorMessage', 'Unable to log in');
+        return $responder->failed(UserSignIn::FAILED_MESSAGE);
     }
 
     public function login(Request $request, PartyInvite $invite): Response
