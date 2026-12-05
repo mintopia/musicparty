@@ -3,11 +3,17 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import RollingNumber from '@/components/RollingNumber.vue';
 import Upcoming from '@/components/Upcoming.vue';
 import {createCoalescer} from '@/lib/coalesce';
+import {legacyAccentStyle} from '@/lib/decoration';
 import {setHandoffActive} from '@/lib/motionGate';
 import {motionEnabled, springSamples, MOVE_SPRING} from '@/lib/springFlip';
 
 const echo = vi.hoisted(() => ({handlers: {} as Record<string, (payload: unknown) => void>}));
 
+vi.mock('@/lib/decoration', async (importOriginal) => {
+    const original = await importOriginal<typeof import('@/lib/decoration')>();
+
+    return {...original, legacyAccentStyle: vi.fn(original.legacyAccentStyle)};
+});
 vi.mock('axios', () => ({default: {request: vi.fn(), get: vi.fn(), isAxiosError: () => false}}));
 vi.mock('@ts-pro/vue-eternal-loading', () => ({
     VueEternalLoading: {props: ['load'], template: '<div></div>'},
@@ -271,27 +277,19 @@ describe('Upcoming reorder motion', () => {
     });
 
     it('re-renders only the row whose song changed when a vote arrives', async () => {
-        const rendered: string[] = [];
         const wrapper = mount(Upcoming, {
             props: {party: 'ABC', initialState: [song(1), song(2), song(3), song(4)]},
             attachTo: document.body,
-            global: {
-                mixins: [
-                    {
-                        updated(this: {$options: {__name?: string}; $props: {song?: {id: number}}}) {
-                            if (this.$options.__name === 'QueueRow') {
-                                rendered.push(String(this.$props.song?.id));
-                            }
-                        },
-                    },
-                ],
-            },
+            // The real TransitionGroup forces every row component to update, so only the row's own render output is skipped.
+            global: {stubs: {TransitionGroup: false}},
         });
+        const accent = vi.mocked(legacyAccentStyle);
+        accent.mockClear();
 
         fire('UpdatedEvent', song(1, {score: 4, version: 1}));
         await flushPromises();
 
-        expect(rendered).toEqual(['1']);
+        expect(accent.mock.calls.map(([track]) => track.id)).toEqual([1]);
         wrapper.unmount();
     });
 });

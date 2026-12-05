@@ -28,6 +28,8 @@ const props = defineProps<{
     menuOpen: boolean;
 }>();
 
+// TransitionGroup forces its row components to update on every parent render, so the template is
+// memoised (v-memo) on everything it reads. Songs are replaced, never mutated, so the reference is enough.
 const emit = defineEmits<{
     vote: [value: number];
     schedule: [event?: MouseEvent];
@@ -56,6 +58,7 @@ function combineArtists(artists: LegacyArtist[] | undefined): string {
 
 <template>
     <div
+        v-memo="[song, position, party, timezone, canManage, canDownvote, isMine, failed, menuOpen]"
         class="list-group-item mp-qrow"
         :class="[
             {'is-mine': isMine, 'mp-failed': failed, 'wham-row': wham},
