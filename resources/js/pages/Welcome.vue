@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {providerIcon} from '@/lib/providerIcon';
 import {Head} from '@inertiajs/vue3';
 import PartyJoinForm from '@/components/PartyJoinForm.vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
@@ -23,7 +24,7 @@ defineProps<{providers: {code: string; name: string}[]}>();
             <p class="text-secondary small">Hosting a party? Log in to create one.</p>
             <p v-for="provider in providers" :key="provider.code">
                 <a :href="redirect(provider.code).url" :class="`d-block ms-auto btn btn-${provider.code}`">
-                    <i :class="`icon ti ti-brand-${provider.code}`"></i>
+                    <i :class="`icon ti ${providerIcon(provider.code)}`"></i>
                     Log in with {{ provider.name }}
                 </a>
             </p>

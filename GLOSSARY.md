@@ -37,6 +37,10 @@ _Avoid_: Active, Process the queue and requests
 The area where a manager handles Flagged Requests, Rules and AI reviews. Its tabs are Flagged Requests, Rules and AI reviews.
 _Avoid_: Rules (as the page name), Flagged (as a tab name)
 
+**Vote**:
+A Party member's up or down on a Request. A Request's Votes plus its System votes make its Score.
+_Avoid_: Like
+
 **System votes**:
 A score adjustment a mod such as Whamageddon adds to a Request, stored as `score_adjustment`. It counts in the Request's Score but not its Votes, and the Requests page shows it as "+N system".
 _Avoid_: Bonus votes, fake votes
@@ -48,6 +52,10 @@ _Avoid_: Timed request, booking
 **Played Track**:
 A history entry recording that a track played in a Party.
 _Avoid_: Played song, history item
+
+**Rating**:
+A Party member's thumbs up or thumbs down on the Played Track that is playing now.
+_Avoid_: Thumbs, Like, Vote
 
 ### Party roles
 
@@ -137,3 +145,9 @@ _Avoid_: Login token, ticket
 **Embed allowlist**:
 The admin setting listing the sites allowed to show Music Party in a frame. Blank leaves framing unrestricted; listing any site limits framing to those sites and lets them hold a signed-in session in the frame.
 _Avoid_: Frame whitelist, CSP setting
+
+### Operations
+
+**Metrics endpoint**:
+The IP-restricted page Prometheus reads Music Party's own numbers from, alongside the web server's metrics.
+_Avoid_: Stats, telemetry

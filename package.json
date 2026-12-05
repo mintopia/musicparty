@@ -8,7 +8,8 @@
         "lint": "eslint .",
         "test": "vitest run",
         "format": "prettier --write resources/js",
-        "format:check": "prettier --check resources/js"
+        "format:check": "prettier --check resources/js",
+        "icons:subset": "node scripts/icons/subset.mjs"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",

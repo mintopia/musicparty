@@ -2,6 +2,8 @@
 
 use App\Jobs\ApplyPushedPlaybackState;
 use App\Listeners\DispatchPushedPlaybackState;
+use App\Metrics\FakeMetricsRecorder;
+use App\Metrics\MetricsRecorder;
 use App\Models\Party;
 use App\Models\PartyMember;
 use App\Models\PartyMemberRole;
@@ -37,6 +39,11 @@ function stateMapper(?PlaybackState $result): PushedStateMapper
         public function channelPrefix(): string
         {
             return 'private-encore.';
+        }
+
+        public function source(): PlaybackSource
+        {
+            return PlaybackSource::Encore;
         }
 
         public function map(Party $party, string $event, array $data): ?PlaybackState
@@ -143,6 +150,7 @@ it('drops client events on a subscribed channel that no mapper owns', function (
 
 it('rate limits client events per channel across connections and recovers after the window', function () {
     Queue::fake();
+    app()->instance(MetricsRecorder::class, $metrics = new FakeMetricsRecorder);
     Party::factory()->create(['code' => 'ABC', 'active' => true]);
     $this->freezeTime();
     $first = ingestConnection('1.1');
@@ -155,6 +163,7 @@ it('rate limits client events per channel across connections and recovers after 
         receive($frame, $i % 2 === 0 ? $first : $second);
     }
     Queue::assertPushed(ApplyPushedPlaybackState::class, 60);
+    $metrics->assertIncremented('player_reports_total', ['source' => 'encore', 'outcome' => 'throttled'], 5);
 
     $this->travel(10)->seconds();
     receive($frame, $first);

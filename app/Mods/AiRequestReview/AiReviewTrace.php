@@ -3,6 +3,7 @@
 namespace App\Mods\AiRequestReview;
 
 use App\Enums\AiReviewCriterion;
+use App\Enums\AiReviewErrorReason;
 use App\Models\Party;
 use App\Models\PartyMember;
 use App\Services\Music\Data\Track;
@@ -36,6 +37,8 @@ final class AiReviewTrace
     public ?string $skipReason = null;
 
     public ?string $errorClass = null;
+
+    public ?AiReviewErrorReason $errorReason = null;
 
     public ?string $errorMessage = null;
 

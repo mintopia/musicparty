@@ -3,6 +3,7 @@
 namespace App\Mods\AiRequestReview;
 
 use App\Enums\AiReviewCriterion;
+use App\Enums\AiReviewErrorReason;
 use App\Models\Party;
 use App\Mods\PartyMods;
 use App\Services\ModSettingsStore;
@@ -60,6 +61,7 @@ class AiRequestReviewRule implements RequestRule
         if ($this->breaker->isOpen($context->party)) {
             Log::warning('AI Request Review skipped: circuit breaker open');
             $trace->skipReason = 'Skipped: the circuit breaker is open after repeated failures';
+            $trace->errorReason = AiReviewErrorReason::BreakerOpen;
 
             return $this->logged(RequestDecision::allow(), $log, $startedAt, 'circuit_open', $trace);
         }
@@ -158,6 +160,7 @@ class AiRequestReviewRule implements RequestRule
         $this->breaker->recordFailure($party);
         $this->log->failure($e, $trace->secret, $log + ['latency_ms' => $this->log->elapsedMs($startedAt)]);
         $trace->errorClass = $e::class;
+        $trace->errorReason = AiReviewErrorReason::fromThrowable($e);
         $trace->errorMessage = $this->log->redact($e->getMessage(), $trace->secret);
 
         return $this->logged(RequestDecision::allow(), $log, $startedAt, 'fail_open_on_error', $trace);

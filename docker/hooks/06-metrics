@@ -15,6 +15,13 @@ handle /metrics {
 	@metrics_denied not remote_ip ${METRICS_ALLOWED_IPS}
 	respond @metrics_denied 404
 	metrics
+}
+@metrics_app_denied {
+	path /metrics/app
+	not remote_ip ${METRICS_ALLOWED_IPS}
+}
+handle @metrics_app_denied {
+	respond 404
 }"
 	export CADDY_SERVER_EXTRA_DIRECTIVES
 fi

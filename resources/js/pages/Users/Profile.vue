@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {providerIcon} from '@/lib/providerIcon';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import {homeCrumbs} from '@/lib/breadcrumbs';
 import {Head, Link, usePage} from '@inertiajs/vue3';
@@ -26,8 +27,6 @@ defineProps<{
 
 const canLinkSpotify = usePage<SharedProps>().props.auth.can.linkSpotify;
 const failedAvatars = reactive(new Set<number>());
-
-const brandIcon = (code: string): string => (code === 'spotifysearch' ? 'spotify' : code);
 </script>
 
 <template>
@@ -78,7 +77,7 @@ const brandIcon = (code: string): string => (code === 'spotifysearch' ? 'spotify
                                     class="avatar avatar-md rounded text-white"
                                     :class="`bg-${account.providerCode}`"
                                 >
-                                    <i :class="`icon ti ti-brand-${brandIcon(account.providerCode)}`"></i>
+                                    <i :class="`icon ti ${providerIcon(account.providerCode)}`"></i>
                                 </span>
                                 <div>
                                     <h3 class="card-title mb-0">{{ account.providerName }}</h3>
@@ -112,7 +111,7 @@ const brandIcon = (code: string): string => (code === 'spotifysearch' ? 'spotify
                     class="btn btn-outline-secondary"
                     :href="linkAccount(provider.code).url"
                 >
-                    <i :class="`icon ti ti-brand-${brandIcon(provider.code)}`"></i>
+                    <i :class="`icon ti ${providerIcon(provider.code)}`"></i>
                     Link {{ provider.name }}
                 </a>
             </div>

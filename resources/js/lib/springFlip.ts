@@ -71,13 +71,13 @@ export function snapshotRows(container: HTMLElement): RowSnapshot {
 function highlightRising(row: HTMLElement): void {
     const tint = 'color-mix(in oklab, var(--tblr-primary) 9%, var(--tblr-body-bg))';
     const edge = 'inset 3px 0 0 var(--tblr-primary)';
-    const resting = getComputedStyle(row).backgroundColor;
     row.style.zIndex = '3';
+    // The last keyframe omits backgroundColor so the row's own colour is the implicit target.
     const animation = row.animate(
         [
             {backgroundColor: tint, boxShadow: edge, offset: 0},
             {backgroundColor: tint, boxShadow: edge, offset: 0.5},
-            {backgroundColor: resting, boxShadow: 'inset 3px 0 0 transparent', offset: 1},
+            {boxShadow: 'inset 3px 0 0 transparent', offset: 1},
         ],
         {duration: 560, easing: 'ease-out'},
     );
@@ -90,6 +90,16 @@ function highlightRising(row: HTMLElement): void {
     animation.finished.then(release, release);
 }
 
+const OFFSCREEN_MARGIN_PX = 200;
+
+function sideOfViewport(top: number): -1 | 0 | 1 {
+    if (top < -OFFSCREEN_MARGIN_PX) {
+        return -1;
+    }
+
+    return top > window.innerHeight + OFFSCREEN_MARGIN_PX ? 1 : 0;
+}
+
 export function playFlip(container: HTMLElement, before: RowSnapshot): void {
     const rows = rowsOf(container);
     const after = rows.map((row) => row.dataset.flipKey as string);
@@ -98,22 +108,33 @@ export function playFlip(container: HTMLElement, before: RowSnapshot): void {
     const rankAfter = new Map(after.filter((key) => survivors.has(key)).map((key, rank) => [key, rank]));
     const easing = springEasing(MOVE_SPRING);
 
+    const moves: Array<{row: HTMLElement; delta: number; rising: boolean}> = [];
     for (const row of rows) {
         const key = row.dataset.flipKey as string;
         const from = before.tops.get(key);
         if (from === undefined) {
             continue;
         }
-        const delta = from - row.getBoundingClientRect().top;
+        const to = row.getBoundingClientRect().top;
+        const delta = from - to;
         if (Math.abs(delta) < 0.5) {
             continue;
         }
+        const fromSide = sideOfViewport(from);
+        if (fromSide !== 0 && fromSide === sideOfViewport(to)) {
+            continue;
+        }
+        moves.push({row, delta, rising: (rankAfter.get(key) ?? 0) < (rankBefore.get(key) ?? 0)});
+    }
+
+    // Every layout read is done above; interleaving animate() calls would force a style recalc per row.
+    for (const {row, delta, rising} of moves) {
         const flip = row.animate([{transform: `translateY(${delta}px)`}, {transform: 'translateY(0)'}], {
             duration: MOVE_SPRING.durationMs,
             easing,
         });
         flip.id = FLIP_ID;
-        if ((rankAfter.get(key) ?? 0) < (rankBefore.get(key) ?? 0)) {
+        if (rising) {
             highlightRising(row);
         }
     }

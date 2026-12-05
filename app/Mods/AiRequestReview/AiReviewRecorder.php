@@ -13,6 +13,8 @@ use Throwable;
 
 class AiReviewRecorder
 {
+    public function __construct(private readonly AiReviewMetrics $metrics) {}
+
     public function record(AiReviewTrace $trace, RequestDecision $decision, float $latencyMs): ?AiReview
     {
         try {
@@ -21,6 +23,8 @@ class AiReviewRecorder
                 RequestOutcome::Flag => AiReviewOutcome::Flag,
                 RequestOutcome::Reject => AiReviewOutcome::Reject,
             });
+
+            $this->metrics->record($trace, $outcome, $latencyMs);
 
             return AiReview::query()->create([
                 'party_id' => $trace->party->id,

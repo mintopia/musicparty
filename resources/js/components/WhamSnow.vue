@@ -1,15 +1,39 @@
 <script setup lang="ts">
+import {onBeforeUnmount, onMounted, ref} from 'vue';
 import snow from '@/../img/snow.svg';
 import snowTv from '@/../img/snow-tv.svg';
 
 defineProps<{light?: boolean}>();
+
+const root = ref<HTMLElement | null>(null);
+const offscreen = ref(false);
+let observer: IntersectionObserver | null = null;
+
+// Compositor animations keep their large layers alive even when scrolled away, so freeze them off-screen.
+onMounted(() => {
+    if (root.value === null || typeof IntersectionObserver === 'undefined') {
+        return;
+    }
+    observer = new IntersectionObserver((entries) => {
+        offscreen.value = !(entries.at(-1)?.isIntersecting ?? true);
+    });
+    observer.observe(root.value);
+});
+onBeforeUnmount(() => observer?.disconnect());
 
 const cssUrl = (value: string): string => `url("${value.replace(/["\\]/g, '\\$&')}")`;
 const style = {'--wham-snow': cssUrl(snow), '--wham-snow-tv': cssUrl(snowTv)};
 </script>
 
 <template>
-    <div class="wham-snow" :class="{'is-light': light}" :style="style" aria-hidden="true" data-test="wham-snow">
+    <div
+        ref="root"
+        class="wham-snow"
+        :class="{'is-light': light, 'is-offscreen': offscreen}"
+        :style="style"
+        aria-hidden="true"
+        data-test="wham-snow"
+    >
         <i></i><i></i><i v-if="!light"></i>
     </div>
 </template>
@@ -29,6 +53,10 @@ const style = {'--wham-snow': cssUrl(snow), '--wham-snow-tv': cssUrl(snowTv)};
     background: var(--wham-snow) var(--x, 0) 0 / var(--t) var(--t) repeat;
     opacity: var(--o);
     animation: wham-drift var(--d) linear infinite;
+}
+
+.wham-snow.is-offscreen i {
+    animation-play-state: paused;
 }
 
 .wham-snow i:nth-child(1) {

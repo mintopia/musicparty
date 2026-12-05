@@ -2,6 +2,7 @@
 import RollingNumber from '@/components/RollingNumber.vue';
 import VoteControl from '@/components/VoteControl.vue';
 import WhamSnow from '@/components/WhamSnow.vue';
+import {formatPlaysAt} from '@/lib/dateFormat';
 import {formatMs} from '@/lib/dashboard';
 import {
     isWhamageddon,
@@ -27,6 +28,8 @@ const props = defineProps<{
     menuOpen: boolean;
 }>();
 
+// TransitionGroup forces its row components to update on every parent render, so the template is
+// memoised (v-memo) on everything it reads. Songs are replaced, never mutated, so the reference is enough.
 const emit = defineEmits<{
     vote: [value: number];
     schedule: [event?: MouseEvent];
@@ -40,6 +43,10 @@ const canWithdraw = computed(
 const wham = computed(() => isWhamageddon(props.song));
 const nextBump = computed(() => nextWhamageddonBump(props.timezone, new Date(), props.song.decoration));
 
+const playsAt = computed(() =>
+    props.song.scheduled_for ? formatPlaysAt(props.song.scheduled_for, props.timezone) : '',
+);
+
 const name = legacyFallbackName(props.song);
 const customFallbackName =
     name === null || name === 'Fallback Track' || name === 'From fallback playlist' ? null : name;
@@ -47,24 +54,14 @@ const customFallbackName =
 function combineArtists(artists: LegacyArtist[] | undefined): string {
     return (artists ?? []).map((artist) => artist.name).join(', ');
 }
-
-function formatPlaysAt(iso: string): string {
-    const day = (value: Date): string => new Intl.DateTimeFormat('en-CA', {timeZone: props.timezone}).format(value);
-    const date = new Date(iso);
-    const time = new Intl.DateTimeFormat(undefined, {timeStyle: 'short', timeZone: props.timezone}).format(date);
-    if (day(date) === day(new Date())) {
-        return time;
-    }
-
-    return `${new Intl.DateTimeFormat(undefined, {month: 'short', day: 'numeric', timeZone: props.timezone}).format(date)}, ${time}`;
-}
 </script>
 
 <template>
     <div
+        v-memo="[song, position, party, timezone, canManage, canDownvote, isMine, failed, menuOpen]"
         class="list-group-item mp-qrow"
         :class="[
-            {'is-mine': isMine, 'mp-failed': failed, 'wham-row': wham},
+            {'is-mine': isMine, 'mp-failed': failed, 'wham-row': wham, 'menu-open': menuOpen},
             ...legacyRowClasses(song)
                 .split(' ')
                 .filter((c) => !['row', 'g-2', 'align-items-center'].includes(c)),
@@ -108,8 +105,8 @@ function formatPlaysAt(iso: string): string {
                     v-if="song.scheduled_for"
                     class="plays-at"
                     data-test="scheduled-time"
-                    :title="`Plays at ${formatPlaysAt(song.scheduled_for)}`"
-                    ><i class="icon ti ti-calendar-time"></i>Plays at {{ formatPlaysAt(song.scheduled_for) }}</span
+                    :title="`Plays at ${playsAt}`"
+                    ><i class="icon ti ti-calendar-time"></i>Plays at {{ playsAt }}</span
                 >
             </div>
             <div v-if="wham" class="wham-sub">
@@ -374,6 +371,14 @@ function formatPlaysAt(iso: string): string {
     padding: 10px var(--mp-space-3);
 }
 
+/* Skip layout and paint for rows far below the fold. The first rows are named for the track hand-off view
+   transition, and an open action menu overflows the row, which paint containment would clip. The
+   placeholder heights are the measured rest heights; `auto` replaces them with the real one once rendered. */
+.mp-qrow:nth-child(n + 13):not(.menu-open) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 84px;
+}
+
 .q-pos {
     grid-area: pos;
     text-align: end;
@@ -525,6 +530,10 @@ function formatPlaysAt(iso: string): string {
 }
 
 @media (max-width: 575px) {
+    .mp-qrow:nth-child(n + 13):not(.menu-open) {
+        contain-intrinsic-size: auto 138px;
+    }
+
     .mp-qrow {
         grid-template-columns: 48px minmax(0, 1fr) auto;
         grid-template-areas:

@@ -2,6 +2,8 @@
 
 namespace App\Services\Artwork;
 
+use App\Enums\ArtworkCacheResult;
+use App\Metrics\OperationalMetrics;
 use App\Support\Outbound\EndpointGuard;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -17,6 +19,8 @@ class ArtworkFetcher
     public const int TIMEOUT_SECONDS = 10;
 
     public const int MAX_BYTES = 5 * 1024 * 1024;
+
+    private const int BYTES_CACHE_SECONDS = 60;
 
     private const int LOCK_SECONDS = 15;
 
@@ -49,7 +53,30 @@ class ArtworkFetcher
     {
         $key = self::key($source);
 
-        return $this->cachedPath($key) ?? $this->fetchOnce($source, $key);
+        $metrics = app(OperationalMetrics::class);
+        $cached = $this->cachedPath($key);
+        if ($cached !== null) {
+            $metrics->artworkCache(ArtworkCacheResult::Hit);
+
+            return $cached;
+        }
+
+        $path = $this->fetchOnce($source, $key);
+        $metrics->artworkCache($path === null ? ArtworkCacheResult::Error : ArtworkCacheResult::Miss);
+
+        return $path;
+    }
+
+    /**
+     * Total size of the cached files, cached briefly because it walks the whole disk.
+     */
+    public static function cachedBytes(): int
+    {
+        return Cache::remember('metrics:artwork-bytes', self::BYTES_CACHE_SECONDS, function (): int {
+            $disk = Storage::disk('artwork');
+
+            return array_sum(array_map($disk->size(...), $disk->allFiles()));
+        });
     }
 
     public function cachedPath(string $key): ?string

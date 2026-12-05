@@ -2,7 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Limiter;
+use App\Metrics\OperationalMetrics;
 use App\Models\Party;
+use App\Services\Music\Data\PlaybackSource;
+use App\Services\PlayerReportMetrics;
 use App\Support\LeakyBucket;
 use App\Support\TuningSetting;
 use Closure;
@@ -23,6 +27,9 @@ class ThrottleWebhookPerParty
         );
 
         if (! $bucket->attempt()) {
+            app(PlayerReportMetrics::class)->record(PlaybackSource::Webhook, PlayerReportMetrics::THROTTLED);
+            app(OperationalMetrics::class)->rateLimitHit(Limiter::Webhooks);
+
             return response('Too Many Requests', Response::HTTP_TOO_MANY_REQUESTS);
         }
 

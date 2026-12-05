@@ -1,0 +1,11 @@
+# App metrics live at /metrics/app, from the database for Party activity and Redis for operations
+
+Caddy already serves its own and FrankenPHP's series at `/metrics` when `METRICS_ALLOWED_IPS` is set. Caddy's `metrics` handler cannot have the app's series appended to it, and merging them through Caddy's admin API would make one scrape depend on both processes.
+
+**A second endpoint, one allow-list.** Laravel serves Music Party's series at `/metrics/app` through `spatie/laravel-prometheus`. Caddy gates it with the same `METRICS_ALLOWED_IPS` check as `/metrics` (`remote_ip`, 404 when denied), because `remote_ip` cannot be spoofed through `X-Forwarded-For` when `TRUSTED_PROXIES` is `*`. Setting the IPs turns both endpoints on; `PROMETHEUS_ALLOWED_IPS` is gone. With no IPs set, every counter and histogram call is a no-op, so an install that doesn't use Prometheus pays no Redis writes. Prometheus scrapes two jobs on the same host.
+
+**Party activity comes from the database; operations are counted live.** Requests, Votes, Played Tracks, Ratings and members are read from the database at scrape time as gauges, cached for 15 seconds, so they stay correct after a Redis flush or restart. Spotify calls, sign-ins, Player reports, AI reviews, jobs and Reverb messages have no complete database record (or theirs is pruned), so they are counters and histograms written to Redis through `promphp`'s Redis adapter. AI reviews are both: global live counters for rates and alerts, and per-Party gauges read from the AI review table, which drop if a Party outlives the AI review retention period. Web, Horizon, Reverb and the scheduler run in separate containers with several Octane workers, so per-process counters would be wrong.
+
+**Labels are bounded.** No label carries a user, email, IP address, track or raw URL. Per-Party series carry the Party code and exist only for Parties with a Request, Vote, Played Track or Rating in the last 24 hours (an admin tuning setting, ADR 0020); older Parties drop out of the scrape and Prometheus keeps their history until retention.
+
+**Request latency excludes outbound calls.** The HTTP histogram records app time per route name: wall-clock time minus time spent waiting on Spotify and AI review calls within the request. Those calls have their own histograms, and Caddy's series still give total time per host.

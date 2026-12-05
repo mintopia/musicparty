@@ -1,18 +1,11 @@
 <script setup lang="ts">
+import {providerIcon} from '@/lib/providerIcon';
 import CopyButton from '@/components/CopyButton.vue';
 import StatePill from '@/components/StatePill.vue';
 import {Link} from '@inertiajs/vue3';
 import type {SocialProviderRow} from '@/lib/adminSettings';
 
 defineProps<{socialProviders: SocialProviderRow[]}>();
-
-const providerIcons: Record<string, string> = {
-    discord: 'ti-brand-discord',
-    spotify: 'ti-brand-spotify',
-    spotifysearch: 'ti-brand-spotify',
-    steam: 'ti-brand-steam',
-    twitch: 'ti-brand-twitch',
-};
 
 function providerStatus(provider: SocialProviderRow): {
     state: 'ok' | 'live' | 'idle' | 'warn';
@@ -61,7 +54,7 @@ function providerStatus(provider: SocialProviderRow): {
                                 <div class="d-flex align-items-center gap-3">
                                     <i
                                         class="icon ti text-secondary"
-                                        :class="providerIcons[provider.code] ?? 'ti-key'"
+                                        :class="providerIcon(provider.code)"
                                         aria-hidden="true"
                                     ></i>
                                     <div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {providerIcon} from '@/lib/providerIcon';
 import EmptyState from '@/components/EmptyState.vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import {adminUserCrumbs} from '@/lib/breadcrumbs';
@@ -199,7 +200,7 @@ function toggleChip(key: string): void {
                                                 :key="index"
                                                 class="ti"
                                                 :class="[
-                                                    `ti-brand-${account.provider}`,
+                                                    providerIcon(account.provider),
                                                     {'is-warn': account.needs_relink},
                                                 ]"
                                                 role="img"
@@ -316,7 +317,7 @@ function toggleChip(key: string): void {
                                                 :key="index"
                                                 class="ti"
                                                 :class="[
-                                                    `ti-brand-${account.provider}`,
+                                                    providerIcon(account.provider),
                                                     {'is-warn': account.needs_relink},
                                                 ]"
                                                 role="img"
@@ -365,7 +366,7 @@ function toggleChip(key: string): void {
                     </div>
                     <EmptyState
                         v-else-if="filtered"
-                        icon="ti-users-off"
+                        icon="ti-user-search"
                         title="No matching users"
                         :description="`Nothing matches ${activeSummary}.`"
                     >
@@ -378,7 +379,7 @@ function toggleChip(key: string): void {
                     </EmptyState>
                     <EmptyState
                         v-else
-                        icon="ti-users-off"
+                        icon="ti-users"
                         title="No users yet"
                         description="Users appear here once they have signed in."
                     />

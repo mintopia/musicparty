@@ -2,6 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Enums\NotificationResult;
+use App\Metrics\OperationalMetrics;
 use App\Models\PartyNotification;
 use App\Services\Notifications\NotificationOutcomes;
 use App\Services\Notifications\NotificationRequestBuilder;
@@ -50,7 +52,7 @@ class DeliverNotification implements ShouldQueue
         $this->onQueue('default');
     }
 
-    public function handle(NotificationRequestBuilder $builder, NotificationSender $sender, NotificationOutcomes $outcomes): void
+    public function handle(NotificationRequestBuilder $builder, NotificationSender $sender, NotificationOutcomes $outcomes, OperationalMetrics $metrics): void
     {
         $notification = $this->notification->fresh(['party']);
         if ($notification === null || ! $notification->isDeliverable()) {
@@ -65,21 +67,25 @@ class DeliverNotification implements ShouldQueue
         try {
             $response = $sender->send($builder->build($notification, $message));
         } catch (UnsafeEndpointException $e) {
+            $metrics->notificationDelivery($notification->event, NotificationResult::Failed);
             $outcomes->failed($notification, $e->getMessage());
 
             return;
         } catch (ConnectionException $e) {
+            $metrics->notificationDelivery($notification->event, NotificationResult::Failed);
             $outcomes->failed($notification, NotificationOutcomes::CONNECTION_ERROR);
 
             throw $e;
         }
 
         if ($response->successful()) {
+            $metrics->notificationDelivery($notification->event, NotificationResult::Sent);
             $outcomes->sent($notification);
 
             return;
         }
 
+        $metrics->notificationDelivery($notification->event, NotificationResult::Failed);
         $outcomes->failed($notification, $outcomes->describe($response), $response);
         if ($outcomes->isGone($notification, $response)) {
             return;

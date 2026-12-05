@@ -25,6 +25,11 @@ class EncoreStateMapper implements PushedStateMapper
         return 'private-encore.';
     }
 
+    public function source(): PlaybackSource
+    {
+        return PlaybackSource::Encore;
+    }
+
     public function map(Party $party, string $event, array $data): ?PlaybackState
     {
         $type = $data['type'] ?? (str_starts_with($event, 'client-') ? substr($event, 7) : $event);

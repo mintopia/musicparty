@@ -1,0 +1,13 @@
+# The Tabler icon font is a committed subset of the icons the sources use
+
+`resources/js/inertia.ts` imported the whole `@tabler/icons-webfont` stylesheet: 5,247 icon rules and a 495 KB woff2 (with a woff and a 1.8 MB ttf also emitted), about 200 KB of the main CSS, plus the full 73 KB filled font behind a hand-kept list of 13 filled rules. The app uses about 120 icons. A typo such as `ti-users-off`, which does not exist in Tabler 3.49, rendered a blank icon with no error.
+
+**`scripts/icons/subset.mjs` generates the subset, and the output is committed.** `npm run icons:subset` scans `resources/js`, `resources/views`, `app`, `config`, `database` and `routes` (not tests, not vendor views) for `ti-*` class names, looks up their codepoints in the installed webfont stylesheets, and runs `pyftsubset` over the outline and filled woff2 files. It writes `resources/fonts/tabler-icons-subset.woff2`, `resources/fonts/tabler-icons-filled-subset.woff2` and `resources/sass/tabler-icons-subset.scss` (the `.ti` base rule copied from Tabler, two `@font-face` blocks, and one `:before` rule per used icon, sorted so the output is deterministic). `inertia.ts` imports only that file. The subset is about 17 KB of woff2 and the main CSS drops by roughly 200 KB.
+
+**Committed, not built in CI or at runtime.** `pyftsubset` is Python (`pip install fonttools brotli`). Committing the output keeps Python and the font tooling out of the Docker build, CI and every contributor's setup, and adds no npm or composer dependency. Only whoever adds or removes an icon needs the tool.
+
+**Adding an icon.** Write the literal class (`ti-flag`, `ti-heart-filled`) in a Vue, TypeScript or PHP source, run `npm run icons:subset`, and commit the regenerated files. Names must be literals in the source so the scan sees them; never build a class from a template string. `SAFELIST` in `scripts/icons/lib.mjs` exists for a name that cannot be spelled out, and is empty. Social provider icons go through `providerIcon()` in `resources/js/lib/providerIcon.ts`, a map of literals, so the dynamic provider code is bounded; a provider without a Tabler glyph (`laravelpassport`) maps to `ti-key`.
+
+**A Vitest guard keeps it honest.** `resources/js/tests/TablerIconSubset.test.ts` uses the same scanner and fails, naming the icon and the file, when a used class does not exist in the full Tabler fonts (a typo) or has no rule in the generated stylesheet (someone forgot to regenerate).
+
+Pin `@tabler/icons-webfont`: codepoints can move between versions, so after an upgrade run `npm run icons:subset` and review the diff. Admin-entered CSS classes (the Whamageddon `css_classes` setting) are free text and are not scanned, so an icon typed there is not guaranteed to exist.

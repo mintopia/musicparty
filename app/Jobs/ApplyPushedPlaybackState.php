@@ -66,7 +66,7 @@ class ApplyPushedPlaybackState implements ShouldQueue
             return $state;
         };
 
-        if ($sync->apply($party, $map, $this->receivedAtMs)) {
+        if ($sync->apply($party, $map, $this->receivedAtMs, $mapper->source())) {
             return;
         }
         if ($this->attempts() < $this->tries) {
