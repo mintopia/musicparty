@@ -1,6 +1,7 @@
 <?php
 
 use App\Events\UpcomingSong\UpdatedEvent;
+use App\Models\Party;
 use App\Models\PartyMember;
 use App\Models\UpcomingSong;
 use App\Mods\ModExtensions;
@@ -9,7 +10,9 @@ use App\Mods\Trust\TrustMod;
 use App\Services\ModDataStore;
 use App\Services\Queue\QueueListing;
 use App\Services\QueueSelector;
+use Illuminate\Cache\Events\CacheMissed;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\Sanctum;
@@ -186,4 +189,65 @@ it('omits the next flag and signals random order for a weighted party', function
 
     expect($page['random_order'])->toBeTrue()
         ->and($page['placements'][$request->id])->toMatchArray(['held' => false, 'random_order' => true]);
+});
+
+it('computes once when another worker fills the cache while this one waits for the lock', function () {
+    Event::fake([UpdatedEvent::class]);
+    $party = dashboardParty();
+    dashboardRequest($party, ['score' => 2, 'queued_at' => null]);
+    $selector = Mockery::spy(app(QueueSelector::class));
+    $selector->shouldReceive('rankedQueue')->passthru();
+    $listing = new QueueListing($selector, app(ModExtensions::class));
+    $other = new QueueListing($selector, app(ModExtensions::class));
+
+    $filled = false;
+    Event::listen(CacheMissed::class, function () use (&$filled, $other, $party): void {
+        if (! $filled) {
+            $filled = true;
+            $other->page($party, 0, 10);
+        }
+    });
+
+    expect($listing->page($party, 0, 10)['total'])->toBe(1);
+    $selector->shouldHaveReceived('rankedQueue')->once();
+});
+
+it('computes directly when the recompute lock cannot be acquired in time', function () {
+    Event::fake([UpdatedEvent::class]);
+    $party = dashboardParty();
+    $request = dashboardRequest($party, ['score' => 2, 'queued_at' => null]);
+    $selector = Mockery::spy(app(QueueSelector::class));
+    $selector->shouldReceive('rankedQueue')->passthru();
+    $listing = new QueueListing($selector, app(ModExtensions::class), lockWaitSeconds: 0);
+
+    $held = Cache::lock(QueueListing::lockName($party->id), 10);
+    expect($held->get())->toBeTrue();
+
+    expect($listing->page($party, 0, 10)['items']->pluck('id')->all())->toBe([$request->id]);
+    $selector->shouldHaveReceived('rankedQueue')->once();
+    $held->release();
+});
+
+it('does not serve a ranking computed before an invalidation that landed mid-recompute', function () {
+    Event::fake([UpdatedEvent::class]);
+    $party = dashboardParty();
+    dashboardRequest($party, ['score' => 2, 'queued_at' => null]);
+    $real = app(QueueSelector::class);
+    $calls = 0;
+    $selector = Mockery::mock(QueueSelector::class);
+    $selector->shouldReceive('rankedQueue')->andReturnUsing(function (Party $party, bool $includeHeld) use ($real, &$calls): array {
+        $calls++;
+        $queue = $real->rankedQueue($party, includeHeld: $includeHeld);
+        if ($calls === 1) {
+            QueueListing::forget($party->id);
+        }
+
+        return $queue;
+    });
+    $listing = new QueueListing($selector, app(ModExtensions::class));
+
+    $listing->page($party, 0, 10);
+    $listing->page($party, 0, 10);
+
+    expect($calls)->toBe(2);
 });

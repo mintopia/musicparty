@@ -121,21 +121,90 @@ describe('Upcoming live updates', () => {
         expect(wrapper.find('[aria-pressed="true"]').exists()).toBe(true);
     });
 
-    it('refetches every loaded page on reconnect', async () => {
-        axiosGet.mockResolvedValue({data: {data: []}});
-        const wrapper = mountQueue(songs(20));
-        axiosGet.mockResolvedValueOnce({data: {data: [song(21)]}});
+    const loadMore = async (wrapper: ReturnType<typeof mountQueue>) => {
         const loader = wrapper.getComponent('[data-test="loader"]') as unknown as {
             vm: {$props: {load: (action: unknown) => Promise<void>}};
         };
-        await loader.vm.$props.load({loaded: vi.fn(), error: vi.fn()});
+        const action = {loaded: vi.fn(), error: vi.fn()};
+        await loader.vm.$props.load(action);
+        return action;
+    };
+
+    it('resyncs with a single request sized to the loaded rows', async () => {
+        const wrapper = mountQueue(songs(20));
+        axiosGet.mockResolvedValueOnce({data: {data: [song(21)]}});
+        await loadMore(wrapper);
         axiosGet.mockClear();
         axiosGet.mockResolvedValue({data: {data: songs(3)}});
 
         echo.reconnect?.();
         await flushPromises();
 
-        expect(axiosGet.mock.calls.map((call) => call[1])).toEqual([{params: {page: 1}}, {params: {page: 2}}]);
+        expect(axiosGet.mock.calls.map((call) => call[1])).toEqual([{params: {page: 1, per_page: 40}}]);
+        expect(order(wrapper)).toEqual([1, 2, 3]);
+    });
+
+    it('caps the resync size at 100 and resumes lazily from the next offset', async () => {
+        const wrapper = mountQueue(songs(20));
+        for (let index = 0; index < 10; index++) {
+            axiosGet.mockResolvedValueOnce({
+                data: {data: Array.from({length: 20}, (_, i) => song(21 + index * 20 + i))},
+            });
+            await loadMore(wrapper);
+        }
+        expect(order(wrapper)).toHaveLength(220);
+        axiosGet.mockClear();
+        axiosGet.mockResolvedValueOnce({data: {data: songs(100)}});
+
+        echo.reconnect?.();
+        await flushPromises();
+        expect(axiosGet.mock.calls.map((call) => call[1])).toEqual([{params: {page: 1, per_page: 100}}]);
+        expect(order(wrapper)).toHaveLength(100);
+
+        axiosGet.mockResolvedValueOnce({data: {data: []}});
+        await loadMore(wrapper);
+        expect(axiosGet.mock.calls[1][1]).toEqual({params: {page: 6}});
+    });
+
+    it('marks the list complete when the resync returns fewer rows than requested', async () => {
+        const wrapper = mountQueue(songs(20));
+        axiosGet.mockResolvedValue({data: {data: songs(5)}});
+
+        echo.reconnect?.();
+        await flushPromises();
+
+        expect(wrapper.find('[data-test="loader"]').exists()).toBe(false);
+    });
+
+    it('shares one request between concurrent loads of the same page', async () => {
+        const wrapper = mountQueue(songs(20));
+        let release: (value: unknown) => void = () => undefined;
+        axiosGet.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+
+        const first = loadMore(wrapper);
+        const second = loadMore(wrapper);
+        release({data: {data: [song(21)]}});
+        const [a, b] = await Promise.all([first, second]);
+
+        expect(axiosGet).toHaveBeenCalledTimes(1);
+        expect(a.loaded).toHaveBeenCalledWith(1, 20);
+        expect(b.loaded).toHaveBeenCalledWith(1, 20);
+        expect(order(wrapper)).toHaveLength(21);
+    });
+
+    it('discards a scroll load that resolves after a resync', async () => {
+        const wrapper = mountQueue(songs(20));
+        let release: (value: unknown) => void = () => undefined;
+        axiosGet.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+        const pending = loadMore(wrapper);
+        axiosGet.mockResolvedValueOnce({data: {data: songs(20)}});
+
+        echo.reconnect?.();
+        await flushPromises();
+        release({data: {data: [song(99)]}});
+        await pending;
+
+        expect(order(wrapper)).not.toContain(99);
     });
 
     it('applies only the newest of overlapping refetches', async () => {

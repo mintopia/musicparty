@@ -30,7 +30,7 @@ return [
 
     'env' => env('APP_ENV', 'production'),
 
-    'version' => env('APP_VERSION', '2.0.0'),
+    'version' => env('APP_VERSION', 'dev'),
 
     /*
     |--------------------------------------------------------------------------

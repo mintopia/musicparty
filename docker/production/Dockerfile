@@ -54,3 +54,7 @@ ENV PUID=1000 \
     LARAVEL_OPTIMIZE=true \
     PHP_MEMORY_LIMIT=512M \
     PHP_OPCACHE_VALIDATE_TIMESTAMPS=0
+
+# Last, so a changed version only invalidates this layer.
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION

@@ -4,26 +4,109 @@ A collaborative music playlist intended for LAN parties and parties. Users
 login with their social credentials (Discord, other OAuth2 providers) and
 can view the queue, search for tracks, upvote and downvote.
 
-## House rules
+<!-- shared-rules:start (source: mintopia/home AGENTS.md; edit there, then copy) -->
+## Shared rules
 
- - Use subagents for tasks.
- - Use multiple subagents in parallel working as a team, with agent messaging
-   to co-ordinate.
- - A subagent whose result runs long writes it to a file under the session
-   scratchpad and sends only a one-line summary plus that path. Never paste full
-   reports, reviews, or findings into an agent message — they flood the lead's
-   context.
- - Subagents must use an appropriate model, defaults:
-   - Explore, Coding, Code Reviews: Sonnet / Terra
-   - Codebase Mapping: jcodemunch MCP and Sonnet / Terra
-   - Reasoning and Planning: Opus / Sol
-   - Trivial, Documentation: Haiku / Luna
- - Explicitly specify the model when starting a subagent.
- - Subagents must use an appropriate subagent type.
- - Do not start a subagent without explicitly setting the model.
- - When building UI to match a mockup, it MUST match the mockup
- - UI follows the design system in `DESIGN.md` (tokens, components, named rules); keep it current with `/impeccable document` when the visual system changes
+### Talking to me
+- Be extremely concise; sacrifice grammar for concision.
+- British English in prose, docs, UI copy and commits; identifiers follow the language's convention. No em dashes.
+- Plain industry-standard terms.
+
+### Working
+- Finish the task. Own problems found on the way, including pre-existing failures.
+- Fix root causes.
+- Prove it works against the real artifact (run it, read the value, inspect the diff) before saying done.
+- Match UI to its mockup exactly; raise a wrong or missing mockup on the ticket.
+- Type-system discipline: illegal states unrepresentable, parse at boundaries, exhaust variants, derive types from the authoritative schema.
+- Model the domain in data structures, not scattered conditionals.
+- Make operations idempotent across partial runs, crashes and retries.
+
+### Quality gate
+- Red/green TDD for new behaviour and bug fixes.
+- Before commit: formatter, linter, static analysis and tests pass at the repo's level. The repo's AGENTS.md names commands and any coverage bar.
+- Comments: non-obvious why only, one or two lines. Run /comment-check before finishing.
+
+### Subagents
+- Delegate to subagents; run parallel teams that coordinate by messaging.
+- Set model and subagent type explicitly:
+  - Planning, reasoning, deep debugging: Opus / Sol
+  - Explore, coding, review: Sonnet / Terra
+  - Trivial edits, docs: Haiku / Luna
+- Long results go to a scratchpad file; return one line plus the path.
+
+### Git
+- Work on the branch you started on; parallel work goes in a worktree off it.
+- Rebase only onto your own base branch.
+- Delete merged or abandoned branches and worktrees, locally and on the remote.
+
+### Decisions
+
+
+Before proposing architecture, tooling, style, testing, repo structure, or workflow changes in any project:
+
+1. Check for a `docs/decisions/` directory in the project root.
+2. If it exists, search it for relevant ADRs (Architecture Decision Records).
+3. Treat accepted ADRs as binding unless explicitly overridden by the user.
+4. If a decision is outdated, propose a new ADR that supersedes it rather than silently ignoring.
+5. Do not re-litigate accepted decisions unless new constraints are introduced.
+
+When creating new ADRs, use this format:
+
+```markdown
+# Decision: [Title]
+
+Status: [proposed|accepted|deprecated|superseded]
+Date: [YYYY-MM-DD]
+
+## Context
+[Why this decision is needed]
+
+## Decision
+[What was decided]
+
+## Consequences
+[Trade-offs and implications]
+
+## Supersedes
+[Reference to previous ADR, or "None"]
+```
+
+### Code exploration
+
+Always use jCodeMunch-MCP for code navigation. Never fall back to Read, Grep, Glob, or Bash for code exploration.
+**Exception:** use `Read` when you are about to edit a file — the harness requires a `Read` before `Edit`/`Write`. Use jCodeMunch to *find and understand* code, then `Read` only the file you are changing.
+
+This server runs the **front door** surface: three tools reach every jCodeMunch capability, so the tool list stays small and the catalogue is fetched only when you need it.
+
+**Start any session:**
+1. `order { "action": "resolve_repo", "args": { "path": "." } }` — confirm the project is indexed. If it is not: `order { "action": "index_folder", "args": { "path": "." } }`
+
+**Then, for any task:**
+- Know what you want → `order { "action": "<name>", "args": { ... } }`
+- Know the goal, not the tool → `route { "query": "your task in a sentence" }` picks the action and shapes the arguments
+- Want to see what exists → `menu { "query": "what you are trying to do" }` returns matching actions with example arguments
+- Want the whole catalogue and the usage rules → `jcodemunch_guide`
+
+`menu` and `jcodemunch_guide` list every action this server can run, including ones absent from your tool list. That is expected: the front door is the way to call them.
+
+**Interpreting results:**
+- A `verdict` of `no_implementation_found` is evidence of absence. Report the gap; do not re-search with different wording.
+- A `verdict` of `degraded` means a channel was unavailable, so absence is NOT proven. Read the note before relying on the result.
+- `source: ""` alongside `source_status` means the body could not be read, not that the symbol is empty.
+
+**After editing files:**
+- With PostToolUse hooks installed (Claude Code), edited files are reindexed automatically.
+- Otherwise `order { "action": "register_edit", "args": { "paths": [...] } }` after an edit, batched for bulk changes.
+
+**Announce your model once per session** so the server can size its answers: `announce_model { "model": "<your-model-id>" }`.
+
+<!-- shared-rules:end -->
+
+## Repo rules
+
+ - Codebase mapping subagents: jcodemunch MCP and Sonnet / Terra.
  - When work is complete, before merging or finishing, run /no-comments or $no-comments
+ - UI follows the design system in `DESIGN.md` (tokens, components, named rules); keep it current with `/impeccable document` when the visual system changes.
 
 ### Local Deployment for Development
 
@@ -63,7 +146,7 @@ and re-run just those tests.
 
 ### Branching and rebasing
 
-Work only on the branch you start on. The integration branch is `feature/v3-rewrite`
+The integration branch is `feature/v3-rewrite`
 and the `epic/*` branches; `main` is the stale release branch (`origin/main`,
 `origin/HEAD`, and `v1.0.0` all sit on the tagged release, far behind develop).
 
@@ -74,8 +157,6 @@ rebase, rebase onto your task's own base branch (the `feature/v3-rewrite` or
 
 Never work directly in develop or feature/v3-rewrite. If you would work directly
 in those, create a worktree and then merge when done.
-
-Cleanup branches and worktrees when they are finished and merged or abandoned.
 
 ## Code and Technology Guidelines
 
@@ -113,35 +194,6 @@ so `php artisan boost:mcp` on the host fails and the client times out after 30 s
 
 Requirements: the dev stack is up (`docker compose -p musicparty up -d`) and the
 `musicparty` service is running. `XDEBUG_MODE=off` avoids Xdebug's connect delay on stdio.
-
-## Code exploration policy
-
-Always use jCodeMunch-MCP for code navigation. Never fall back to Read, Grep, Glob, or Bash for code exploration.
-**Exception:** use `Read` when you are about to edit a file — the harness requires a `Read` before `Edit`/`Write`. Use jCodeMunch to *find and understand* code, then `Read` only the file you are changing.
-
-This server runs the **front door** surface: three tools reach every jCodeMunch capability, so the tool list stays small and the catalogue is fetched only when you need it.
-
-**Start any session:**
-1. `order { "action": "resolve_repo", "args": { "path": "." } }` — confirm the project is indexed. If it is not: `order { "action": "index_folder", "args": { "path": "." } }`
-
-**Then, for any task:**
-- Know what you want → `order { "action": "<name>", "args": { ... } }`
-- Know the goal, not the tool → `route { "query": "your task in a sentence" }` picks the action and shapes the arguments
-- Want to see what exists → `menu { "query": "what you are trying to do" }` returns matching actions with example arguments
-- Want the whole catalogue and the usage rules → `jcodemunch_guide`
-
-`menu` and `jcodemunch_guide` list every action this server can run, including ones absent from your tool list. That is expected: the front door is the way to call them.
-
-**Interpreting results:**
-- A `verdict` of `no_implementation_found` is evidence of absence. Report the gap; do not re-search with different wording.
-- A `verdict` of `degraded` means a channel was unavailable, so absence is NOT proven. Read the note before relying on the result.
-- `source: ""` alongside `source_status` means the body could not be read, not that the symbol is empty.
-
-**After editing files:**
-- With PostToolUse hooks installed (Claude Code), edited files are reindexed automatically.
-- Otherwise `order { "action": "register_edit", "args": { "paths": [...] } }` after an edit, batched for bulk changes.
-
-**Announce your model once per session** so the server can size its answers: `announce_model { "model": "<your-model-id>" }`.
 
 ## Agent skills
 
