@@ -14,6 +14,7 @@ use App\Exceptions\PartyRelinkRequiredException;
 use App\Exceptions\PlaybackBusyException;
 use App\Exceptions\PlayerRestrictedException;
 use App\Exceptions\ProviderUnavailableException;
+use App\Metrics\OperationalMetrics;
 use App\Models\Party;
 use App\Models\UpcomingSong;
 use App\Services\Contracts\MusicProvider;
@@ -267,6 +268,9 @@ class StartPlayback
     {
         $request->queued_at = $queuedAt ?? now();
         $request->save();
+        if ($request->user_id === null) {
+            app(OperationalMetrics::class)->fallbackTrackSent();
+        }
         Cache::forget("party.{$party->id}.start-pick");
         if ($party->history_playlist_id !== null) {
             $provider->appendToPlaylist($party->history_playlist_id, [$track]);

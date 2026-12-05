@@ -7,6 +7,7 @@ use App\Enums\NotificationEvent;
 use App\Events\FlaggedRequestRejected;
 use App\Events\FlaggedRequestResolved;
 use App\Events\UpcomingSong\UpdatedEvent;
+use App\Metrics\OperationalMetrics;
 use App\Models\Party;
 use App\Models\UpcomingSong;
 use App\Models\Vote;
@@ -141,6 +142,7 @@ class FlaggedRequestController extends Controller
             $upcomingSong->updateScore();
         });
 
+        app(OperationalMetrics::class)->flaggedRequestResolved(FlagOutcome::Approved);
         UpdatedEvent::dispatch($upcomingSong);
         FlaggedRequestResolved::dispatch($party, $upcomingSong->id);
         app(NotificationDispatcher::class)->dispatch($party, NotificationEvent::FlagResolved, $upcomingSong->id, $snapshot);
@@ -157,6 +159,7 @@ class FlaggedRequestController extends Controller
         $trackName = $upcomingSong->song->name;
         $snapshot = FlagResolvedMessage::snapshot($upcomingSong, FlagOutcome::Rejected, auth()->user());
         $deleteRequest->handle($upcomingSong, requireFlagged: true);
+        app(OperationalMetrics::class)->flaggedRequestResolved(FlagOutcome::Rejected);
         app(NotificationDispatcher::class)->dispatch($party, NotificationEvent::FlagResolved, $id, $snapshot);
         if ($userId !== null) {
             FlaggedRequestRejected::dispatch($party, $userId, $id, $trackName, $message);

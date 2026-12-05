@@ -11,6 +11,7 @@ use App\Metrics\UserGauges;
 use App\Mods\AiRequestReview\AiReviewBreaker;
 use App\Mods\AiRequestReview\AiReviewMetrics;
 use App\Mods\AiRequestReview\AiReviewWait;
+use App\Services\Artwork\ArtworkFetcher;
 use App\Services\Spotify\SpotifyMetrics;
 use Illuminate\Support\ServiceProvider;
 use Prometheus\CollectorRegistry;
@@ -48,6 +49,11 @@ class PrometheusServiceProvider extends ServiceProvider
             ->helpText('Users by state: total, signed in within 24 hours, suspended')
             ->labels(['state'])
             ->value(fn (): array => UserGauges::samples());
+
+        Prometheus::addGauge('Artwork cache bytes')
+            ->name('artwork_cache_bytes')
+            ->helpText('Total size of cached artwork files on disk')
+            ->value(fn (): int => ArtworkFetcher::cachedBytes());
 
         Prometheus::addGauge('AI review circuit breakers open')
             ->name('ai_review_breaker_open')

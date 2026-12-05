@@ -24,6 +24,7 @@ arch('the Spotify SDK, gateway and payload helper are only used by the Spotify M
         'App\Services\Spotify',
         SpotifyPayload::class,
         WebPlayerController::class,
+        RecordHttpRequestDuration::class,
         PrometheusServiceProvider::class,
         RecordHttpRequestDuration::class,
     ]);
