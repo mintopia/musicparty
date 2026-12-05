@@ -13,7 +13,12 @@ class AiReviewBreaker
 
     public function isOpen(Party $party): bool
     {
-        return Cache::has($this->openKey($party));
+        return $this->isOpenFor($party->id);
+    }
+
+    public function isOpenFor(int $partyId): bool
+    {
+        return Cache::has("ai-review.breaker.open.{$partyId}");
     }
 
     /**
