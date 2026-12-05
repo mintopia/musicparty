@@ -4,27 +4,40 @@ import {canAnimate, motionEnabled, ROLL_SPRING, springEasing} from '@/lib/spring
 
 const props = defineProps<{value: number}>();
 
-const CELLS = 30;
+/** A column's roll in continuous digit space: `from` and `to` may run past 9 or below 0. */
+type Roll = {animation: Animation; from: number; to: number};
+
 const stack = ref<HTMLElement | null>(null);
 const rolling = ref(canAnimate());
 const text = computed(() => String(props.value));
-const translate = (index: number): string => `translateY(${((-index * 100) / CELLS).toFixed(4)}%)`;
+const rolls = new WeakMap<HTMLElement, Roll>();
+const digitOf = (value: number): string => String(((value % 10) + 10) % 10);
+const offset = (cells: number): string => `translateY(${-Number(cells.toFixed(4))}lh)`;
+
+function fill(column: HTMLElement, first: number, last: number): void {
+    const cells = [];
+    for (let value = first; value <= last; value++) {
+        const cell = document.createElement('i');
+        cell.dataset.d = digitOf(value);
+        cells.push(cell);
+    }
+    column.replaceChildren(...cells);
+}
+
+function rest(column: HTMLElement, digit: number): void {
+    rolls.get(column)?.animation.cancel();
+    rolls.delete(column);
+    column.dataset.d = String(digit);
+    column.style.transform = '';
+    fill(column, digit, digit);
+}
 
 function makeColumn(digit: number): HTMLElement {
-    const wrap = document.createElement('span');
-    wrap.className = 'odo-d';
     const column = document.createElement('span');
     column.className = 'odo-col';
-    for (let cell = 0; cell < CELLS; cell++) {
-        const item = document.createElement('i');
-        item.dataset.d = String(cell % 10);
-        column.append(item);
-    }
-    column.dataset.idx = String(10 + digit);
-    column.style.transform = translate(10 + digit);
-    wrap.append(column);
+    rest(column, digit);
 
-    return wrap;
+    return column;
 }
 
 function build(value: number): void {
@@ -32,24 +45,20 @@ function build(value: number): void {
     if (root === null) {
         return;
     }
-    root.textContent = '';
     const sign = document.createElement('span');
     sign.className = 'odo-sign';
     sign.textContent = value < 0 ? '−' : '';
-    root.append(sign);
-    for (const digit of String(Math.abs(value))) {
-        root.append(makeColumn(Number(digit)));
-    }
+    root.replaceChildren(sign, ...Array.from(String(Math.abs(value)), (digit) => makeColumn(Number(digit))));
 }
 
-function visibleIndex(column: HTMLElement, logical: number): number {
-    const cell = column.getBoundingClientRect().height / CELLS;
-    if (typeof DOMMatrixReadOnly === 'undefined' || !(cell > 0)) {
-        return logical;
+function shownValue(column: HTMLElement): number {
+    const current = rolls.get(column);
+    if (current === undefined) {
+        return Number(column.dataset.d);
     }
-    const shown = -new DOMMatrixReadOnly(getComputedStyle(column).transform).m42 / cell;
+    const progress = current.animation.effect?.getComputedTiming().progress ?? 1;
 
-    return Number.isFinite(shown) ? shown : logical;
+    return current.from + (current.to - current.from) * progress;
 }
 
 function roll(next: number, previous: number): void {
@@ -57,47 +66,51 @@ function roll(next: number, previous: number): void {
     if (root === null) {
         return;
     }
-    const digits = String(Math.abs(next)).split('').map(Number);
+    const digits = Array.from(String(Math.abs(next)), Number);
     const sign = root.firstElementChild as HTMLElement;
     sign.textContent = next < 0 ? '−' : '';
-    let columns = Array.from(root.querySelectorAll<HTMLElement>('.odo-col'));
+    const columns = Array.from(root.querySelectorAll<HTMLElement>('.odo-col'));
     while (columns.length < digits.length) {
-        sign.after(makeColumn(digits[digits.length - columns.length - 1]));
-        columns = Array.from(root.querySelectorAll<HTMLElement>('.odo-col'));
+        const column = makeColumn(digits[digits.length - columns.length - 1]);
+        sign.after(column);
+        columns.unshift(column);
     }
     while (columns.length > digits.length) {
-        columns[0].parentElement?.remove();
-        columns.shift();
+        rolls.get(columns[0])?.animation.cancel();
+        columns.shift()?.remove();
     }
     const animate = motionEnabled();
-    const direction = next >= previous ? 1 : -1;
+    const direction = Math.abs(next) >= Math.abs(previous) ? 1 : -1;
     columns.forEach((column, position) => {
         const digit = digits[position];
-        const logical = Math.round(Number(column.dataset.idx));
-        const current = ((logical % 10) + 10) % 10;
+        const current = Number(column.dataset.d);
         const steps = direction > 0 ? (digit - current + 10) % 10 : -((current - digit + 10) % 10);
+        if (!animate) {
+            if (steps !== 0 || rolls.has(column)) {
+                rest(column, digit);
+            }
+
+            return;
+        }
         if (steps === 0) {
             return;
         }
-        let from = visibleIndex(column, logical);
-        let to = logical + steps;
-        while (to < 8) {
-            to += 10;
-            from += 10;
-        }
-        while (to > 21) {
-            to -= 10;
-            from -= 10;
-        }
-        column.dataset.idx = String(to);
-        column.style.transform = translate(to);
-        column.getAnimations().forEach((animation) => animation.cancel());
-        if (animate) {
-            column.animate([{transform: translate(from)}, {transform: translate(to)}], {
-                duration: ROLL_SPRING.durationMs,
-                easing: springEasing(ROLL_SPRING),
-            });
-        }
+        const from = shownValue(column) - (current + steps - digit);
+        rolls.get(column)?.animation.cancel();
+        const first = Math.floor(Math.min(from, digit)) - 1;
+        const last = Math.ceil(Math.max(from, digit)) + 1;
+        fill(column, first, last);
+        column.dataset.d = String(digit);
+        column.style.transform = offset(digit - first);
+        const animation = column.animate([{transform: offset(from - first)}, {transform: offset(digit - first)}], {
+            duration: ROLL_SPRING.durationMs,
+            easing: springEasing(ROLL_SPRING),
+        });
+        rolls.set(column, {animation, from, to: digit});
+        animation.finished.then(
+            () => rolls.get(column)?.animation === animation && rest(column, digit),
+            () => undefined,
+        );
     });
 }
 
@@ -116,7 +129,6 @@ watch(
 <template>
     <span class="rolling-number" :class="{'is-rolling': rolling}">
         <template v-if="rolling">
-            <span class="odo-size" aria-hidden="true" :data-v="text"></span>
             <span ref="stack" class="odo" aria-hidden="true"></span>
             <span class="odo-sr">{{ text }}</span>
         </template>
@@ -135,24 +147,8 @@ watch(
     justify-items: center;
 }
 
-.rolling-number .odo-size {
-    grid-area: 1 / 1;
-    visibility: hidden;
-}
-
-.rolling-number .odo-size::before {
-    content: attr(data-v);
-}
-
 .rolling-number .odo {
-    grid-area: 1 / 1;
     display: flex;
-    block-size: 1lh;
-    overflow: hidden;
-}
-
-.rolling-number .odo-d {
-    display: block;
     block-size: 1lh;
     overflow: hidden;
 }
