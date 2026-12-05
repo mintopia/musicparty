@@ -31,27 +31,25 @@ jobs:
   prior-green:
     name: Reuse earlier CI result
     runs-on: ubuntu-latest
+    timeout-minutes: 50
     permissions:
       actions: read
       contents: read
     outputs:
       reuse: ${{ steps.lookup.outputs.reuse }}
+      run_id: ${{ steps.lookup.outputs.run_id }}
+      tree: ${{ steps.lookup.outputs.tree }}
     steps:
-      - name: Look for a successful CI run on this commit
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Look for a successful CI run on an identical tree
         id: lookup
         env:
           GH_TOKEN: ${{ github.token }}
-          REF_TYPE: ${{ github.ref_type }}
-        run: |
-          reuse=false
-          if [ "$REF_TYPE" = "tag" ]; then
-            if count=$(gh api "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?head_sha=${{ github.sha }}&status=success&event=push" --jq '[.workflow_runs[] | select(.head_branch != "${{ github.ref_name }}")] | length') && [ "${count:-0}" -gt 0 ] 2>/dev/null; then
-              reuse=true
-              run_id=$(gh api "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?head_sha=${{ github.sha }}&status=success&event=push" --jq '[.workflow_runs[] | select(.head_branch != "${{ github.ref_name }}")][0].id' || true)
-              echo "Reusing successful CI run ${run_id}"
-            fi
-          fi
-          echo "reuse=${reuse}" >> "$GITHUB_OUTPUT"
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: .github/scripts/find-prior-green.sh
 
   tests:
     name: Tests and coverage
@@ -487,9 +485,10 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
           REUSE: ${{ needs.prior-green.outputs.reuse }}
+          REUSED_RUN: ${{ needs.prior-green.outputs.run_id }}
         run: |
           if [ "$REUSE" = "true" ]; then
-            echo "Reusing successful CI run for ${{ github.sha }}"
+            echo "Reusing successful CI run ${REUSED_RUN} (identical tree ${{ needs.prior-green.outputs.tree }})"
             exit 0
           fi
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
@@ -527,6 +526,19 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Find an image already built for this tree
+        id: tree
+        run: |
+          tree=$(git rev-parse "HEAD^{tree}")
+          echo "tree=${tree}" >> "$GITHUB_OUTPUT"
+          if docker buildx imagetools inspect "${REGISTRY}/${IMAGE_NAME}:tree-${tree}" >/dev/null 2>&1; then
+            echo "promote=true" >> "$GITHUB_OUTPUT"
+            echo "Image for tree ${tree} already exists; promoting it by digest instead of rebuilding"
+          else
+            echo "promote=false" >> "$GITHUB_OUTPUT"
+            echo "No image for tree ${tree}; building"
+          fi
+
       - name: Extract Docker metadata
         id: meta
         uses: docker/metadata-action@v5
@@ -536,9 +548,26 @@ jobs:
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
             type=raw,value=develop,enable=${{ github.ref == 'refs/heads/develop' }}
             type=semver,pattern={{version}}
+            type=raw,value=tree-${{ steps.tree.outputs.tree }}
             type=ref,event=branch,enable=${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
 
+      - name: Promote the existing image by digest
+        if: steps.tree.outputs.promote == 'true'
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          SOURCE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:tree-${{ steps.tree.outputs.tree }}
+        run: |
+          args=()
+          while read -r tag; do
+            if [ -n "$tag" ] && [ "$tag" != "$SOURCE" ]; then
+              args+=(-t "$tag")
+            fi
+          done <<<"$TAGS"
+          docker buildx imagetools create "${args[@]}" "$SOURCE"
+          docker buildx imagetools inspect "$SOURCE" | grep -m1 '^Digest:'
+
       - name: Build image for secret audit
+        if: steps.tree.outputs.promote != 'true'
         uses: docker/build-push-action@v6
         with:
           file: docker/production/Dockerfile
@@ -548,9 +577,11 @@ jobs:
           cache-from: type=gha,scope=production
 
       - name: Verify image contains no baked secrets
+        if: steps.tree.outputs.promote != 'true'
         run: docker/production/verify-no-secrets.sh musicparty-secret-audit:ci
 
       - name: Build and push Docker image
+        if: steps.tree.outputs.promote != 'true'
         uses: docker/build-push-action@v6
         with:
           file: docker/production/Dockerfile
