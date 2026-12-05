@@ -1,0 +1,52 @@
+groups:
+  - name: musicparty
+    rules:
+      - alert: MusicPartySpotifyErrorRate
+        expr: |
+          sum(rate(musicparty_spotify_requests_total{result=~"timeout|transport_error|server_error|client_error"}[10m]))
+            /
+          sum(rate(musicparty_spotify_requests_total{result!="backoff_skipped"}[10m])) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than 10% of Spotify API calls are failing
+
+      - alert: MusicPartySpotifyBackoffActive
+        expr: musicparty_spotify_backoff_active == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Spotify 429 backoff has been on for 5 minutes ({{ $labels.application }})"
+
+      - alert: MusicPartyHorizonWaitHigh
+        expr: musicparty_horizon_queue_wait_seconds > 60
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Queue {{ $labels.queue }} needs over a minute to clear"
+
+      - alert: MusicPartyAiReviewBreakerOpen
+        expr: musicparty_ai_review_breaker_open > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} Party AI review circuit breaker(s) open"
+
+      - alert: MusicPartyPlayerSilent
+        expr: time() - musicparty_party_player_last_report_timestamp > 300
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Party {{ $labels.party }} has had no Player report for 5 minutes"
+
+      - alert: MusicPartyJobsFailing
+        expr: sum by (job, queue) (increase(musicparty_jobs_total{result="failed"}[15m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Job {{ $labels.job }} on {{ $labels.queue }} failed in the last 15 minutes"
