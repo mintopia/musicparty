@@ -47,6 +47,11 @@ final class FakeMetricsRecorder implements MetricsRecorder
         }
     }
 
+    public function observationCount(string $name): int
+    {
+        return count(array_filter($this->observations, fn (array $r): bool => $r['name'] === $name));
+    }
+
     public function assertNothingRecorded(): void
     {
         Assert::assertSame([], $this->increments);

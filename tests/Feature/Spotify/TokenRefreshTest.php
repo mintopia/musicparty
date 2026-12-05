@@ -3,6 +3,8 @@
 use App\Enums\Purpose;
 use App\Enums\SettingType;
 use App\Jobs\PartyUpdate;
+use App\Metrics\FakeMetricsRecorder;
+use App\Metrics\MetricsRecorder;
 use App\Models\LinkedAccount;
 use App\Models\Party;
 use App\Models\ProviderSetting;
@@ -15,6 +17,7 @@ use App\Services\SocialProviders\SpotifyProvider;
 use App\Services\Spotify\BackoffRequest;
 use App\Services\Spotify\SpotifyBackoffException;
 use App\Services\Spotify\SpotifyGateway;
+use App\Services\Spotify\SpotifyMetrics;
 use App\Services\Spotify\SpotifyRelinkRequiredException;
 use Database\Seeders\PartyMemberRoleSeeder;
 use Illuminate\Support\Facades\Cache;
@@ -285,3 +288,21 @@ it('records the shared backoff on a 429 from the accounts service and fails fast
     expect(fn () => $gateway->refreshToken($account, $session))->toThrow(SpotifyBackoffException::class);
     expect($request->httpCalls)->toBe(1)->and($account->fresh()->needsRelink())->toBeFalse();
 });
+
+it('counts token refreshes by result', function (array $script, string $result) {
+    $metrics = new FakeMetricsRecorder;
+    app()->instance(MetricsRecorder::class, $metrics);
+    app()->forgetInstance(SpotifyMetrics::class);
+
+    try {
+        app(SpotifyGateway::class)->refreshToken(expiringSpotifyAccount(), scriptedSession($script));
+    } catch (Throwable) {
+    }
+
+    $metrics->assertIncremented('spotify_token_refreshes_total', ['result' => $result], 1);
+})->with([
+    'ok' => [[(object) ['access_token' => 'new', 'expires_in' => 3600]], 'ok'],
+    'revoked' => [[authError('invalid_grant', 400)], 'revoked'],
+    'error' => [[authError('invalid_client', 401)], 'error'],
+    'no token' => [[(object) []], 'error'],
+]);

@@ -9,6 +9,7 @@ use App\Metrics\UserGauges;
 use App\Mods\AiRequestReview\AiReviewBreaker;
 use App\Mods\AiRequestReview\AiReviewMetrics;
 use App\Mods\AiRequestReview\AiReviewWait;
+use App\Services\Spotify\SpotifyMetrics;
 use Illuminate\Support\ServiceProvider;
 use Prometheus\CollectorRegistry;
 use Prometheus\Storage\Redis;
@@ -19,6 +20,7 @@ class PrometheusServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(AiReviewWait::class);
+        $this->app->scoped(SpotifyMetrics::class);
 
         $this->app->scoped(CollectorRegistry::class, fn (): CollectorRegistry => new CollectorRegistry($this->redisStorage(), false));
 
@@ -49,6 +51,12 @@ class PrometheusServiceProvider extends ServiceProvider
             ->name('ai_review_breaker_open')
             ->helpText('Parties whose AI review circuit breaker is currently open')
             ->value(fn (): int => AiReviewMetrics::openBreakers($this->app->make(AiReviewBreaker::class)));
+
+        Prometheus::addGauge('Spotify backoff active')
+            ->name('spotify_backoff_active')
+            ->helpText('1 while the shared Spotify 429 backoff is on, per application')
+            ->labels(['application'])
+            ->value(fn (): array => SpotifyMetrics::backoffSamples());
     }
 
     private function redisStorage(): Redis
