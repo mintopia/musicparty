@@ -6,6 +6,7 @@ use App\Models\Party;
 use App\Models\UpcomingSong;
 use App\Mods\ModExtensions;
 use App\Services\QueueSelector;
+use Illuminate\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -109,7 +110,13 @@ class QueueListing
         $remember = fn (): array => Cache::remember($key, self::CACHE_SECONDS, fn (): array => self::listed($this->selector->rankedQueue($party, includeHeld: true)));
 
         try {
-            return Cache::lock(self::lockName($party->id), self::LOCK_SECONDS)->block($this->lockWaitSeconds, $remember);
+            $lock = Cache::lock(self::lockName($party->id), self::LOCK_SECONDS);
+            if ($lock instanceof Lock) {
+                // Recompute takes tens of ms; the default 250 ms poll would hold waiting workers far longer.
+                $lock->betweenBlockedAttemptsSleepFor(25);
+            }
+
+            return $lock->block($this->lockWaitSeconds, $remember);
         } catch (LockTimeoutException) {
             return $remember();
         }
