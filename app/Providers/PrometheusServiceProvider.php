@@ -38,7 +38,10 @@ class PrometheusServiceProvider extends ServiceProvider
         $this->app->scoped(AiReviewWait::class);
         $this->app->scoped(SpotifyMetrics::class);
         $this->app->scoped(QueueMetrics::class);
-        $this->app->singleton(ReverbMetrics::class);
+        $this->app->singleton(ReverbMetrics::class, fn (): ReverbMetrics => new ReverbMetrics(
+            $this->app->make(MetricsRecorder::class),
+            $this->app->runningConsoleCommand('reverb:start'),
+        ));
 
         $this->app->scoped(CollectorRegistry::class, fn (): CollectorRegistry => new CollectorRegistry($this->redisStorage(), false));
 

@@ -75,7 +75,7 @@ class ArtworkFetcher
         return Cache::remember('metrics:artwork-bytes', self::BYTES_CACHE_SECONDS, function (): int {
             $disk = Storage::disk('artwork');
 
-            return array_sum(array_map(fn (string $path): int => $disk->size($path), $disk->allFiles()));
+            return array_sum(array_map($disk->size(...), $disk->allFiles()));
         });
     }
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\RefreshPartyPlayback;
 use App\Metrics\FakeMetricsRecorder;
 use App\Metrics\MetricsRecorder;
 use App\Providers\PrometheusServiceProvider;
@@ -16,7 +17,7 @@ use Laravel\Horizon\Contracts\WorkloadRepository;
 use Prometheus\CollectorRegistry;
 use Spatie\Prometheus\Http\Controllers\PrometheusMetricsController;
 
-function fakeQueueJob(string $name = 'App\\Jobs\\RefreshPartyPlayback', string $queue = 'partyupdates'): Job
+function fakeQueueJob(string $name = RefreshPartyPlayback::class, string $queue = 'partyupdates'): Job
 {
     $job = Mockery::mock(Job::class);
     $job->shouldReceive('resolveName')->andReturn($name);

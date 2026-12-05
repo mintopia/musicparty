@@ -20,7 +20,6 @@ use App\Services\Artwork\ArtworkUrls;
 use App\Services\Music\Fake\FakeMusicProvider;
 use App\Services\QueueSelector;
 use App\Services\Requests\RequestMode;
-use App\Services\Requests\RequestRule;
 use App\Services\Requests\RequestRules;
 use App\Services\Requests\Rules\AcceptingRequestsRule;
 use App\Services\Requests\Rules\BannedMemberRule;
@@ -139,7 +138,7 @@ describe('request refusals', function () {
     });
 
     it('labels every rule with a fixed reason', function () {
-        $reasons = array_map(fn (RequestRule $rule): RequestRefusalReason => RequestRefusalReason::fromRule($rule), [
+        $reasons = array_map(RequestRefusalReason::fromRule(...), [
             new AcceptingRequestsRule,
             new TooManyRequestsRule,
             new QueueMixLimitRule,

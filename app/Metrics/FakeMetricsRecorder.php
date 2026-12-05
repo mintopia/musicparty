@@ -58,10 +58,10 @@ final class FakeMetricsRecorder implements MetricsRecorder
      */
     public function observedValues(string $name, array $labels = []): array
     {
-        return array_values(array_column(
+        return array_column(
             array_filter($this->observations, fn (array $r): bool => $r['name'] === $name && $r['labels'] === $labels),
             'value',
-        ));
+        );
     }
 
     public function assertNothingRecorded(): void

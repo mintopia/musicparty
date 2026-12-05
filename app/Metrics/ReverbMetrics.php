@@ -30,7 +30,11 @@ final class ReverbMetrics
 
     private bool $timerArmed = false;
 
-    public function __construct(private readonly MetricsRecorder $metrics)
+    /**
+     * A timer on React's global loop makes any other PHP process (tests, workers) run the loop forever at shutdown,
+     * so only the Reverb server, whose loop is already running, flushes on a timer.
+     */
+    public function __construct(private readonly MetricsRecorder $metrics, private readonly bool $flushOnTimer = false)
     {
         $this->lastFlushAt = now()->getTimestamp();
     }
@@ -92,7 +96,7 @@ final class ReverbMetrics
     /** Flushes quiet periods too, which the per-event check cannot. */
     private function armTimer(): void
     {
-        if ($this->timerArmed) {
+        if ($this->timerArmed || ! $this->flushOnTimer) {
             return;
         }
 
