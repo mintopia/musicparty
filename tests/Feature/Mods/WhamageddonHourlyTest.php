@@ -119,39 +119,40 @@ it('treats a stale upcoming_song_id as no upcoming song and adds a new one', fun
     expect($party->upcoming()->count())->toBe(1);
 });
 
-it('holds playback until 10AM the next day from 23:00', function () {
+it('holds playback until the end of the quiet window', function () {
     $party = WhamageddonFixtures::party(['enabled' => true]);
     $upcoming = WhamageddonFixtures::upcoming($party);
-    whamAt('2026-12-24 23:00:00');
+    whamAt('2026-12-25 02:00:00');
 
     new Whamageddon($party)->hourly();
 
     $upcoming->refresh();
-    expect($upcoming->score_adjustment)->toBe(1)
-        ->and(CarbonImmutable::parse($upcoming->getRawOriginal('not_before'), 'UTC')->toDateTimeString())->toBe('2026-12-25 10:00:00');
+    expect($upcoming->score_adjustment)->toBe(0)
+        ->and($upcoming->getRawOriginal('not_before'))->toBe('2026-12-25 10:00:00');
 });
 
-it('does not hold playback at 22:59', function () {
+it('does not hold playback outside the quiet window', function (string $time) {
     $party = WhamageddonFixtures::party(['enabled' => true]);
     $upcoming = WhamageddonFixtures::upcoming($party);
-    whamAt('2026-12-24 22:59:59');
+    whamAt($time);
 
     new Whamageddon($party)->hourly();
 
-    expect($upcoming->fresh()->getRawOriginal('not_before'))->toBeNull();
-});
+    $upcoming->refresh();
+    expect($upcoming->getRawOriginal('not_before'))->toBeNull()->and($upcoming->score_adjustment)->toBe(1);
+})->with(['2026-12-24 22:00:00', '2026-12-24 23:00:00', '2026-12-25 00:00:00', '2026-12-25 01:59:59']);
 
-it('keeps the hold through hours 0 and 1 and in the quiet window', function (string $time) {
+it('keeps the hold in the quiet window', function (string $time) {
     $party = WhamageddonFixtures::party(['enabled' => true]);
     $upcoming = WhamageddonFixtures::upcoming($party, ['not_before' => '2026-12-25 10:00:00']);
     whamAt($time);
 
     new Whamageddon($party)->hourly();
 
-    expect($upcoming->fresh()->getRawOriginal('not_before'))->not->toBeNull();
-})->with(['2026-12-25 00:00:00', '2026-12-25 01:00:00', '2026-12-25 05:00:00', '2026-12-25 09:00:00']);
+    expect($upcoming->fresh()->getRawOriginal('not_before'))->toBe('2026-12-25 10:00:00');
+})->with(['2026-12-25 02:00:00', '2026-12-25 05:00:00', '2026-12-25 09:00:00']);
 
-it('clears the hold from 10:00 onwards', function (string $time) {
+it('clears the hold outside the quiet window', function (string $time) {
     $party = WhamageddonFixtures::party(['enabled' => true]);
     $upcoming = WhamageddonFixtures::upcoming($party, ['not_before' => '2026-12-25 10:00:00']);
     whamAt($time);
@@ -160,7 +161,17 @@ it('clears the hold from 10:00 onwards', function (string $time) {
 
     $upcoming->refresh();
     expect($upcoming->getRawOriginal('not_before'))->toBeNull()->and($upcoming->score_adjustment)->toBe(1);
-})->with(['2026-12-25 10:00:00', '2026-12-25 18:00:00', '2026-12-25 22:00:00']);
+})->with(['2026-12-24 23:00:00', '2026-12-25 00:00:00', '2026-12-25 10:00:00', '2026-12-25 18:00:00']);
+
+it('holds until the next day when the quiet window wraps midnight', function () {
+    $party = WhamageddonFixtures::party(['enabled' => true, 'quiet_from_hour' => 22, 'quiet_until_hour' => 6]);
+    $upcoming = WhamageddonFixtures::upcoming($party);
+    whamAt('2026-12-24 23:00:00');
+
+    new Whamageddon($party)->hourly();
+
+    expect($upcoming->fresh()->getRawOriginal('not_before'))->toBe('2026-12-25 06:00:00');
+});
 
 it('casts not_before to a Carbon instance', function () {
     $party = WhamageddonFixtures::party(['enabled' => true]);
@@ -202,7 +213,7 @@ it('re-adds a new upcoming row two hours after the previous one was queued', fun
         ->and(app(ModSettingsStore::class)->value($party->fresh(), 'whamageddon', 'upcoming_song_id'))->toBe($new->id);
 });
 
-it('holds the new request on later rounds and leaves the old row untouched', function () {
+it('adds a later round without holding it and leaves the old row untouched', function () {
     $party = WhamageddonFixtures::party(['enabled' => true, 'track' => WhamageddonFixtures::TRACK_ID]);
     $old = WhamageddonFixtures::upcoming($party, ['queued_at' => '2026-12-24 21:00:00']);
     $oldUpdatedAt = $old->fresh()->updated_at;
@@ -211,25 +222,23 @@ it('holds the new request on later rounds and leaves the old row untouched', fun
     new Whamageddon($party)->hourly();
 
     $new = $party->upcoming()->whereKeyNot($old->id)->sole();
-    expect($new->not_before)->not->toBeNull()
+    expect($new->not_before)->toBeNull()
         ->and($old->fresh()->getRawOriginal('not_before'))->toBeNull()
         ->and($old->fresh()->updated_at->equalTo($oldUpdatedAt))->toBeTrue();
 });
 
-it('holds the new request through a second round after the first', function () {
+it('holds only the current round in the quiet window', function () {
     $party = WhamageddonFixtures::party(['enabled' => true, 'track' => WhamageddonFixtures::TRACK_ID]);
     $first = WhamageddonFixtures::upcoming($party, ['queued_at' => '2026-12-24 20:00:00']);
     whamAt('2026-12-24 23:00:00');
     new Whamageddon($party)->hourly();
     $second = $party->upcoming()->whereKeyNot($first->id)->sole();
-    $second->forceFill(['queued_at' => '2026-12-24 23:30:00', 'not_before' => null])->save();
 
-    whamAt('2026-12-25 23:30:00');
+    whamAt('2026-12-25 03:00:00');
     new Whamageddon($party)->hourly();
 
-    $third = $party->upcoming()->whereNull('queued_at')->sole();
-    expect($third->not_before)->not->toBeNull()
-        ->and($second->fresh()->not_before)->toBeNull();
+    expect($second->fresh()->getRawOriginal('not_before'))->toBe('2026-12-25 10:00:00')
+        ->and($first->fresh()->not_before)->toBeNull();
 });
 
 it('applies the quiet window in the party timezone', function (string $utc, int $expected) {
@@ -248,11 +257,11 @@ it('applies the quiet window in the party timezone', function (string $utc, int 
     '03:00 UTC is 22:00 in New York: active' => ['2026-12-25 03:00:00', 1],
 ]);
 
-it('holds playback until 10AM party time the next day, stored as UTC', function () {
+it('holds playback until 10AM party time, stored as UTC', function () {
     $party = WhamageddonFixtures::party(['enabled' => true]);
     Party::whereKey($party->id)->update(['timezone' => 'America/New_York']);
     $upcoming = WhamageddonFixtures::upcoming($party);
-    whamAt('2026-12-25 04:00:00');
+    whamAt('2026-12-25 08:00:00');
 
     new Whamageddon($party->fresh())->hourly();
 

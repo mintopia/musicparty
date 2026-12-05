@@ -99,6 +99,7 @@ class UpcomingSongController extends Controller
             'imageUrl' => app(ArtworkUrls::class)->url($song->song->album->image_url),
             'votes' => (int) $song->votes_count,
             'score' => $song->score,
+            'scoreAdjustment' => $song->score_adjustment,
             'createdAt' => format_moment($song->created_at),
             'queuedAt' => format_moment($song->queued_at),
             'scheduledLabel' => $song->scheduled_for?->copy()->setTimezone($zone)->format('H:i'),

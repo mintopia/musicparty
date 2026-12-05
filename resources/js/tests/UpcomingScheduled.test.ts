@@ -162,7 +162,7 @@ describe('Upcoming schedule actions', () => {
 });
 
 describe('Upcoming ordering of scheduled requests', () => {
-    it('keeps scheduled requests by time, ahead of unscheduled, whatever a vote update does to the score', async () => {
+    it('keeps due scheduled requests first by time, and ranks held requests by score', async () => {
         const wrapper = mount(Upcoming, {
             props: {
                 party: 'ABC',
@@ -172,6 +172,7 @@ describe('Upcoming ordering of scheduled requests', () => {
                     song(2, {score: 1, scheduled_for: '2030-01-01T11:00:00+00:00'}),
                     song(3, {score: 5}),
                     song(4, {score: 2, held: true}),
+                    song(5, {score: 3, held: true, scheduled_for: '2030-01-01T09:00:00+00:00'}),
                 ],
             },
         });
@@ -183,6 +184,6 @@ describe('Upcoming ordering of scheduled requests', () => {
         await wrapper.vm.$nextTick();
 
         const names = wrapper.findAll('[data-test="track-row"]').map((row) => /Song (\d)/.exec(row.text())?.[1]);
-        expect(names).toEqual(['1', '2', '3', '4']);
+        expect(names).toEqual(['1', '2', '4', '3', '5']);
     });
 });

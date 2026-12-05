@@ -72,7 +72,13 @@ it('lists songs for a manager with sorting and name filter', function () {
             ->where('songs.total', 1)
             ->where('songs.data.0.id', $this->upcoming->id)
             ->where('songs.data.0.score', 4)
+            ->where('songs.data.0.scoreAdjustment', 0)
             ->has('playerState'));
+
+    $this->upcoming->forceFill(['score_adjustment' => 3])->save();
+
+    $this->actingAs($this->owner)->get(route('parties.songs.index', $this->party->code))
+        ->assertInertia(fn (Assert $page) => $page->where('songs.data.0.scoreAdjustment', 3));
 });
 
 it('filters songs by free-text query and sent status', function () {

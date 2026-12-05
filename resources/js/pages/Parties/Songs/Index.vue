@@ -24,6 +24,8 @@ const syncNarrow = (event: MediaQueryListEvent): void => {
 onMounted(() => narrowQuery?.addEventListener('change', syncNarrow));
 onBeforeUnmount(() => narrowQuery?.removeEventListener('change', syncNarrow));
 
+const systemVotesLabel = (adjustment: number): string => `${adjustment > 0 ? '+' : ''}${adjustment} system`;
+
 interface SongRow {
     id: number;
     name: string;
@@ -32,6 +34,7 @@ interface SongRow {
     imageUrl: string;
     votes: number;
     score: number;
+    scoreAdjustment: number;
     createdAt: When;
     queuedAt: When | null;
     scheduledLabel?: string | null;
@@ -196,7 +199,13 @@ function remove(song: SongRow): void {
                                     <i class="icon ti ti-hourglass me-1" aria-hidden="true"></i>Not yet sent
                                 </span>
                                 <span class="text-secondary mp-num"
-                                    >{{ song.votes }} {{ song.votes === 1 ? 'vote' : 'votes' }}</span
+                                    >{{ song.votes }} {{ song.votes === 1 ? 'vote' : 'votes' }}
+                                    <span
+                                        v-if="song.scoreAdjustment !== 0"
+                                        class="text-secondary small ms-1"
+                                        data-test="system-votes"
+                                        >{{ systemVotesLabel(song.scoreAdjustment) }}</span
+                                    ></span
                                 >
                                 <span v-if="song.scheduledLabel" class="badge bg-azure-lt"
                                     ><i class="icon ti ti-clock me-1" aria-hidden="true"></i>Scheduled
@@ -311,7 +320,15 @@ function remove(song: SongRow): void {
                                 </span>
                                 <span v-else class="text-secondary">Unknown</span>
                             </td>
-                            <td class="text-end mp-num">{{ song.votes }}</td>
+                            <td class="text-end mp-num">
+                                {{ song.votes }}
+                                <span
+                                    v-if="song.scoreAdjustment !== 0"
+                                    class="text-secondary small ms-1"
+                                    data-test="system-votes"
+                                    >{{ systemVotesLabel(song.scoreAdjustment) }}</span
+                                >
+                            </td>
                             <td class="text-end mp-num">{{ song.score > 0 ? `+${song.score}` : song.score }}</td>
                             <td class="text-nowrap">
                                 <span :title="song.createdAt.iso">{{ song.createdAt.human }}</span>
