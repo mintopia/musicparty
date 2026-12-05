@@ -8,6 +8,7 @@ use App\Metrics\PartyGauges;
 use App\Metrics\PlayerGauges;
 use App\Metrics\QueueMetrics;
 use App\Metrics\RedisMetricsRecorder;
+use App\Metrics\ReverbGauges;
 use App\Metrics\UserGauges;
 use App\Mods\AiRequestReview\AiReviewBreaker;
 use App\Mods\AiRequestReview\AiReviewMetrics;
@@ -149,6 +150,16 @@ class PrometheusServiceProvider extends ServiceProvider
             ->helpText('Recently active Parties by the source of their last player report; none when no report was applied')
             ->labels(['source'])
             ->value(fn (): array => PlayerGauges::samples('by_player'));
+
+        Prometheus::addGauge('Reverb connections')
+            ->name('reverb_connections')
+            ->helpText('Open WebSocket connections reported by the Reverb HTTP API; 0 while Reverb does not answer')
+            ->value(fn (): array => ReverbGauges::samples('connections'));
+
+        Prometheus::addGauge('Reverb up')
+            ->name('reverb_up')
+            ->helpText('1 when the Reverb HTTP API answered the last check, 0 when it did not')
+            ->value(fn (): array => ReverbGauges::samples('up'));
 
         $this->registerQueueMetrics();
     }

@@ -10,6 +10,7 @@ use App\Listeners\BroadcastWebPlayerToken;
 use App\Listeners\DispatchPushedPlaybackState;
 use App\Listeners\MessageLoggedListener;
 use App\Metrics\OperationalMetrics;
+use App\Metrics\ReverbMetrics;
 use App\Models\Party;
 use App\Models\PlayedSong;
 use App\Models\Setting;
@@ -58,6 +59,7 @@ use Laravel\Octane\Events\RequestReceived;
 use Laravel\Pulse\Facades\Pulse;
 use Laravel\Reverb\Events\ChannelRemoved;
 use Laravel\Reverb\Events\MessageReceived;
+use Laravel\Reverb\Events\MessageSent;
 use Random\Randomizer;
 use SocialiteProviders\Discord\DiscordExtendSocialite;
 use SocialiteProviders\LaravelPassport\LaravelPassportExtendSocialite;
@@ -138,6 +140,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(SpotifyAccessTokenUpdatedEvent::class, BroadcastWebPlayerToken::class);
         Event::listen(MessageReceived::class, DispatchPushedPlaybackState::class);
         Event::listen(ChannelRemoved::class, [DispatchPushedPlaybackState::class, 'handleChannelRemoved']);
+        Event::listen(MessageReceived::class, ReverbMetrics::class.'@handleReceived');
+        Event::listen(MessageSent::class, ReverbMetrics::class.'@handleSent');
 
         RateLimiter::for('search', fn (Request $request) => $this->metered(Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()), Limiter::Search));
         RateLimiter::for('votes', fn (Request $request) => $this->metered(Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()), Limiter::Votes));
