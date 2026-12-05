@@ -85,7 +85,7 @@ describe('useEcho', () => {
         beforeEach(() => vi.useFakeTimers());
         afterEach(() => vi.useRealTimers());
 
-        it('runs the callback once, only after a random 0-3s delay', () => {
+        it('runs the callback once, only after a random 0-10s delay', () => {
             vi.spyOn(Math, 'random').mockReturnValue(0.5);
             const {echo, handlers} = fakeEcho();
             setEchoFactory(() => echo);
@@ -101,7 +101,7 @@ describe('useEcho', () => {
 
             handlers[0]({previous: 'connected', current: 'unavailable'});
             handlers[0]({previous: 'unavailable', current: 'connected'});
-            vi.advanceTimersByTime(1499);
+            vi.advanceTimersByTime(4999);
             expect(callback).not.toHaveBeenCalled();
             vi.advanceTimersByTime(1);
             expect(callback).toHaveBeenCalledTimes(1);
@@ -124,7 +124,7 @@ describe('useEcho', () => {
             handlers[0]({previous: 'connected', current: 'unavailable'});
             handlers[0]({previous: 'unavailable', current: 'connected'});
             wrapper.unmount();
-            vi.advanceTimersByTime(3000);
+            vi.advanceTimersByTime(10000);
             expect(callback).not.toHaveBeenCalled();
         });
     });
@@ -149,7 +149,7 @@ describe('useEcho', () => {
 
         handlers[0]({previous: 'connected', current: 'unavailable'});
         handlers[0]({previous: 'unavailable', current: 'connected'});
-        vi.advanceTimersByTime(3000);
+        vi.advanceTimersByTime(10000);
         expect(callback).toHaveBeenCalledTimes(1);
     });
 

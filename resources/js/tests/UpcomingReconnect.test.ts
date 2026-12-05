@@ -28,7 +28,7 @@ describe('Upcoming reconnect', () => {
         axiosGet.mockReset();
     });
 
-    it('waits out the jitter, then refetches page 1 only', async () => {
+    it('waits out the jitter, then refetches page 1 once', async () => {
         vi.spyOn(Math, 'random').mockReturnValue(0.5);
         const handlers: StateHandler[] = [];
         setEchoFactory(() => ({
@@ -46,13 +46,13 @@ describe('Upcoming reconnect', () => {
 
         handlers.forEach((h) => h({previous: 'connected', current: 'unavailable'}));
         handlers.forEach((h) => h({previous: 'unavailable', current: 'connected'}));
-        vi.advanceTimersByTime(1499);
+        vi.advanceTimersByTime(4999);
         await flushPromises();
         expect(axiosGet).not.toHaveBeenCalled();
 
         vi.advanceTimersByTime(1);
         await flushPromises();
         expect(axiosGet).toHaveBeenCalledTimes(1);
-        expect(axiosGet.mock.calls[0][1]).toEqual({params: {page: 1}});
+        expect(axiosGet.mock.calls[0][1]).toEqual({params: {page: 1, per_page: 20}});
     });
 });

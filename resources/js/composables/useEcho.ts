@@ -18,7 +18,7 @@ type PusherConnection = {
     unbind(event: string, cb: (states: {previous: string; current: string}) => void): void;
 };
 
-export const RECONNECT_JITTER_MS = 3000;
+export const RECONNECT_JITTER_MS = 10000;
 export const DASHBOARD_RECONNECT_JITTER_MS = 10000;
 
 const LOST_STATES = ['unavailable', 'failed', 'disconnected'];
