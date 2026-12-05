@@ -2,6 +2,8 @@
 
 namespace App\Services\Requests;
 
+use App\Enums\RequestRefusalReason;
+use App\Metrics\OperationalMetrics;
 use App\Models\Party;
 use App\Models\PartyMember;
 use App\Mods\Contracts\ContributesRequestRules;
@@ -90,6 +92,10 @@ class RequestRules
             foreach ($rules as $rule) {
                 $decision = $rule->decide($context, $track);
                 if ($decision->outcome === RequestOutcome::Reject) {
+                    if ($context->mode === RequestMode::Submit) {
+                        app(OperationalMetrics::class)->requestRefused(RequestRefusalReason::fromRule($rule));
+                    }
+
                     return $decision;
                 }
                 $flag ??= $decision->isFlagged() ? $decision : null;
