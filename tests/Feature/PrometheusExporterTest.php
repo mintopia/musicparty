@@ -7,15 +7,19 @@ use App\Metrics\RedisMetricsRecorder;
 use App\Providers\PrometheusServiceProvider;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Route;
 use Prometheus\CollectorRegistry;
 use Prometheus\Storage\InMemory;
 use Spatie\Prometheus\Http\Controllers\PrometheusMetricsController;
 
+/** A bare client: Laravel's connection would add its own key prefix and never see the metrics keys. */
 function metricsKeys(): array
 {
-    return Redis::connection()->client()->keys('musicparty_metrics*');
+    $redis = new Redis;
+    $redis->connect((string) config('database.redis.default.host'), (int) config('database.redis.default.port'));
+    $redis->select((int) config('database.redis.default.database'));
+
+    return $redis->keys(PrometheusServiceProvider::redisPrefix().'*');
 }
 
 function enableMetricsWithRoute(): void

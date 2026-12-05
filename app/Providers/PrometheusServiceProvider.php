@@ -21,6 +21,7 @@ use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Events\JobReleasedAfterException;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\ParallelTesting;
 use Illuminate\Support\ServiceProvider;
 use Prometheus\CollectorRegistry;
 use Prometheus\Storage\Redis;
@@ -196,12 +197,20 @@ class PrometheusServiceProvider extends ServiceProvider
         Event::listen(JobReleasedAfterException::class, fn (JobReleasedAfterException $e) => $this->app->make(QueueMetrics::class)->released($e));
     }
 
+    /** Parallel test processes share one Redis, so each gets its own keys. */
+    public static function redisPrefix(): string
+    {
+        $token = ParallelTesting::token();
+
+        return 'musicparty_metrics'.($token === false ? '' : "_test_{$token}");
+    }
+
     private function redisStorage(): Redis
     {
         /** @var array<string, mixed> $redis */
         $redis = config('database.redis.default');
 
-        Redis::setPrefix('musicparty_metrics');
+        Redis::setPrefix(self::redisPrefix());
 
         return new Redis([
             'host' => $redis['host'],

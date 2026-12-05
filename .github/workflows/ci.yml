@@ -56,13 +56,25 @@ jobs:
     runs-on: ubuntu-latest
     needs: prior-green
     if: needs.prior-green.outputs.reuse != 'true'
+    services:
+      redis:
+        image: redis:7.4
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      REDIS_HOST: 127.0.0.1
     steps:
       - uses: actions/checkout@v4
 
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
-          extensions: mbstring, pdo_sqlite, sqlite3, bcmath, intl, pcntl, zip, opentelemetry
+          extensions: mbstring, pdo_sqlite, sqlite3, bcmath, intl, pcntl, zip, redis, opentelemetry
           coverage: xdebug
           tools: composer:v2
 
@@ -147,7 +159,17 @@ jobs:
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
+      redis:
+        image: redis:7.4
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
     env:
+      REDIS_HOST: 127.0.0.1
       TEST_DB_DRIVER: mariadb
       DB_HOST: 127.0.0.1
       DB_PORT: 3306
@@ -160,7 +182,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
-          extensions: mbstring, pdo_mysql, bcmath, intl, pcntl, zip, opentelemetry
+          extensions: mbstring, pdo_mysql, bcmath, intl, pcntl, zip, redis, opentelemetry
           coverage: none
           tools: composer:v2
 
