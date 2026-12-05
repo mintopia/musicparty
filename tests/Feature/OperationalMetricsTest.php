@@ -8,6 +8,7 @@ use App\Enums\RequestRefusalReason;
 use App\Jobs\DeliverNotification;
 use App\Metrics\FakeMetricsRecorder;
 use App\Metrics\MetricsRecorder;
+use App\Metrics\RedisRegistry;
 use App\Models\Party;
 use App\Models\PartyMember;
 use App\Models\PartyNotification;
@@ -41,7 +42,6 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
-use Prometheus\CollectorRegistry;
 use Spatie\Prometheus\Http\Controllers\PrometheusMetricsController;
 use Tests\Support\FakeFallbackPlaylist;
 
@@ -283,15 +283,15 @@ describe('artwork cache', function () {
         Storage::disk('artwork')->put('ab/cd/file.jpg', 'ABCDE');
         Storage::disk('artwork')->put('ab/cd/other.png', '123');
         config(['prometheus.enabled' => true, 'app.version' => '9.9.9']);
-        app()->forgetInstance(CollectorRegistry::class);
+        app()->forgetInstance(RedisRegistry::class);
         app(PrometheusServiceProvider::class, ['app' => app()])->boot();
         Route::get('/metrics/app', PrometheusMetricsController::class)->name('prometheus.default');
 
         expect(ArtworkFetcher::cachedBytes())->toBe(8);
         $this->get('/metrics/app')->assertOk()->assertSee('musicparty_artwork_cache_bytes 8', false);
 
-        app()->forgetInstance(CollectorRegistry::class);
-        app(CollectorRegistry::class)->wipeStorage();
+        app()->forgetInstance(RedisRegistry::class);
+        app(RedisRegistry::class)->wipeStorage();
     });
 });
 

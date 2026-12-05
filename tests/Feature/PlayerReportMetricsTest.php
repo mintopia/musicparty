@@ -3,6 +3,7 @@
 use App\Metrics\FakeMetricsRecorder;
 use App\Metrics\MetricsRecorder;
 use App\Metrics\PlayerGauges;
+use App\Metrics\RedisRegistry;
 use App\Models\Party;
 use App\Models\UpcomingSong;
 use App\Providers\PrometheusServiceProvider;
@@ -16,7 +17,6 @@ use App\Services\PlaybackSync;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
-use Prometheus\CollectorRegistry;
 use Spatie\Prometheus\Http\Controllers\PrometheusMetricsController;
 use Tests\Support\FakeSpotify;
 
@@ -127,7 +127,7 @@ it('counts webhook requests rejected by the per-party throttle', function () {
 function reportGaugeEndpoint(): void
 {
     config(['prometheus.enabled' => true]);
-    app()->forgetInstance(CollectorRegistry::class);
+    app()->forgetInstance(RedisRegistry::class);
     app(PrometheusServiceProvider::class, ['app' => app()])->boot();
     Route::get('/metrics/app', PrometheusMetricsController::class)->name('prometheus.default');
 }
@@ -147,7 +147,7 @@ it('exports last report time and player source only for recently active parties'
         ->toContain('musicparty_parties_by_player{source="encore"} 1')
         ->toContain('musicparty_parties_by_player{source="polling"} 0')
         ->toContain('musicparty_parties_by_player{source="none"} 0');
-    app()->forgetInstance(CollectorRegistry::class);
+    app()->forgetInstance(RedisRegistry::class);
 });
 
 it('has a none source for a recently active party that never reported', function () {

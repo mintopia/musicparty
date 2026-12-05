@@ -5,6 +5,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Responses\Login\RedirectLoginResponder;
 use App\Metrics\FakeMetricsRecorder;
 use App\Metrics\MetricsRecorder;
+use App\Metrics\RedisRegistry;
 use App\Models\LinkedAccount;
 use App\Models\User;
 use App\Providers\PrometheusServiceProvider;
@@ -16,7 +17,6 @@ use Database\Seeders\RolesSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
-use Prometheus\CollectorRegistry;
 use Spatie\Prometheus\Http\Controllers\PrometheusMetricsController;
 
 const SIGN_IN_NONCE = 'abcdef0123456789abcdef0123456789';
@@ -31,14 +31,14 @@ beforeEach(function () {
 function enableUserGaugeEndpoint(): void
 {
     config(['prometheus.enabled' => true, 'app.version' => '9.9.9']);
-    app()->forgetInstance(CollectorRegistry::class);
+    app()->forgetInstance(RedisRegistry::class);
     app(PrometheusServiceProvider::class, ['app' => app()])->boot();
     Route::get('/metrics/app', PrometheusMetricsController::class)->name('prometheus.default');
 }
 
 afterEach(function () {
-    app()->forgetInstance(CollectorRegistry::class);
-    app(CollectorRegistry::class)->wipeStorage();
+    app()->forgetInstance(RedisRegistry::class);
+    app(RedisRegistry::class)->wipeStorage();
 });
 
 /**
