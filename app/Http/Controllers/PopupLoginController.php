@@ -7,6 +7,7 @@ use App\Http\Responses\Login\PopupLoginResponder;
 use App\Models\SocialProvider;
 use App\Models\User;
 use App\Services\LoginHandoff;
+use App\Services\SignInMetrics;
 use App\Services\UserSignIn;
 use App\Support\PopupLoginSession;
 use Illuminate\Http\RedirectResponse;
@@ -18,6 +19,7 @@ class PopupLoginController extends Controller
     public function __construct(
         private readonly LoginHandoff $handoff,
         private readonly UserSignIn $signIn,
+        private readonly SignInMetrics $metrics,
     ) {}
 
     public function start(Request $request, SocialProvider $socialprovider): RedirectResponse|Response
@@ -30,6 +32,8 @@ class PopupLoginController extends Controller
         $responder = new PopupLoginResponder($popup, $this->handoff, $this->signIn);
 
         if (! $socialprovider->enabled || ! $socialprovider->auth_enabled) {
+            $this->metrics->record($socialprovider->code, SignInMetrics::METHOD_POPUP, SignInMetrics::PROVIDER_DISABLED);
+
             return $responder->failed(UserSignIn::FAILED_MESSAGE);
         }
         $current = $request->user();

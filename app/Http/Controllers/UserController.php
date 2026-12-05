@@ -11,6 +11,7 @@ use App\Models\Setting;
 use App\Models\SocialProvider;
 use App\Models\User;
 use App\Services\PartyInvite;
+use App\Services\SignInMetrics;
 use App\Services\SocialProviders\SpotifyProvider;
 use App\Services\UserSignIn;
 use App\Support\PopupLoginSession;
@@ -64,42 +65,59 @@ class UserController extends Controller
         return response()->redirectToRoute('home')->with('successMessage', 'Logged out.');
     }
 
-    public function login_redirect(Request $request, SocialProvider $socialprovider): RedirectResponse
+    public function login_redirect(Request $request, SocialProvider $socialprovider, SignInMetrics $metrics): RedirectResponse
     {
         $request->session()->forget(PopupLoginSession::KEY);
         if (! $socialprovider->enabled || ! $socialprovider->auth_enabled) {
+            $metrics->record($socialprovider->code, SignInMetrics::METHOD_REDIRECT, SignInMetrics::PROVIDER_DISABLED);
+
             return response()->redirectToRoute('login')->with('errorMessage', UserSignIn::FAILED_MESSAGE);
         }
 
         return $socialprovider->redirect();
     }
 
-    public function login_return(Request $request, SocialProvider $socialprovider, RedirectLoginResponder $redirectResponder): RedirectResponse|Response
+    public function login_return(Request $request, SocialProvider $socialprovider, RedirectLoginResponder $redirectResponder, SignInMetrics $metrics): RedirectResponse|Response
     {
         $popup = PopupLoginSession::fromSession($request->session()->pull(PopupLoginSession::KEY));
-        $responder = $popup?->isFor($socialprovider->code)
+        $isPopup = $popup?->isFor($socialprovider->code) === true;
+        $responder = $isPopup
             ? app()->makeWith(PopupLoginResponder::class, ['popup' => $popup])
             : $redirectResponder;
+        $method = $isPopup ? SignInMetrics::METHOD_POPUP : SignInMetrics::METHOD_REDIRECT;
 
         $current = Auth::hasUser() ? $request->user() : null;
         if ($current instanceof User) {
             return $responder->alreadySignedIn($request, $current);
         }
         if (! $socialprovider->enabled || ! $socialprovider->auth_enabled) {
+            $metrics->record($socialprovider->code, $method, SignInMetrics::PROVIDER_DISABLED);
+
             return $responder->failed(UserSignIn::FAILED_MESSAGE);
         }
         try {
             $user = $socialprovider->user();
             if ($user) {
-                return $user->suspended
-                    ? $responder->failed(UserSignIn::SUSPENDED_MESSAGE)
-                    : $responder->signedIn($request, $user);
+                if ($user->suspended) {
+                    $metrics->record($socialprovider->code, $method, SignInMetrics::SUSPENDED);
+
+                    return $responder->failed(UserSignIn::SUSPENDED_MESSAGE);
+                }
+                $metrics->record($socialprovider->code, $method, SignInMetrics::SUCCESS);
+
+                return $responder->signedIn($request, $user);
             }
         } catch (SocialProviderException $ex) {
+            $metrics->record($socialprovider->code, $method, SignInMetrics::PROVIDER_ERROR);
+
             return $responder->failed($ex->getMessage());
         } catch (Exception $ex) {
             Log::error($ex->getMessage());
+            $metrics->record($socialprovider->code, $method, SignInMetrics::PROVIDER_ERROR);
+
+            return $responder->failed(UserSignIn::FAILED_MESSAGE);
         }
+        $metrics->record($socialprovider->code, $method, SignInMetrics::FAILED);
 
         return $responder->failed(UserSignIn::FAILED_MESSAGE);
     }
