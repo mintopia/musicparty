@@ -2,7 +2,7 @@
 import {usePage} from '@inertiajs/vue3';
 import type {LoadAction} from '@ts-pro/vue-eternal-loading';
 import axios from 'axios';
-import {computed, nextTick, onBeforeUnmount, ref, watch, watchEffect} from 'vue';
+import {computed, nextTick, onBeforeUnmount, ref, shallowRef, watch, watchEffect} from 'vue';
 import ScheduleSheet from '@/components/Dashboard/ScheduleSheet.vue';
 import {useEcho} from '@/composables/useEcho';
 import QueueEmpty from '@/components/Upcoming/QueueEmpty.vue';
@@ -37,7 +37,8 @@ const PAGE_SIZE = 20;
 const initialCount = props.initialState?.length ?? null;
 const listComplete = ref(initialCount !== null && initialCount < PAGE_SIZE);
 const page = ref(initialCount === PAGE_SIZE ? 2 : 1);
-const upcoming = ref<LegacyUpcomingSong[]>([]);
+// Shallow: songs are replaced wholesale, never mutated, so per-song proxies would only slow every sort and read.
+const upcoming = shallowRef<LegacyUpcomingSong[]>([]);
 
 watchEffect(() => {
     upcoming.value.filter(isMine).forEach((song) => rememberOwnRequest(song.id));
@@ -184,7 +185,9 @@ function placeAtPosition(item: LegacyUpcomingSong): void {
 }
 
 function sortUpcoming(): void {
-    sortQueue(upcoming.value);
+    const sorted = [...upcoming.value];
+    sortQueue(sorted);
+    upcoming.value = sorted;
 }
 
 function removeItem(id: number): void {

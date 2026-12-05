@@ -61,7 +61,7 @@ function combineArtists(artists: LegacyArtist[] | undefined): string {
         v-memo="[song, position, party, timezone, canManage, canDownvote, isMine, failed, menuOpen]"
         class="list-group-item mp-qrow"
         :class="[
-            {'is-mine': isMine, 'mp-failed': failed, 'wham-row': wham},
+            {'is-mine': isMine, 'mp-failed': failed, 'wham-row': wham, 'menu-open': menuOpen},
             ...legacyRowClasses(song)
                 .split(' ')
                 .filter((c) => !['row', 'g-2', 'align-items-center'].includes(c)),
@@ -371,6 +371,14 @@ function combineArtists(artists: LegacyArtist[] | undefined): string {
     padding: 10px var(--mp-space-3);
 }
 
+/* Skip layout and paint for rows far below the fold. The first rows are named for the track hand-off view
+   transition, and an open action menu overflows the row, which paint containment would clip. The
+   placeholder heights are the measured rest heights; `auto` replaces them with the real one once rendered. */
+.mp-qrow:nth-child(n + 13):not(.menu-open) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 84px;
+}
+
 .q-pos {
     grid-area: pos;
     text-align: end;
@@ -522,6 +530,10 @@ function combineArtists(artists: LegacyArtist[] | undefined): string {
 }
 
 @media (max-width: 575px) {
+    .mp-qrow:nth-child(n + 13):not(.menu-open) {
+        contain-intrinsic-size: auto 138px;
+    }
+
     .mp-qrow {
         grid-template-columns: 48px minmax(0, 1fr) auto;
         grid-template-areas:
