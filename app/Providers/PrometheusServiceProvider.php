@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Metrics\MetricsRecorder;
 use App\Metrics\NullMetricsRecorder;
 use App\Metrics\RedisMetricsRecorder;
+use App\Metrics\UserGauges;
 use Illuminate\Support\ServiceProvider;
 use Prometheus\CollectorRegistry;
 use Prometheus\Storage\Redis;
@@ -32,6 +33,12 @@ class PrometheusServiceProvider extends ServiceProvider
             ->helpText('Music Party version')
             ->labels(['version'])
             ->value(1, [(string) config('app.version')]);
+
+        Prometheus::addGauge('Users by state')
+            ->name('users')
+            ->helpText('Users by state: total, signed in within 24 hours, suspended')
+            ->labels(['state'])
+            ->value(fn (): array => UserGauges::samples());
     }
 
     private function redisStorage(): Redis
