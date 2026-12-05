@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 const DURATION = 'http_request_duration_seconds';
 
 beforeEach(function () {
+    $this->freezeTime();
     $this->metrics = new FakeMetricsRecorder;
     app()->instance(MetricsRecorder::class, $this->metrics);
     app()->forgetInstance(SpotifyMetrics::class);
@@ -17,14 +18,14 @@ beforeEach(function () {
     Route::get('/_t/named', fn () => 'ok')->name('t.named');
     Route::get('/_t/unnamed', fn () => 'ok');
     Route::get('/_t/slow', function () {
-        usleep(400_000);
+        $this->travel(400)->milliseconds();
         app(AiReviewWait::class)->add(0.2);
 
         return 'ok';
     })->name('t.slow');
     Route::get('/_t/boom', fn () => abort(503))->name('t.boom');
     Route::get('/_t/fast-sleep', function () {
-        usleep(150_000);
+        $this->travel(150)->milliseconds();
 
         return 'ok';
     })->name('t.fast');
@@ -58,7 +59,7 @@ it('subtracts Spotify and AI review wait from app time', function () {
     $this->get('/_t/slow')->assertOk();
 
     [$value] = $this->metrics->observedValues(DURATION, ['route' => 't.slow', 'method' => 'GET', 'status_class' => '2xx']);
-    expect($value)->toBeLessThan(0.1);
+    expect($value)->toEqualWithDelta(0.0, 1e-6);
 });
 
 it('resets per-request accumulators between Octane requests', function () {
@@ -74,5 +75,5 @@ it('resets per-request accumulators between Octane requests', function () {
     $this->get('/_t/fast-sleep')->assertOk();
 
     [$value] = $this->metrics->observedValues(DURATION, ['route' => 't.fast', 'method' => 'GET', 'status_class' => '2xx']);
-    expect($value)->toBeGreaterThan(0.14);
+    expect($value)->toEqualWithDelta(0.15, 1e-6);
 });

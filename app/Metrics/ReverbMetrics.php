@@ -4,9 +4,12 @@ namespace App\Metrics;
 
 use Laravel\Reverb\Events\MessageReceived;
 use Laravel\Reverb\Events\MessageSent;
+use React\EventLoop\Loop;
+use Throwable;
 
 /**
- * Runs inside the Reverb event loop: the only I/O allowed here is the Redis increment.
+ * Runs inside the Reverb event loop, so the hot path only bumps in-memory counts;
+ * they reach Redis on a timer or when an event finds the interval elapsed.
  */
 final class ReverbMetrics
 {
@@ -16,7 +19,39 @@ final class ReverbMetrics
 
     private const array AUTH_PREFIXES = ['presence-', 'private-encrypted-', 'private-'];
 
-    public function __construct(private readonly MetricsRecorder $metrics) {}
+    public const int FLUSH_SECONDS = 5;
+
+    private const string HELP = 'Reverb frames by direction and channel prefix; never a Party code';
+
+    /** @var array<string, array{direction: string, channel: string, count: int}> */
+    private array $pending = [];
+
+    private int $lastFlushAt;
+
+    private bool $timerArmed = false;
+
+    public function __construct(private readonly MetricsRecorder $metrics)
+    {
+        $this->lastFlushAt = now()->getTimestamp();
+    }
+
+    public function flush(): void
+    {
+        $batch = $this->pending;
+        $this->pending = [];
+        $this->lastFlushAt = now()->getTimestamp();
+
+        while (($row = array_shift($batch)) !== null) {
+            try {
+                $this->metrics->increment('reverb_messages_total', self::HELP, ['direction' => $row['direction'], 'channel' => $row['channel']], $row['count']);
+            } catch (Throwable $e) {
+                $this->restore([$row, ...array_values($batch)]);
+                report($e);
+
+                return;
+            }
+        }
+    }
 
     public function handleReceived(MessageReceived $event): void
     {
@@ -30,11 +65,39 @@ final class ReverbMetrics
 
     private function record(string $direction, string $message): void
     {
-        $this->metrics->increment(
-            'reverb_messages_total',
-            'Reverb frames by direction and channel prefix; never a Party code',
-            ['direction' => $direction, 'channel' => self::channelPrefix($message)],
-        );
+        $channel = self::channelPrefix($message);
+        $key = "{$direction}|{$channel}";
+        $this->pending[$key] ??= ['direction' => $direction, 'channel' => $channel, 'count' => 0];
+        $this->pending[$key]['count']++;
+
+        $this->armTimer();
+
+        if (now()->getTimestamp() - $this->lastFlushAt >= self::FLUSH_SECONDS) {
+            $this->flush();
+        }
+    }
+
+    /**
+     * @param  list<array{direction: string, channel: string, count: int}>  $rows
+     */
+    private function restore(array $rows): void
+    {
+        foreach ($rows as $row) {
+            $key = "{$row['direction']}|{$row['channel']}";
+            $this->pending[$key] ??= ['direction' => $row['direction'], 'channel' => $row['channel'], 'count' => 0];
+            $this->pending[$key]['count'] += $row['count'];
+        }
+    }
+
+    /** Flushes quiet periods too, which the per-event check cannot. */
+    private function armTimer(): void
+    {
+        if ($this->timerArmed) {
+            return;
+        }
+
+        $this->timerArmed = true;
+        Loop::addPeriodicTimer(self::FLUSH_SECONDS, fn () => $this->flush());
     }
 
     private static function channelPrefix(string $message): string

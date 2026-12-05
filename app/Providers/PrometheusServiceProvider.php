@@ -9,6 +9,7 @@ use App\Metrics\PlayerGauges;
 use App\Metrics\QueueMetrics;
 use App\Metrics\RedisMetricsRecorder;
 use App\Metrics\ReverbGauges;
+use App\Metrics\ReverbMetrics;
 use App\Metrics\UserGauges;
 use App\Mods\AiRequestReview\AiReviewBreaker;
 use App\Mods\AiRequestReview\AiReviewMetrics;
@@ -37,6 +38,7 @@ class PrometheusServiceProvider extends ServiceProvider
         $this->app->scoped(AiReviewWait::class);
         $this->app->scoped(SpotifyMetrics::class);
         $this->app->scoped(QueueMetrics::class);
+        $this->app->singleton(ReverbMetrics::class);
 
         $this->app->scoped(CollectorRegistry::class, fn (): CollectorRegistry => new CollectorRegistry($this->redisStorage(), false));
 

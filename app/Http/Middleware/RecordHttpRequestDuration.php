@@ -18,7 +18,7 @@ final class RecordHttpRequestDuration
 
     public function handle(Request $request, Closure $next): Response
     {
-        $request->attributes->set(self::STARTED_AT, hrtime(true));
+        $request->attributes->set(self::STARTED_AT, self::nowSeconds());
 
         return $next($request);
     }
@@ -27,11 +27,11 @@ final class RecordHttpRequestDuration
     {
         $startedAt = $request->attributes->get(self::STARTED_AT);
 
-        if (! is_int($startedAt) || $this->isExcluded($request)) {
+        if (! is_float($startedAt) || $this->isExcluded($request)) {
             return;
         }
 
-        $wall = (hrtime(true) - $startedAt) / 1e9;
+        $wall = self::nowSeconds() - $startedAt;
         $waited = app(SpotifyMetrics::class)->waitSeconds() + app(AiReviewWait::class)->seconds();
 
         app(MetricsRecorder::class)->observe(
@@ -45,6 +45,12 @@ final class RecordHttpRequestDuration
             ],
             self::BUCKETS,
         );
+    }
+
+    /** Carbon clock, so tests drive time with travel() instead of sleeping. */
+    private static function nowSeconds(): float
+    {
+        return now()->getPreciseTimestamp(6) / 1e6;
     }
 
     private function isExcluded(Request $request): bool

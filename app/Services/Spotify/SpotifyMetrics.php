@@ -59,8 +59,7 @@ final class SpotifyMetrics
             BackoffRequest::isTimeout($e) => 'timeout',
             BackoffRequest::transportErrno($e) !== null => 'transport_error',
             $e->getCode() >= 500 => 'server_error',
-            $e->getCode() >= 400 => 'client_error',
-            default => 'transport_error',
+            default => 'client_error',
         };
     }
 

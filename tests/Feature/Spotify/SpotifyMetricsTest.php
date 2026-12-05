@@ -60,6 +60,8 @@ it('maps each outcome to a result', function (Throwable|string $outcome, string 
     'timeout' => [new SpotifyWebAPIException('cURL transport error: 28 timed out'), 'timeout'],
     'transport' => [new SpotifyWebAPIException('cURL transport error: 7 refused'), 'transport_error'],
     '429' => [new SpotifyWebAPIException('limited', 429), 'rate_limited'],
+    '3xx is a non-transport HTTP failure, so client_error' => [new SpotifyWebAPIException('moved', 302), 'client_error'],
+    'no status and not a cURL failure is client_error, not transport_error' => [new SpotifyWebAPIException('Unexpected body'), 'client_error'],
 ]);
 
 it('counts a 429 as rate limited and skips calls while backing off', function () {

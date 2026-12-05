@@ -222,6 +222,23 @@ describe('rate limits', function () {
         $this->metrics->assertIncremented('rate_limit_hits_total', ['limiter' => 'join'], 1);
     });
 
+    it('keeps the default 429 contract, headers included, for JSON and HTML clients', function () {
+        Cache::flush();
+        foreach (range(1, 30) as $_) {
+            $this->post(route('parties.join'), ['code' => 'NOPE']);
+        }
+
+        $json = $this->postJson(route('parties.join'), ['code' => 'NOPE'])->assertStatus(429);
+        $html = $this->post(route('parties.join'), ['code' => 'NOPE'])->assertStatus(429);
+
+        foreach ([$json, $html] as $response) {
+            $response->assertHeader('X-RateLimit-Limit', '30')->assertHeader('X-RateLimit-Remaining', '0');
+            expect((int) $response->headers->get('Retry-After'))->toBeGreaterThan(0)->toBeLessThanOrEqual(60);
+        }
+        expect($json->json('message'))->toBe('Too Many Attempts.')
+            ->and($html->headers->get('Content-Type'))->not->toContain('application/json');
+    });
+
     it('counts a per-party webhook overflow', function () {
         Cache::flush();
         Queue::fake();
