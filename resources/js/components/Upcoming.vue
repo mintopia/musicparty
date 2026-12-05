@@ -311,21 +311,37 @@ function dismissNotice(): void {
     notice.value = null;
 }
 
-async function fetchPage(number: number): Promise<LegacyUpcomingSong[]> {
-    const response = await axios.get(index(props.party).url, {params: {page: number}});
+const MAX_RESYNC_ROWS = 100;
+let loadInflight: Promise<number> | null = null;
+const loaderKey = ref(0);
+
+async function fetchPage(number: number, perPage?: number): Promise<LegacyUpcomingSong[]> {
+    const params = perPage === undefined ? {page: number} : {page: number, per_page: perPage};
+    const response = await axios.get(index(props.party).url, {params});
 
     return response.data.data as LegacyUpcomingSong[];
 }
 
-async function getPage({loaded, error}: LoadAction): Promise<void> {
-    try {
+function loadNextPage(): Promise<number> {
+    loadInflight ??= (async () => {
+        const sequence = resyncSequence;
         const items = await fetchPage(page.value);
-        if (items.length > 0) {
+        if (sequence === resyncSequence && items.length > 0) {
             page.value += 1;
             const incoming = new Set(items.map((item) => item.id));
             upcoming.value = [...upcoming.value.filter((song) => !incoming.has(song.id)), ...items];
         }
-        loaded(items.length, PAGE_SIZE);
+        return items.length;
+    })().finally(() => {
+        loadInflight = null;
+    });
+
+    return loadInflight;
+}
+
+async function getPage({loaded, error}: LoadAction): Promise<void> {
+    try {
+        loaded(await loadNextPage(), PAGE_SIZE);
     } catch {
         error();
     }
@@ -334,16 +350,18 @@ async function getPage({loaded, error}: LoadAction): Promise<void> {
 async function resync(): Promise<void> {
     flushHandoff();
     const sequence = ++resyncSequence;
-    const pageCount = Math.max(1, page.value - 1);
+    const pageCount = Math.min(MAX_RESYNC_ROWS / PAGE_SIZE, Math.max(1, Math.ceil(upcoming.value.length / PAGE_SIZE)));
+    const perPage = pageCount * PAGE_SIZE;
     try {
-        const pages = await Promise.all(Array.from({length: pageCount}, (_, index) => fetchPage(index + 1)));
+        const items = await fetchPage(1, perPage);
         if (sequence !== resyncSequence) {
             return;
         }
         const votes = new Map(upcoming.value.map((song) => [song.id, song.vote]));
-        upcoming.value = pages.flat().map((song) => ({...song, vote: votes.get(song.id) ?? song.vote}));
-        listComplete.value = pages[pages.length - 1].length < PAGE_SIZE;
+        upcoming.value = items.map((song) => ({...song, vote: votes.get(song.id) ?? song.vote}));
+        listComplete.value = items.length < perPage;
         page.value = pageCount + 1;
+        loaderKey.value += 1;
     } catch {
         if (sequence === resyncSequence) {
             showMessage('Could not refresh the queue.');
@@ -410,7 +428,7 @@ onBeforeUnmount(() => {
         <div v-if="listComplete && upcoming.length === 0" class="card" data-test="queue-empty">
             <QueueEmpty />
         </div>
-        <QueueLoader v-if="!listComplete" :load="getPage" />
+        <QueueLoader v-if="!listComplete" :key="loaderKey" :load="getPage" />
         <ScheduleSheet
             v-if="scheduling"
             :key="scheduling.id"
