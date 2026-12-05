@@ -8,6 +8,7 @@ use App\Services\Dashboard\SystemHealth;
 use App\Services\Music\Data\PlaybackSource;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
+use Laravel\Horizon\Contracts\WorkloadRepository;
 use Prometheus\CollectorRegistry;
 use Spatie\Prometheus\Http\Controllers\PrometheusMetricsController;
 
@@ -38,6 +39,8 @@ it('lists every README metric in /metrics/app and every counter and histogram in
     app(PrometheusServiceProvider::class, ['app' => app()])->boot();
     Route::get('/metrics/app', PrometheusMetricsController::class)->name('prometheus.default');
 
+    $this->mock(WorkloadRepository::class)->shouldReceive('get')
+        ->andReturn([['name' => 'default', 'length' => 2, 'wait' => 4, 'processes' => 1, 'split_queues' => null]]);
     Cache::flush();
     Cache::forever(SystemHealth::SCHEDULER_HEARTBEAT_KEY, now()->getTimestamp());
     UpcomingSong::factory()->for(Party::factory()->create(['playback_source' => PlaybackSource::Encore, 'playback_received_at' => now()]))->create();

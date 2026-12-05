@@ -53,6 +53,10 @@ function enableReverbGaugeEndpoint(MockHandler $handler): void
 {
     config([
         'prometheus.enabled' => true,
+        'broadcasting.connections.reverb.key' => 'test-key',
+        'broadcasting.connections.reverb.secret' => 'test-secret',
+        'broadcasting.connections.reverb.app_id' => 'test-app',
+        'broadcasting.connections.reverb.options' => ['host' => 'reverb.test', 'port' => 8080, 'scheme' => 'http', 'useTLS' => false],
         'broadcasting.connections.reverb.client_options' => ['handler' => $handler],
     ]);
     Broadcast::purge('reverb');
