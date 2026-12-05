@@ -5,6 +5,7 @@ import ScheduleSheet from '@/components/Dashboard/ScheduleSheet.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import VoteControl from '@/components/VoteControl.vue';
 import {formatMs, useRun} from '@/lib/dashboard';
+import {dateFormatter} from '@/lib/dateFormat';
 import {legacyFallbackName} from '@/lib/decoration';
 import {store as storeVote} from '@/routes/api/v1/parties/upcomingsongs/vote';
 import type {DashboardRequest} from '@/types';
@@ -72,7 +73,7 @@ onBeforeUnmount(() => {
 });
 
 function formatScheduled(iso: string): string {
-    return new Intl.DateTimeFormat(undefined, {timeStyle: 'short', timeZone: props.timezone}).format(new Date(iso));
+    return dateFormatter(undefined, {timeStyle: 'short', timeZone: props.timezone}).format(new Date(iso));
 }
 
 async function vote(request: DashboardRequest, value: number): Promise<void> {

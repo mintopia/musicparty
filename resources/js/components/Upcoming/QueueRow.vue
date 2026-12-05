@@ -2,6 +2,7 @@
 import RollingNumber from '@/components/RollingNumber.vue';
 import VoteControl from '@/components/VoteControl.vue';
 import WhamSnow from '@/components/WhamSnow.vue';
+import {formatPlaysAt} from '@/lib/dateFormat';
 import {formatMs} from '@/lib/dashboard';
 import {
     isWhamageddon,
@@ -40,23 +41,16 @@ const canWithdraw = computed(
 const wham = computed(() => isWhamageddon(props.song));
 const nextBump = computed(() => nextWhamageddonBump(props.timezone, new Date(), props.song.decoration));
 
+const playsAt = computed(() =>
+    props.song.scheduled_for ? formatPlaysAt(props.song.scheduled_for, props.timezone) : '',
+);
+
 const name = legacyFallbackName(props.song);
 const customFallbackName =
     name === null || name === 'Fallback Track' || name === 'From fallback playlist' ? null : name;
 
 function combineArtists(artists: LegacyArtist[] | undefined): string {
     return (artists ?? []).map((artist) => artist.name).join(', ');
-}
-
-function formatPlaysAt(iso: string): string {
-    const day = (value: Date): string => new Intl.DateTimeFormat('en-CA', {timeZone: props.timezone}).format(value);
-    const date = new Date(iso);
-    const time = new Intl.DateTimeFormat(undefined, {timeStyle: 'short', timeZone: props.timezone}).format(date);
-    if (day(date) === day(new Date())) {
-        return time;
-    }
-
-    return `${new Intl.DateTimeFormat(undefined, {month: 'short', day: 'numeric', timeZone: props.timezone}).format(date)}, ${time}`;
 }
 </script>
 
@@ -108,8 +102,8 @@ function formatPlaysAt(iso: string): string {
                     v-if="song.scheduled_for"
                     class="plays-at"
                     data-test="scheduled-time"
-                    :title="`Plays at ${formatPlaysAt(song.scheduled_for)}`"
-                    ><i class="icon ti ti-calendar-time"></i>Plays at {{ formatPlaysAt(song.scheduled_for) }}</span
+                    :title="`Plays at ${playsAt}`"
+                    ><i class="icon ti ti-calendar-time"></i>Plays at {{ playsAt }}</span
                 >
             </div>
             <div v-if="wham" class="wham-sub">

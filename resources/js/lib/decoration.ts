@@ -1,3 +1,4 @@
+import {dateFormatter} from '@/lib/dateFormat';
 import type {LegacyTrack, TrackDecoration} from '@/types';
 
 export const legacyRowClasses = (track: LegacyTrack): string => {
@@ -38,7 +39,7 @@ export const whamageddonName = (track: Decorated): string => track.decoration?.d
 const hourIn = (timezone: string | undefined, now: Date): number => {
     const format = (zone: string | undefined): number =>
         Number(
-            new Intl.DateTimeFormat('en-GB', {hour: '2-digit', hourCycle: 'h23', timeZone: zone})
+            dateFormatter('en-GB', {hour: '2-digit', hourCycle: 'h23', timeZone: zone})
                 .formatToParts(now)
                 .find((part) => part.type === 'hour')?.value,
         );

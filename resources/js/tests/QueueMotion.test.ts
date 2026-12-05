@@ -269,4 +269,29 @@ describe('Upcoming reorder motion', () => {
         expect(order(wrapper)).toEqual(['3', '1', '2']);
         wrapper.unmount();
     });
+
+    it('re-renders only the row whose song changed when a vote arrives', async () => {
+        const rendered: string[] = [];
+        const wrapper = mount(Upcoming, {
+            props: {party: 'ABC', initialState: [song(1), song(2), song(3), song(4)]},
+            attachTo: document.body,
+            global: {
+                mixins: [
+                    {
+                        updated(this: {$options: {__name?: string}; $props: {song?: {id: number}}}) {
+                            if (this.$options.__name === 'QueueRow') {
+                                rendered.push(String(this.$props.song?.id));
+                            }
+                        },
+                    },
+                ],
+            },
+        });
+
+        fire('UpdatedEvent', song(1, {score: 4, version: 1}));
+        await flushPromises();
+
+        expect(rendered).toEqual(['1']);
+        wrapper.unmount();
+    });
 });
