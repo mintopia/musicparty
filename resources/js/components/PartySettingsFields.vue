@@ -92,7 +92,7 @@ function err(field: string): string | undefined {
             <SettingRow
                 label="Listen URL"
                 for="listen_url"
-                hint="Where guests can hear the music, such as a stream or Jam link. Leave blank to hide."
+                hint="A stream link where guests can hear the music. Leave empty to hide it."
                 :error="err('listen_url')"
             >
                 <input

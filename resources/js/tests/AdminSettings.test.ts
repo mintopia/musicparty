@@ -94,6 +94,47 @@ describe('admin settings pages', () => {
         expect(wrapper.find('[data-test="save-bar"]').text()).toContain('1 unsaved change');
     });
 
+    it('edits embedded sign-in sites one row each under Embedding', async () => {
+        const embed = (value: string) =>
+            mount(SettingsIndex, {
+                props: {
+                    settings: [
+                        {
+                            code: 'embed-allowed-origins',
+                            name: 'Embedded sign-in sites',
+                            description: 'd',
+                            type: 'string',
+                            required: false,
+                            value,
+                        },
+                    ],
+                    socialProviders: [],
+                },
+            });
+        const wrapper = embed('http://lan-portal.local, https://*.example.com');
+        const section = wrapper.get('[data-test=embedding]');
+        expect(section.get('h2').text()).toBe('Embedding');
+        expect(wrapper.find('input[name="embed-allowed-origins"]').exists()).toBe(false);
+        const values = () =>
+            section.findAll('[data-test=embed-site] input').map((input) => (input.element as HTMLInputElement).value);
+        expect(values()).toEqual(['http://lan-portal.local', 'https://*.example.com']);
+
+        await section.get('[data-test=embed-site] button').trigger('click');
+        expect(values()).toEqual(['https://*.example.com']);
+        await section.get('[data-test=add-site]').trigger('click');
+        await section.findAll('[data-test=embed-site] input')[1].setValue('https://portal.example.com');
+        expect(values()).toEqual(['https://*.example.com', 'https://portal.example.com']);
+        expect(wrapper.find('[data-test="save-bar"]').text()).toContain('1 unsaved change');
+        await wrapper.find('form').trigger('submit');
+        expect((inertia.patch.mock.contexts[0] as Record<string, unknown>)['embed-allowed-origins']).toBe(
+            'https://*.example.com\nhttps://portal.example.com',
+        );
+
+        const empty = embed('').get('[data-test=embedding]');
+        expect(empty.findAll('[data-test=embed-site]')).toHaveLength(0);
+        expect(empty.get('[data-test=embed-empty]').text()).toContain('No sites listed');
+    });
+
     it('flags an enabled provider with no secret and warns on the edit form', async () => {
         const row = {
             id: 4,

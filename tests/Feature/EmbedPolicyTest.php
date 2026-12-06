@@ -42,7 +42,7 @@ function sessionCookieName(): string
 it('seeds the setting as a string with a description', function () {
     $setting = Setting::whereCode(EmbedPolicy::SETTING)->firstOrFail();
 
-    expect($setting->name)->toBe('Sites allowed to sign in when embedded')
+    expect($setting->name)->toBe('Sites that allow sign-in when embedded')
         ->and($setting->type)->toBe(SettingType::stString)
         ->and($setting->description)->not->toBeEmpty();
 });

@@ -3,6 +3,7 @@
 import {computed} from 'vue';
 import type {InertiaForm} from '@inertiajs/vue3';
 import SettingRow from '@/components/SettingRow.vue';
+import EmbeddingSection from '@/components/AdminSettings/EmbeddingSection.vue';
 import {hintFor, labelFor} from '@/lib/adminSettings';
 import type {SettingField} from '@/lib/adminSettings';
 
@@ -13,7 +14,8 @@ const props = defineProps<{
 
 const brandingCodes = new Set(['logo-light', 'logo-dark', 'cover-image', 'favicon']);
 const defaultCodes = ['defaultparty', 'timezone'];
-const known = new Set([...brandingCodes, ...defaultCodes]);
+const embedCode = 'embed-allowed-origins';
+const known = new Set([...brandingCodes, ...defaultCodes, embedCode]);
 
 const siteSettings = computed(() =>
     props.settings.filter((setting) => setting.type === 'string' && !known.has(setting.code)),
@@ -23,6 +25,7 @@ const defaultSettings = computed(() =>
     defaultCodes.flatMap((code) => props.settings.filter((setting) => setting.code === code)),
 );
 const limitSettings = computed(() => props.settings.filter((setting) => setting.type === 'number'));
+const hasEmbedSetting = computed(() => props.settings.some((setting) => setting.code === embedCode));
 const hasSettings = computed(() => props.settings.length > 0);
 
 const timezones = computed(() => {
@@ -56,6 +59,7 @@ const timezones = computed(() => {
                 />
             </SettingRow>
         </section>
+        <EmbeddingSection v-if="hasEmbedSetting" :form="form" :code="embedCode" />
         <section v-if="defaultSettings.length > 0" class="mp-sec">
             <h2>Defaults</h2>
             <SettingRow
