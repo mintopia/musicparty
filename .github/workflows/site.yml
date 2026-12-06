@@ -6,6 +6,8 @@ on:
       - 'site/**'
       - 'example/**'
       - '.env.example'
+      - 'examples/**'
+      - 'app/Mods/**'
       - '.github/workflows/site.yml'
   push:
     branches: [develop, main]
@@ -13,6 +15,8 @@ on:
       - 'site/**'
       - 'example/**'
       - '.env.example'
+      - 'examples/**'
+      - 'app/Mods/**'
       - '.github/workflows/site.yml'
   workflow_dispatch:
 

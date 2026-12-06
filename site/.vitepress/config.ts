@@ -51,6 +51,7 @@ export default defineConfig({
                         { text: 'AI Request Review', link: '/mods/ai-request-review' },
                         { text: 'Trust', link: '/mods/trust' },
                         { text: 'Whamageddon', link: '/mods/whamageddon' },
+                        { text: 'Writing a mod', link: '/mods/guide' },
                     ],
                 },
             ],
