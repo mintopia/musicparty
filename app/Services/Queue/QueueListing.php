@@ -60,6 +60,17 @@ class QueueListing
         Cache::forever(self::generationKey($partyId), (string) Str::uuid7());
     }
 
+    /**
+     * Opaque token that changes whenever the ranking or any listed Request may have changed. Time-ordered, so a later token sorts after an earlier one.
+     */
+    public static function version(int $partyId): string
+    {
+        $key = self::generationKey($partyId);
+        Cache::add($key, (string) Str::uuid7());
+
+        return (string) Cache::get($key);
+    }
+
     public static function lockName(int $partyId): string
     {
         return "queue-listing:lock:{$partyId}";
@@ -162,9 +173,7 @@ class QueueListing
 
     private static function cacheKey(int $partyId): string
     {
-        $generation = Cache::get(self::generationKey($partyId), '0');
-
-        return "queue-listing:v3:{$partyId}:{$generation}";
+        return "queue-listing:v3:{$partyId}:".self::version($partyId);
     }
 
     private static function generationKey(int $partyId): string

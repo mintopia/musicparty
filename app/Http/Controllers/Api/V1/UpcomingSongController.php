@@ -47,6 +47,8 @@ class UpcomingSongController extends Controller
         $params = isset($validated['per_page']) ? ['per_page' => (int) $validated['per_page']] : [];
         $perPage = $params['per_page'] ?? 20;
         $currentPage = Paginator::resolveCurrentPage();
+        // Read before the list so a change landing mid-request leaves the client's version older, never newer.
+        $version = QueueListing::version($party->id);
         $listing = $queue->page($party, ($currentPage - 1) * $perPage, $perPage);
         $page = new LengthAwarePaginator($listing['items'], $listing['total'], $perPage, $currentPage, ['path' => Paginator::resolveCurrentPath()])->appends($params);
         $collection = new UpcomingSongResourceCollection($page);
@@ -54,8 +56,16 @@ class UpcomingSongController extends Controller
         $augmentedData = $augmentService->augmentCollection(collect($page->items()), $this->resolveAuthenticatedUser($request));
         $collection->augment($augmentedData->toArray());
         $collection->placements($listing['placements']);
+        $collection->additional(['queue_version' => $version]);
 
         return $collection;
+    }
+
+    public function version(Party $party): JsonResponse
+    {
+        $this->authorize('viewAny', UpcomingSong::class);
+
+        return response()->json(['queue_version' => QueueListing::version($party->id)]);
     }
 
     public function show(UpcomingSongAugmentService $augmentService, QueueListing $queue, Request $request, Party $party, UpcomingSong $upcomingsong): UpcomingSongResource

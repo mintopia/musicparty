@@ -15,7 +15,7 @@ import {flushHandoff, submitHandoff} from '@/lib/trackHandoff';
 import {rememberOwnRequest} from '@/lib/ownRequests';
 import {applyQueueUpdate, createVersionGuard, placeItem, sortQueue, upsertItem, withoutItem} from '@/lib/queueEvents';
 import {motionEnabled, playFlip, snapshotRows} from '@/lib/springFlip';
-import {destroy, index} from '@/routes/api/v1/parties/upcomingsongs';
+import {destroy, index, version as queueVersionCheck} from '@/routes/api/v1/parties/upcomingsongs';
 import {store as storeVote} from '@/routes/api/v1/parties/upcomingsongs/vote';
 import type {LegacyUpcomingSong, SharedProps} from '@/types';
 
@@ -26,8 +26,9 @@ const props = withDefaults(
         canDownvote?: boolean;
         timezone?: string;
         initialState: LegacyUpcomingSong[] | null;
+        queueVersion?: string | null;
     }>(),
-    {canManage: false, canDownvote: false, timezone: 'UTC'},
+    {canManage: false, canDownvote: false, timezone: 'UTC', queueVersion: null},
 );
 
 const currentUserId = usePage<SharedProps>().props.auth?.user?.id ?? null;
@@ -145,20 +146,31 @@ function freezeLeavingRow(element: Element): void {
     row.style.insetInlineStart = `${row.offsetLeft}px`;
 }
 
-function applyUpdate(payload: LegacyUpcomingSong): void {
+// Versions are time-ordered, so a plain string compare keeps the newest one seen.
+let knownVersion: string | null = props.queueVersion;
+
+function adoptVersion(version: string | undefined): void {
+    if (version !== undefined && (knownVersion === null || version > knownVersion)) {
+        knownVersion = version;
+    }
+}
+
+function applyUpdate(payload: LegacyUpcomingSong & {queue_version?: string}): void {
     flushHandoff();
     if (isStale(payload.id, payload.version)) {
         return;
     }
+    adoptVersion(payload.queue_version);
     applyChange(() => {
         upcoming.value = applyQueueUpdate(upcoming.value, payload, listComplete.value);
     });
 }
 
-function applyRemoval(payload: {id: number; version?: number; played?: boolean}): void {
+function applyRemoval(payload: {id: number; version?: number; played?: boolean; queue_version?: string}): void {
     if (isStale(payload.id, payload.version)) {
         return;
     }
+    adoptVersion(payload.queue_version);
     if (payload.played && upcoming.value[0]?.id === payload.id) {
         submitHandoff('queue', () => removeItem(payload.id));
 
@@ -316,17 +328,23 @@ function dismissNotice(): void {
 const MAX_RESYNC_ROWS = 200;
 let loadInflight: Promise<number> | null = null;
 
-async function fetchPage(number: number, perPage?: number): Promise<LegacyUpcomingSong[]> {
+async function fetchPage(
+    number: number,
+    perPage?: number,
+): Promise<{items: LegacyUpcomingSong[]; version: string | undefined}> {
     const params = {page: number, per_page: perPage ?? PAGE_SIZE};
     const response = await axios.get(index(props.party).url, {params});
 
-    return response.data.data as LegacyUpcomingSong[];
+    return {
+        items: response.data.data as LegacyUpcomingSong[],
+        version: response.data.queue_version as string | undefined,
+    };
 }
 
 function loadNextPage(): Promise<number> {
     loadInflight ??= (async () => {
         const sequence = resyncSequence;
-        const items = await fetchPage(page.value);
+        const {items} = await fetchPage(page.value);
         if (sequence === resyncSequence && items.length > 0) {
             page.value += 1;
             const incoming = new Set(items.map((item) => item.id));
@@ -354,10 +372,11 @@ async function resync(): Promise<void> {
     const pageCount = Math.min(MAX_RESYNC_ROWS / PAGE_SIZE, Math.max(1, Math.ceil(upcoming.value.length / PAGE_SIZE)));
     const perPage = pageCount * PAGE_SIZE;
     try {
-        const items = await fetchPage(1, perPage);
+        const {items, version} = await fetchPage(1, perPage);
         if (sequence !== resyncSequence) {
             return;
         }
+        knownVersion = version ?? null;
         const votes = new Map(upcoming.value.map((song) => [song.id, song.vote]));
         upcoming.value = items.map((song) => ({...song, vote: votes.get(song.id) ?? song.vote}));
         listComplete.value = items.length < perPage;
@@ -384,7 +403,22 @@ const channel = echo.privateChannel(`party.${props.party}`) as {
 };
 channel.listen<LegacyUpcomingSong>('UpcomingSong\\UpdatedEvent', applyUpdate);
 channel.listen<{id: number; version?: number; played?: boolean}>('UpcomingSong\\RemovedEvent', applyRemoval);
-echo.onReconnect(() => void resync());
+
+async function resyncIfChanged(): Promise<void> {
+    if (knownVersion !== null) {
+        try {
+            const response = await axios.get(queueVersionCheck(props.party).url);
+            if (response.data.queue_version === knownVersion) {
+                return;
+            }
+        } catch {
+            // Version check failed: fall through to a full resync.
+        }
+    }
+    await resync();
+}
+
+echo.onReconnect(() => void resyncIfChanged());
 
 onBeforeUnmount(() => {
     coalescer.cancel();
