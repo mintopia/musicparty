@@ -58,3 +58,90 @@ h3,
 .dark .shot-dark {
     display: block;
 }
+
+.hero-logo img {
+    height: 56px;
+    margin-bottom: 1rem;
+}
+.hero-composite {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    padding-bottom: 2.5rem;
+}
+.hero-composite img {
+    border-radius: 8px;
+    border: 1px solid var(--vp-c-divider);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+}
+.hero-composite .hero-tv {
+    width: 100%;
+}
+.hero-composite .hero-phone {
+    position: absolute;
+    right: -1rem;
+    bottom: 0;
+    width: 28%;
+}
+.hero-composite .shot-dark,
+.dark .hero-composite .shot-light {
+    display: none;
+}
+.dark .hero-composite .shot-dark {
+    display: block;
+}
+.hero-logo .shot-dark,
+.dark .hero-logo .shot-light {
+    display: none;
+}
+.dark .hero-logo .shot-dark {
+    display: inline;
+}
+
+.home-section {
+    max-width: 1152px;
+    margin: 0 auto;
+    padding: 3rem 24px 0;
+}
+.home-section > h2 {
+    border-top: 0;
+    margin-top: 0;
+}
+.home-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+}
+.home-grid > div {
+    padding: 1rem 1.25rem;
+    border-radius: 8px;
+    background: var(--vp-c-bg-alt);
+    border: 1px solid var(--vp-c-divider);
+}
+.home-grid h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1rem;
+}
+.home-grid p {
+    margin: 0;
+    color: var(--vp-c-text-2);
+    font-size: 0.9rem;
+}
+.home-tour {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.5rem;
+}
+.home-tour figure {
+    margin: 0;
+}
+.home-tour figcaption {
+    color: var(--vp-c-text-2);
+    font-size: 0.9rem;
+}
+.home-callout {
+    padding: 1rem 1.25rem;
+    border-radius: 8px;
+    border: 1px solid var(--vp-c-brand-soft);
+    background: var(--vp-c-brand-soft);
+}

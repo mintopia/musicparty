@@ -9,6 +9,7 @@ export default defineConfig({
     cleanUrls: true,
     lastUpdated: true,
     head: [
+        ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
         ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
         ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
         [
@@ -20,6 +21,7 @@ export default defineConfig({
         ],
     ],
     themeConfig: {
+        logo: { light: '/brand/mark-light.svg', dark: '/brand/mark-dark.svg', alt: 'Music Party' },
         nav: [
             { text: 'Get started', link: '/getting-started/' },
             { text: 'Features', link: '/features/' },
