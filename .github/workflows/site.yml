@@ -8,6 +8,7 @@ on:
       - '.env.example'
       - 'examples/**'
       - 'app/Mods/**'
+      - 'database/seeders/SettingsSeeder.php'
       - '.github/workflows/site.yml'
   push:
     branches: [develop, main]
@@ -17,6 +18,7 @@ on:
       - '.env.example'
       - 'examples/**'
       - 'app/Mods/**'
+      - 'database/seeders/SettingsSeeder.php'
       - '.github/workflows/site.yml'
   workflow_dispatch:
 
@@ -51,6 +53,10 @@ jobs:
 
       # Fails when a .env.example key is missing from the environment reference.
       - run: npm run check:env
+        working-directory: site
+
+      # Fails when a registered admin setting is missing from the admin docs.
+      - run: npm run check:admin-settings
         working-directory: site
 
       # VitePress fails the build on dead internal links.

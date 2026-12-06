@@ -8,7 +8,8 @@
         "check:snippets": "node scripts/check-snippets.mjs",
         "preview": "vitepress preview",
         "check:env": "node scripts/check-env-docs.mjs",
-        "test": "node --test scripts/check-env-docs.test.mjs"
+        "check:admin-settings": "node scripts/check-admin-settings-docs.mjs",
+        "test": "node --test scripts/check-env-docs.test.mjs scripts/check-admin-settings-docs.test.mjs"
     },
     "devDependencies": {
         "vitepress": "^1.6.4",
