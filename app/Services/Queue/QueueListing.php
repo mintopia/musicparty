@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
  */
 class QueueListing
 {
-    private const int CACHE_SECONDS = 5;
+    private const int CACHE_SECONDS = 600;
 
     private const int LOCK_SECONDS = 10;
 
