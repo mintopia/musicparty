@@ -31,7 +31,17 @@ export default defineConfig({
             '/getting-started/': [{ text: 'Get started', items: [{ text: 'Quick start', link: '/getting-started/' }] }],
             '/features/': [{ text: 'Features', items: [{ text: 'Overview', link: '/features/' }] }],
             '/docs/': [{ text: 'Docs', items: [{ text: 'Overview', link: '/docs/' }] }],
-            '/mods/': [{ text: 'Mods', items: [{ text: 'Overview', link: '/mods/' }] }],
+            '/mods/': [
+                {
+                    text: 'Mods',
+                    items: [
+                        { text: 'Overview', link: '/mods/' },
+                        { text: 'AI Request Review', link: '/mods/ai-request-review' },
+                        { text: 'Trust', link: '/mods/trust' },
+                        { text: 'Whamageddon', link: '/mods/whamageddon' },
+                    ],
+                },
+            ],
             '/sponsor/': [{ text: 'Sponsor', items: [{ text: 'Sponsor', link: '/sponsor/' }] }],
         },
         socialLinks: [{ icon: 'github', link: repo }],
