@@ -1,55 +1,131 @@
+/* Music Party tokens in Encore's site structure: Request Blue leads, the logo's coral warms the blooms. */
 :root {
-    --mp-request-blue: oklch(54.6% 0.1724 254.2deg);
-    --mp-vote-green: oklch(67.38% 0.1885 145.43deg);
-    --mp-booth-navy: #182433;
-    --vp-font-family-base: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    --vp-font-family-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-
-    --vp-c-brand-1: color-mix(in oklab, var(--mp-request-blue) 85%, black);
-    --vp-c-brand-2: var(--mp-request-blue);
-    --vp-c-brand-3: var(--mp-request-blue);
-    --vp-c-brand-soft: color-mix(in oklab, var(--mp-request-blue) 14%, transparent);
-    --vp-c-green-1: var(--mp-vote-green);
-    --vp-button-brand-bg: var(--mp-request-blue);
-    --vp-button-brand-hover-bg: color-mix(in oklab, var(--mp-request-blue) 85%, black);
-    --vp-button-brand-active-bg: color-mix(in oklab, var(--mp-request-blue) 75%, black);
-    --vp-c-bg: #ffffff;
-    --vp-c-bg-alt: oklch(98.51% 0 0);
-    --vp-c-text-1: oklch(37.15% 0 0);
-    --vp-c-text-2: #6b6b6b;
-    --vp-c-divider: oklch(92.19% 0 0);
-    --vp-sidebar-bg-color: var(--vp-c-bg-alt);
+    --bg: #eceef2; --card: #ffffff; --sub: #f9fafb; --line: #e3e6eb; --line2: #d2d7df;
+    --txt: #182433; --dim: #5b6676; --faint: #646f80;
+    --ind: #066fd1; --ind-h: #0558a8; --ind-s: #e2edfa; --link: #0a5cad;
+    --coral: #e4512c;
+    --ok: #2a8a3a; --ok-s: #e9f7ec; --bad: #c62e2e; --bad-s: #fcebeb; --warn: #9a5b00; --warn-s: #fdf3e2;
+    --sans: 'Instrument Sans', system-ui, sans-serif;
+    --disp: 'Space Grotesk', system-ui, sans-serif;
+    --sh: 0 1px 2px rgba(20, 28, 40, 0.06); --sh2: 0 12px 40px rgba(24, 36, 51, 0.12);
+    --bar: rgba(255, 255, 255, 0.66);
+}
+.dark {
+    --bg: #0d121b; --card: #182433; --sub: #111823; --line: #243246; --line2: #34455d;
+    --txt: #eef2f8; --dim: #a9b5c7; --faint: #8a98ad;
+    --ind: #4a9ae6; --ind-h: #7ab6ef; --ind-s: rgba(74, 154, 230, 0.18); --link: #7ab6ef;
+    --coral: #fd8358;
+    --ok: #5fd16f; --ok-s: rgba(95, 209, 111, 0.14); --bad: #fca5a5; --bad-s: rgba(252, 165, 165, 0.14);
+    --warn: #fbbf24; --warn-s: rgba(251, 191, 36, 0.14);
+    --sh: 0 1px 2px rgba(0, 0, 0, 0.5); --sh2: 0 16px 46px rgba(0, 0, 0, 0.55);
+    --bar: rgba(17, 24, 35, 0.6);
 }
 
+/* VitePress mapped onto the tokens. */
+:root,
 .dark {
-    --vp-c-brand-1: color-mix(in oklab, var(--mp-request-blue) 50%, white);
-    --vp-c-bg: oklch(20.46% 0 0);
-    --vp-c-bg-alt: var(--mp-booth-navy);
-    --vp-c-bg-elv: oklch(26.86% 0 0);
-    --vp-c-text-1: oklch(92.19% 0 0);
-    --vp-c-text-2: #a3a3a3;
-    --vp-c-divider: oklch(37.15% 0 0);
+    --vp-font-family-base: var(--sans);
+    --vp-font-family-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+    --vp-c-bg: var(--sub);
+    --vp-c-bg-alt: var(--bg);
+    --vp-c-bg-soft: var(--bg);
+    --vp-c-bg-elv: var(--card);
+    --vp-c-divider: var(--line);
+    --vp-c-border: var(--line2);
+    --vp-c-gutter: var(--line);
+    --vp-c-text-1: var(--txt);
+    --vp-c-text-2: var(--dim);
+    --vp-c-text-3: var(--faint);
+
+    --vp-c-brand-1: var(--link);
+    --vp-c-brand-2: var(--ind-h);
+    --vp-c-brand-3: var(--ind);
+    --vp-c-brand-soft: var(--ind-s);
+
+    --vp-c-tip-1: var(--link);
+    --vp-c-tip-2: var(--ind-h);
+    --vp-c-tip-soft: var(--ind-s);
+    --vp-c-note-1: var(--link);
+    --vp-c-note-soft: var(--ind-s);
+    --vp-c-warning-1: var(--warn);
+    --vp-c-warning-soft: var(--warn-s);
+    --vp-c-danger-1: var(--bad);
+    --vp-c-danger-soft: var(--bad-s);
+
+    --vp-nav-bg-color: var(--bar);
+    --vp-sidebar-bg-color: var(--bg);
+    --vp-code-block-bg: var(--bg);
+    --vp-code-bg: var(--bg);
+    --vp-code-color: var(--link);
+
+    --vp-button-brand-bg: var(--ind);
+    --vp-button-brand-border: var(--ind);
+    --vp-button-brand-hover-bg: var(--ind-h);
+    --vp-button-brand-hover-border: var(--ind-h);
+    --vp-button-brand-active-bg: var(--ind-h);
+}
+.dark {
+    --vp-c-bg: var(--bg);
+    --vp-c-bg-alt: var(--sub);
+    --vp-c-bg-soft: var(--card);
+    --vp-sidebar-bg-color: var(--sub);
+    --vp-code-block-bg: var(--sub);
+    --vp-code-bg: var(--card);
+    --vp-button-brand-text: #04162b;
+    --vp-button-brand-hover-text: #04162b;
+}
+
+.VPNavBar:not(.home.top) .content-body,
+.VPNavBar.has-sidebar .content-body {
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    backdrop-filter: saturate(1.4) blur(14px);
 }
 
 h1,
 h2,
 h3,
-.VPNavBarTitle .title,
-.VPHero .name {
-    font-family: 'Space Grotesk', var(--vp-font-family-base);
-    letter-spacing: -0.01em;
+.VPNavBarTitle .title {
+    font-family: var(--disp);
+}
+.vp-doc h1 { font-weight: 700; letter-spacing: -0.02em; }
+.vp-doc h2 { font-weight: 700; letter-spacing: -0.015em; border-top-color: var(--line); }
+.vp-doc h3 { font-weight: 700; letter-spacing: -0.01em; }
+.VPNavBarTitle .title { font-weight: 700; letter-spacing: -0.01em; }
+
+.VPSidebarItem.level-0 > .item > .text,
+.VPSidebarItem.level-0 > .item h2.text {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--faint);
+}
+.VPSidebarItem.level-0.is-link > .item > .link > .text {
+    font-size: 14px;
+    letter-spacing: 0;
+    text-transform: none;
 }
 
-.VPFooter a {
-    color: var(--vp-c-brand-1);
+.VPHome {
+    background:
+        radial-gradient(800px 520px at 82% 0%, rgba(6, 111, 209, 0.1), transparent 70%),
+        radial-gradient(700px 600px at 0% 30%, rgba(228, 81, 44, 0.06), transparent 70%);
 }
+.dark .VPHome {
+    background:
+        radial-gradient(1000px 640px at 82% -5%, rgba(74, 154, 230, 0.16), transparent 70%),
+        radial-gradient(900px 760px at -5% 35%, rgba(253, 131, 88, 0.08), transparent 70%);
+}
+.VPHome { margin-bottom: 0 !important; padding-bottom: 0 !important; }
+.home-install { padding-top: 16px; }
+.VPHome .vp-doc h2 { font-size: 24px; }
 
-.shot {
-    display: block;
-    max-width: 100%;
-    margin: 1rem 0;
-    border-radius: 8px;
-    border: 1px solid var(--vp-c-divider);
+.vp-doc img.shot {
+    border-radius: 16px;
+    box-shadow: var(--sh2);
+    margin: 20px 0;
 }
 .shot-dark,
 .dark .shot-light {
@@ -59,116 +135,103 @@ h3,
     display: block;
 }
 
-/* The hero logo shows the name, so the h1's name stays for search and screen readers only. */
-.VPHero .name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
-.hero-logo img {
-    height: 56px;
-    margin-bottom: 1rem;
-}
-.hero-composite {
+.vp-doc .steps > ol { counter-reset: step; list-style: none; padding-left: 0; }
+.vp-doc .steps > ol > li {
+    counter-increment: step;
     position: relative;
-    width: 100%;
-    max-width: 560px;
-    padding-bottom: 2.5rem;
+    padding-left: 44px;
+    margin: 18px 0;
 }
-/* VitePress pulls the stacked hero image up under the nav, sized for a round logo; the composite needs its own box. */
-@media (max-width: 959px) {
-    .VPHero .image {
-        margin: 0 0 2rem;
-    }
-    .VPHero .image-container {
-        width: 100%;
-        max-width: 560px;
-        height: auto;
-    }
-    .VPHero .image-bg {
-        display: none;
-    }
-    .hero-logo {
-        text-align: center;
-    }
-}
-.hero-composite img {
-    border-radius: 8px;
-    border: 1px solid var(--vp-c-divider);
-    box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
-}
-.hero-composite .hero-tv {
-    width: 100%;
-}
-.hero-composite .hero-phone {
+.vp-doc .steps > ol > li::before {
+    content: counter(step);
     position: absolute;
-    right: -1rem;
-    bottom: 0;
-    width: 28%;
-}
-.hero-composite .shot-dark,
-.dark .hero-composite .shot-light {
-    display: none;
-}
-.dark .hero-composite .shot-dark {
-    display: block;
-}
-.hero-logo .shot-dark,
-.dark .hero-logo .shot-light {
-    display: none;
-}
-.dark .hero-logo .shot-dark {
-    display: inline;
+    left: 0;
+    top: -2px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--ind-s);
+    color: var(--link);
+    font: 700 13px/1 var(--disp);
+    font-variant-numeric: tabular-nums;
 }
 
-.home-section {
-    max-width: 1152px;
-    margin: 0 auto;
-    padding: 3rem 24px 0;
+.vp-doc a.sponsor-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 10px;
+    background: var(--ind);
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.18s;
 }
-.home-section > h2 {
-    border-top: 0;
-    margin-top: 0;
+.vp-doc a.sponsor-btn:hover { background: var(--ind-h); color: #fff; }
+.dark .vp-doc a.sponsor-btn,
+.dark .vp-doc a.sponsor-btn:hover { color: #04162b; }
+
+.vp-doc table { font-variant-numeric: tabular-nums; }
+
+html { accent-color: var(--ind); scrollbar-color: var(--line2) transparent; }
+::selection { background: var(--ind-s); color: var(--txt); }
+input,
+textarea { caret-color: var(--ind); }
+:focus-visible { outline: 2px solid var(--ind); outline-offset: 2px; border-radius: 4px; }
+.vp-doc a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+.Layout .VPFooter:not(.has-sidebar) { border-top: none; padding-inline: 0; }
+.VPFooter .container { max-width: none; text-align: left; }
+.VPFooter .message { padding-inline: 24px; font-size: 12px; text-align: center; color: var(--vp-c-text-3); }
+.VPFooter .copyright a { color: inherit; font-weight: 500; text-decoration: none; }
+.VPFooter .copyright a:hover { color: var(--vp-c-text-1); text-decoration: underline; }
+.VPFooter .ae-credit { display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.VPFooter .ae-credit img { height: 24px; width: auto; }
+.VPFooter .ae-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.VPFooter .copyright {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    margin-top: 24px;
+    padding: 24px max(24px, (100% - 1152px) / 2) 0;
+    border-top: 1px solid var(--vp-c-divider);
+    font-size: 14px;
 }
-.home-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 1rem;
+.VPFooter .ae-mark-dark,
+.dark .VPFooter .ae-mark-light { display: none; }
+.dark .VPFooter .ae-mark-dark { display: block; }
+@media (max-width: 719px) {
+    .VPFooter .copyright { flex-direction: column; align-items: flex-start; }
 }
-.home-grid > div {
-    padding: 1rem 1.25rem;
-    border-radius: 8px;
-    background: var(--vp-c-bg-alt);
-    border: 1px solid var(--vp-c-divider);
+
+.home-encore {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 0 0 96px;
+    padding: 18px 20px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    box-shadow: var(--sh);
 }
-.home-grid h3 {
-    margin: 0 0 0.25rem;
-    font-size: 1rem;
+.home-encore img { flex: none; border-radius: 12px; }
+.home-encore p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--dim); }
+.home-encore strong { color: var(--txt); }
+.home-encore a { color: var(--link); font-weight: 600; text-underline-offset: 3px; }
+@media (max-width: 480px) {
+    .home-encore { margin-bottom: 64px; align-items: flex-start; }
 }
-.home-grid p {
-    margin: 0;
-    color: var(--vp-c-text-2);
-    font-size: 0.9rem;
-}
-.home-tour {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 1.5rem;
-}
-.home-tour figure {
-    margin: 0;
-}
-.home-tour figcaption {
-    color: var(--vp-c-text-2);
-    font-size: 0.9rem;
-}
-.home-callout {
-    padding: 1rem 1.25rem;
-    border-radius: 8px;
-    border: 1px solid var(--vp-c-brand-soft);
-    background: var(--vp-c-brand-soft);
+
+/* The real Compose file is long; keep it to one screen on the home page. */
+.home-install div[class*='language-yaml'] pre {
+    max-height: 440px;
+    overflow: auto;
 }
