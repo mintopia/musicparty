@@ -1,0 +1,64 @@
+name: mp-perf
+
+x-app: &app
+  image: musicparty:perf-probe
+  restart: "no"
+  environment: &env
+    APP_KEY: base64:6zW7bJm0kq3oQ1oQm7m7Gq0b5yYkq0n8dXl0wC5s2aA=
+    APP_URL: http://perf.test:18552
+    DB_HOST: database
+    DB_DATABASE: musicparty
+    DB_USERNAME: musicparty
+    DB_PASSWORD: perf-db-password
+    REDIS_HOST: redis
+    REVERB_APP_ID: perf
+    REVERB_APP_KEY: perf-reverb-key-0123
+    REVERB_APP_SECRET: perf-reverb-secret-0123
+    REVERB_UPSTREAM_HOST: reverb
+    REVERB_UPSTREAM_PORT: "8080"
+    PUID: "${PUID:-1001}"
+    PGID: "${PGID:-1001}"
+    GOMAXPROCS: "4"
+    LARAVEL_OCTANE_WORKERS: "8"
+    MAX_REQUESTS: "1000"
+    METRICS_ALLOWED_IPS: "0.0.0.0/0"
+  volumes:
+    - ./:/perf
+  depends_on:
+    database:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  app:
+    <<: *app
+    cpus: 4
+    ports:
+      - "18552:8080"
+  reverb:
+    <<: *app
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    healthcheck: {disable: true}
+  horizon:
+    <<: *app
+    command: ["php", "artisan", "horizon"]
+    healthcheck: {disable: true}
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck: {disable: true}
+  database:
+    image: mariadb:11.4
+    environment:
+      MYSQL_ROOT_PASSWORD: perf-db-password
+      MYSQL_DATABASE: musicparty
+      MYSQL_USER: musicparty
+      MYSQL_PASSWORD: perf-db-password
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  redis:
+    image: redis:7.4
