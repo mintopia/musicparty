@@ -16,12 +16,15 @@ const inertia = vi.hoisted(() => ({
     submitted: [] as {method: string; url: string; data: Record<string, unknown>}[],
     errors: {} as Record<string, string>,
     canLinkSpotify: true,
+    canSignInInFrame: true,
     posts: [] as {url: string; data: Record<string, unknown>}[],
     visits: [] as string[],
 }));
 
 vi.mock('@inertiajs/vue3', () => ({
-    usePage: () => ({props: {auth: {can: {linkSpotify: inertia.canLinkSpotify}}}}),
+    usePage: () => ({
+        props: {auth: {can: {linkSpotify: inertia.canLinkSpotify}}, canSignInInFrame: inertia.canSignInInFrame},
+    }),
     Head: {render: () => null},
     router: {
         post: (url: string, data: Record<string, unknown>) => inertia.posts.push({url, data}),
@@ -171,6 +174,35 @@ describe('user pages', () => {
             Object.defineProperty(window, 'location', {configurable: true, value: originalLocation});
             if (originalSelf) {
                 Object.defineProperty(window, 'self', originalSelf);
+            }
+        });
+
+        it('offers a new tab instead of a popup when the frame cannot sign in', async () => {
+            inertia.canSignInInFrame = false;
+            try {
+                const {wrapper, openSpy} = setup();
+                expect(wrapper.find('a.btn-discord').exists()).toBe(false);
+                const link = wrapper.find('[data-test=open-new-tab]');
+                expect(link.text()).toBe('Open Music Party in a new tab');
+                expect(link.attributes('href')).toBe(window.location.href);
+                expect(link.attributes('target')).toBe('_blank');
+                await link.trigger('click');
+                expect(openSpy).not.toHaveBeenCalled();
+                wrapper.unmount();
+            } finally {
+                inertia.canSignInInFrame = true;
+            }
+        });
+
+        it('keeps the provider buttons at top level even when a frame could not sign in', () => {
+            inertia.canSignInInFrame = false;
+            try {
+                const {wrapper} = setup(popup, false);
+                expect(wrapper.find('a.btn-discord').exists()).toBe(true);
+                expect(wrapper.find('[data-test=open-new-tab]').exists()).toBe(false);
+                wrapper.unmount();
+            } finally {
+                inertia.canSignInInFrame = true;
             }
         });
 

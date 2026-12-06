@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import {providerIcon} from '@/lib/providerIcon';
-import {Head, router} from '@inertiajs/vue3';
+import {Head, router, usePage} from '@inertiajs/vue3';
 import {onBeforeUnmount, ref} from 'vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
 import {isPopupLoginMessage} from '@/lib/popupLogin';
+import type {SharedProps} from '@/types';
 import {home} from '@/routes';
 import {redirect} from '@/routes/login';
 import {redeem as popupRedeem, start as popupStart} from '@/routes/login/popup';
@@ -14,6 +15,9 @@ const busy = ref(false);
 const errorMessage = ref<string | null>(null);
 const closedWithoutMessage = ref(false);
 const embedded = window.self !== window.top;
+const canSignInInFrame = usePage<SharedProps>().props.canSignInInFrame;
+const needsNewTab = embedded && !canSignInInFrame;
+const newTabUrl = window.location.href;
 
 let popupWindow: Window | null = null;
 let expectedNonce = '';
@@ -94,7 +98,7 @@ function startPopupLogin(code: string): void {
 }
 
 function onLoginClick(event: MouseEvent, code: string): void {
-    if (!embedded) {
+    if (!embedded || needsNewTab) {
         return;
     }
     event.preventDefault();
@@ -117,17 +121,31 @@ onBeforeUnmount(stopWaiting);
                 Sign-in window closed. If you signed in there,
                 <a :href="home().url" target="_blank" rel="noopener">open Music Party in a new tab</a>.
             </div>
-            <p v-for="provider in providers" :key="provider.code">
+            <p v-if="needsNewTab">
                 <a
-                    :href="redirect(provider.code).url"
-                    :class="[`d-block ms-auto btn btn-${provider.code}`, {disabled: busy}]"
-                    :aria-busy="busy"
-                    @click="onLoginClick($event, provider.code)"
+                    :href="newTabUrl"
+                    target="_blank"
+                    rel="noopener"
+                    class="d-block ms-auto btn btn-primary"
+                    data-test="open-new-tab"
                 >
-                    <i :class="`icon ti ${providerIcon(provider.code)}`"></i>
-                    Log in with {{ provider.name }}
+                    <i class="icon ti ti-external-link"></i>
+                    Open Music Party in a new tab
                 </a>
             </p>
+            <template v-else>
+                <p v-for="provider in providers" :key="provider.code">
+                    <a
+                        :href="redirect(provider.code).url"
+                        :class="[`d-block ms-auto btn btn-${provider.code}`, {disabled: busy}]"
+                        :aria-busy="busy"
+                        @click="onLoginClick($event, provider.code)"
+                    >
+                        <i :class="`icon ti ${providerIcon(provider.code)}`"></i>
+                        Log in with {{ provider.name }}
+                    </a>
+                </p>
+            </template>
         </div>
     </GuestLayout>
 </template>

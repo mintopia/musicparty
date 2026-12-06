@@ -19,7 +19,7 @@ Some providers send `Cross-Origin-Opener-Policy` headers that sever `window.open
 
 Cookie policy is set by the embedding allowlist (ADR 0028): when an operator lists the embedding sites in admin settings, session and XSRF cookies become `SameSite=None; Secure; Partitioned`, which requires HTTPS. A plain-HTTP embedder cannot hold a session cookie in the iframe and can only use the popup's top-level window fallback.
 
-Supported deployments: embedded login needs Music Party served over HTTPS and the portal's origin in the embed allowlist; the portal itself may be served over HTTP. Music Party on plain HTTP cannot log in inside a cross-site frame, because browsers drop the session cookie.
+Supported deployments: embedded login needs Music Party served over HTTPS and the portal's origin in the embed allowlist; the portal itself may be served over HTTP. Plain-HTTP Music Party in a cross-site frame is unsupported, because browsers drop the session cookie, so the framed Login page offers "Open Music Party in a new tab" instead of a popup (ADR 0028).
 
 Every interactive sign-in regenerates the session ID (`SessionGuard::login` does so through `Auth::login`), so a session ID planted before login, which is more exposed with `SameSite=None` cookies in a frame, is never the authenticated one. Tests pin this for the redirect callback, the popup callback and redemption.
 
