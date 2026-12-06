@@ -19,6 +19,28 @@ vi.mock('@inertiajs/vue3', () => ({
 
 type StateHandler = (states: {previous: string; current: string}) => void;
 
+function echoWithHandlers(): StateHandler[] {
+    const handlers: StateHandler[] = [];
+    setEchoFactory(() => ({
+        private: () => ({listen: () => undefined}),
+        channel: () => ({listen: () => undefined}),
+        leave: () => undefined,
+        connector: {
+            pusher: {
+                connection: {bind: (_e: string, cb: StateHandler) => handlers.push(cb), unbind: () => undefined},
+            },
+        },
+    }));
+
+    return handlers;
+}
+
+async function reconnect(handlers: StateHandler[]): Promise<void> {
+    handlers.forEach((h) => h({previous: 'connected', current: 'unavailable'}));
+    handlers.forEach((h) => h({previous: 'unavailable', current: 'connected'}));
+    await vi.advanceTimersByTimeAsync(10000);
+}
+
 describe('Upcoming reconnect', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => {
@@ -28,21 +50,13 @@ describe('Upcoming reconnect', () => {
         axiosGet.mockReset();
     });
 
-    it('waits out the jitter, then refetches page 1 once', async () => {
+    it('waits out the jitter, then checks the version and refetches page 1 once when it differs', async () => {
         vi.spyOn(Math, 'random').mockReturnValue(0.5);
-        const handlers: StateHandler[] = [];
-        setEchoFactory(() => ({
-            private: () => ({listen: () => undefined}),
-            channel: () => ({listen: () => undefined}),
-            leave: () => undefined,
-            connector: {
-                pusher: {
-                    connection: {bind: (_e: string, cb: StateHandler) => handlers.push(cb), unbind: () => undefined},
-                },
-            },
-        }));
-        axiosGet.mockResolvedValue({data: {data: []}});
-        mount(Upcoming, {props: {party: 'ABC', initialState: []}});
+        const handlers = echoWithHandlers();
+        axiosGet.mockImplementation((url: string) =>
+            Promise.resolve({data: url.endsWith('/version') ? {queue_version: 'b'} : {data: [], queue_version: 'b'}}),
+        );
+        mount(Upcoming, {props: {party: 'ABC', initialState: [], queueVersion: 'a'}});
 
         handlers.forEach((h) => h({previous: 'connected', current: 'unavailable'}));
         handlers.forEach((h) => h({previous: 'unavailable', current: 'connected'}));
@@ -52,7 +66,51 @@ describe('Upcoming reconnect', () => {
 
         vi.advanceTimersByTime(1);
         await flushPromises();
+        expect(axiosGet).toHaveBeenCalledTimes(2);
+        expect(axiosGet.mock.calls[0][0]).toMatch(/\/version$/);
+        expect(axiosGet.mock.calls[1][1]).toEqual({params: {page: 1, per_page: 50}});
+    });
+
+    it('skips the list call when the server version matches', async () => {
+        const handlers = echoWithHandlers();
+        axiosGet.mockResolvedValue({data: {queue_version: 'a'}});
+        mount(Upcoming, {props: {party: 'ABC', initialState: [], queueVersion: 'a'}});
+
+        await reconnect(handlers);
+        await flushPromises();
+
         expect(axiosGet).toHaveBeenCalledTimes(1);
-        expect(axiosGet.mock.calls[0][1]).toEqual({params: {page: 1, per_page: 20}});
+        expect(axiosGet.mock.calls[0][0]).toMatch(/\/version$/);
+    });
+
+    it('resyncs when the version check fails', async () => {
+        const handlers = echoWithHandlers();
+        axiosGet.mockImplementation((url: string) =>
+            url.endsWith('/version')
+                ? Promise.reject(new Error('offline'))
+                : Promise.resolve({data: {data: [], queue_version: 'a'}}),
+        );
+        mount(Upcoming, {props: {party: 'ABC', initialState: [], queueVersion: 'a'}});
+
+        await reconnect(handlers);
+        await flushPromises();
+
+        expect(axiosGet).toHaveBeenCalledTimes(2);
+    });
+
+    it('adopts the version from a resync so the next unchanged reconnect skips', async () => {
+        const handlers = echoWithHandlers();
+        axiosGet.mockImplementation((url: string) =>
+            Promise.resolve({data: url.endsWith('/version') ? {queue_version: 'b'} : {data: [], queue_version: 'b'}}),
+        );
+        mount(Upcoming, {props: {party: 'ABC', initialState: [], queueVersion: 'a'}});
+
+        await reconnect(handlers);
+        await flushPromises();
+        expect(axiosGet).toHaveBeenCalledTimes(2);
+
+        await reconnect(handlers);
+        await flushPromises();
+        expect(axiosGet).toHaveBeenCalledTimes(3);
     });
 });

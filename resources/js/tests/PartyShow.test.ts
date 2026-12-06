@@ -61,6 +61,7 @@ const props = {
     timezone: 'UTC',
     spotifyNeedsRelink: false,
     relinkUrl: '/linked/spotify',
+    queueVersion: 'v1',
     searchUrl: '/parties/ABCD/search',
 };
 

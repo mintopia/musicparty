@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Metrics\MetricsRecorder;
+use App\Metrics\RequestPhases;
 use App\Mods\AiRequestReview\AiReviewWait;
 use App\Services\Spotify\SpotifyMetrics;
 use Closure;
@@ -20,7 +21,10 @@ final class RecordHttpRequestDuration
     {
         $request->attributes->set(self::STARTED_AT, self::nowSeconds());
 
-        return $next($request);
+        $response = $next($request);
+        app(RequestPhases::class)->handlerReturned(self::nowSeconds());
+
+        return $response;
     }
 
     public function terminate(Request $request, Response $response): void
@@ -31,20 +35,37 @@ final class RecordHttpRequestDuration
             return;
         }
 
-        $wall = self::nowSeconds() - $startedAt;
+        $now = self::nowSeconds();
         $waited = app(SpotifyMetrics::class)->waitSeconds() + app(AiReviewWait::class)->seconds();
+        $appSeconds = max(0.0, $now - $startedAt - $waited);
+        $route = $request->route()?->getName() ?? 'other';
+        $recorder = app(MetricsRecorder::class);
 
-        app(MetricsRecorder::class)->observe(
+        $recorder->observe(
             'http_request_duration_seconds',
             'HTTP request duration excluding Spotify and AI review wait.',
-            max(0.0, $wall - $waited),
+            $appSeconds,
             [
-                'route' => $request->route()?->getName() ?? 'other',
+                'route' => $route,
                 'method' => $request->method(),
                 'status_class' => intdiv($response->getStatusCode(), 100).'xx',
             ],
             self::BUCKETS,
         );
+
+        if (! config('prometheus.enabled')) {
+            return;
+        }
+
+        foreach (app(RequestPhases::class)->breakdown($appSeconds, $now) as $phase => $seconds) {
+            $recorder->observe(
+                'http_request_phase_seconds',
+                'App time by phase: ranking lock wait, database, serialisation, send, other.',
+                $seconds,
+                ['route' => $route, 'phase' => $phase],
+                self::BUCKETS,
+            );
+        }
     }
 
     /** Carbon clock, so tests drive time with travel() instead of sleeping. */

@@ -9,6 +9,7 @@ use App\Mods\Contracts\DecoratesTracks;
 use App\Mods\Contracts\Mod;
 use App\Mods\Contracts\ModifiesScore;
 use App\Mods\TrackDecoration;
+use Closure;
 
 class BarMod implements DecoratesTracks, Mod, ModifiesScore
 {
@@ -35,9 +36,9 @@ class BarMod implements DecoratesTracks, Mod, ModifiesScore
         return [];
     }
 
-    public function modifyScore(Party $party, UpcomingSong $request, int $score): int
+    public function scoreModifier(Party $party): Closure
     {
-        return $score + (self::$bonuses[$request->song->provider_track_id] ?? 0);
+        return fn (UpcomingSong $request, int $score): int => $score + (self::$bonuses[$request->song->provider_track_id] ?? 0);
     }
 
     public function decorate(Party $party, Song $song, ?UpcomingSong $request): ?TrackDecoration

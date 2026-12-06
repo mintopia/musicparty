@@ -9,6 +9,7 @@ use App\Mods\Contracts\DecoratesTracks;
 use App\Mods\Contracts\Mod;
 use App\Mods\Contracts\ModifiesScore;
 use App\Mods\TrackDecoration;
+use Closure;
 use RuntimeException;
 
 class BoomMod implements DecoratesTracks, Mod, ModifiesScore
@@ -33,9 +34,9 @@ class BoomMod implements DecoratesTracks, Mod, ModifiesScore
         return [];
     }
 
-    public function modifyScore(Party $party, UpcomingSong $request, int $score): int
+    public function scoreModifier(Party $party): Closure
     {
-        throw new RuntimeException('boom');
+        return fn (UpcomingSong $request, int $score): int => throw new RuntimeException('boom');
     }
 
     public function decorate(Party $party, Song $song, ?UpcomingSong $request): ?TrackDecoration

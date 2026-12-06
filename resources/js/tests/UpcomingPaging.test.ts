@@ -70,8 +70,32 @@ describe('Upcoming paging', () => {
         });
         await flushPromises();
 
-        expect(axiosGet.mock.calls[0][1]).toEqual({params: {page: 2}});
-        expect(loaded).toHaveBeenCalledWith(0, 20);
+        expect(axiosGet.mock.calls[0][1]).toEqual({params: {page: 1, per_page: 50}});
+        expect(loaded).toHaveBeenCalledWith(0, 50);
+    });
+
+    it('scrolls a 190-row queue to the end in 4 calls without duplicate or missing rows', async () => {
+        const all = songs(190);
+        axiosGet.mockReset();
+        axiosGet.mockImplementation((_url: string, config: {params: {page: number; per_page: number}}) => {
+            const {page, per_page: perPage} = config.params;
+            return Promise.resolve({data: {data: all.slice((page - 1) * perPage, page * perPage)}});
+        });
+        const wrapper = mountQueue(all.slice(0, 20));
+        const load = (
+            wrapper.getComponent('[data-test="loader"]') as unknown as {
+                vm: {$props: {load: (action: unknown) => Promise<void>}};
+            }
+        ).vm.$props.load;
+
+        for (let call = 0; call < 4; call++) {
+            await load({loaded: vi.fn(), error: vi.fn()});
+        }
+        await flushPromises();
+
+        expect(axiosGet).toHaveBeenCalledTimes(4);
+        const rows = wrapper.findAll('[data-test="track-row"]').length;
+        expect(rows).toBe(190);
     });
 
     it('keeps the loader when no initial state was supplied', () => {

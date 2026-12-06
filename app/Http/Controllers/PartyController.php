@@ -89,6 +89,7 @@ class PartyController extends Controller
     public function show(UpcomingSongAugmentService $augmentService, QueueListing $queue, Request $request, Party $party, PartyHeaderProps $headerProps): Response
     {
         $member = $party->getMember($this->resolveAuthenticatedUser($request));
+        $queueVersion = QueueListing::version($party->id);
         $listing = $queue->page($party, 0, 20);
         $upcomingSongs = $listing['items'];
 
@@ -102,6 +103,7 @@ class PartyController extends Controller
             'party' => $header,
             'member' => ['id' => $member->id],
             'upcoming' => $upcoming->values()->all(),
+            'queueVersion' => $queueVersion,
             'timezone' => app(PartyTimezone::class)->for($party),
             'spotifyNeedsRelink' => $canManage && $request->user()?->can('link-spotify') && app(MusicProviderFactory::class)->partyNeedsRelink($party),
             'relinkUrl' => route('linkedaccounts.create', 'spotify'),

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Mods\Contracts\ProvidesSettingPreviews;
 use App\Mods\ModRegistry;
 use App\Services\Music\MusicProviderFactory;
+use App\Services\Queue\QueueListing;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Support\Facades\Validator;
@@ -268,6 +269,7 @@ class ModSettingsStore
         }
         $setting->value = $this->validated($setting->setting, $value, $party);
         $setting->save();
+        QueueListing::forget($party->id);
 
         return $setting;
     }
@@ -279,6 +281,7 @@ class ModSettingsStore
             return;
         }
         $setting->delete();
+        QueueListing::forget($party->id);
         $this->forget($party);
     }
 
