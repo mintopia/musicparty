@@ -108,6 +108,26 @@ Player.
   Party. Point it at your instance's address; it must be allowed by `APP_URL`.
 - **Any other player**: call the Party's Playback Webhook when playback changes.
 
+### Encore setup
+
+Encore pushes playback state over the instance's Pusher-compatible relay, on a private channel per Party,
+`private-encore.<party code>`.
+
+1. Open the Party's settings page. The Encore relay card shows the relay URL, the channel and the app key. Admins also
+   see the app secret.
+2. Enter those values in Encore. The relay URL is `wss://<app host>/app/<REVERB_APP_KEY>`.
+3. Set `REVERB_ALLOWED_ORIGINS=*` in `.env`, because Encore sends no `Origin` header.
+
+While Encore is pushing state, polling is suppressed. It resumes if the Party's polling setting is on and Encore
+reports it is logged out, reports an `error`, or is silent for 30 seconds.
+
+### Unattended Web Player
+
+Add `?autoplay` to the Web Player address (`/parties/{code}/player?autoplay`) and it starts playing as soon as the
+device is ready. `autoplay=0` or `autoplay=false` turns it off. Browsers block audio without a click, so launch Chrome
+with `--autoplay-policy=no-user-gesture-required`, or allow autoplay for the site. If the browser still blocks it, the
+page says so and you press play by hand.
+
 If no Player pushes state, switch on Polling so Music Party asks the Music Provider instead.
 
 On the Dashboard, **Start Playback** hands the Queue to the Player. Owners can start playback on their own Spotify;

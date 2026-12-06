@@ -46,5 +46,4 @@ Run Music Party on your own host with Docker Compose.
 | `database`  | MariaDB.                                                 |
 | `redis`     | Cache, sessions, queues and request locks.               |
 
-More documentation is coming. Until then the
-[README](https://github.com/mintopia/musicparty#readme) covers configuration and production notes.
+The [documentation](/docs/) covers configuration, running a Party, upgrades and backups.

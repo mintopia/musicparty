@@ -44,6 +44,7 @@ export default defineConfig({
                         { text: 'Using it', link: '/docs/using-it' },
                         { text: 'Upgrades and backups', link: '/docs/upgrades-and-backups' },
                         { text: 'Environment variables', link: '/docs/reference/environment' },
+                        { text: 'Metrics', link: '/docs/reference/metrics' },
                         { text: 'FAQ and troubleshooting', link: '/docs/faq' },
                     ],
                 },
