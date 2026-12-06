@@ -4,7 +4,8 @@
     "type": "module",
     "scripts": {
         "dev": "vitepress dev",
-        "build": "vitepress build",
+        "build": "npm run check:snippets && vitepress build",
+        "check:snippets": "node scripts/check-snippets.mjs",
         "preview": "vitepress preview",
         "check:env": "node scripts/check-env-docs.mjs",
         "test": "node --test scripts/check-env-docs.test.mjs"
