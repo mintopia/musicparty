@@ -7,7 +7,7 @@ import AppliedEntropyCredit from '@/components/AppliedEntropyCredit.vue';
         <div class="ae-footer__pair">
             <slot />
             <p class="ae-footer__meta">
-                <a href="https://musicparty.appliedentropy.dev/">Source</a>
+                <a href="https://github.com/mintopia/musicparty">Source</a>
                 <span class="ae-footer__dot" aria-hidden="true">&middot;</span>
                 <span class="ae-footer__legal">&copy; 2026 &middot; MIT licence</span>
             </p>
