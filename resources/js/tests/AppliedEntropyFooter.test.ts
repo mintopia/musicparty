@@ -39,7 +39,7 @@ describe('AppliedEntropyFooter', () => {
         const wrapper = mount(AppliedEntropyFooter);
 
         const credit = wrapper.get('.ae-footer__credit');
-        expect(credit.attributes('href')).toBe('https://appliedentropy.dev');
+        expect(credit.attributes('href')).toBe('https://musicparty.appliedentropy.dev/');
         expect(credit.text()).toBe('An Applied Entropy project');
         expect(credit.classes()).toContain('d-lg-none');
         expect(wrapper.findAll('img.ae-credit__mark')).toHaveLength(2);
@@ -60,7 +60,9 @@ describe.each([
 
         expect(wrapper.findAll('footer')).toHaveLength(1);
         const footer = wrapper.get('footer.ae-footer');
-        expect(footer.get('.container-xl .ae-footer__credit').attributes('href')).toBe('https://appliedentropy.dev');
+        expect(footer.get('.container-xl .ae-footer__credit').attributes('href')).toBe(
+            'https://musicparty.appliedentropy.dev/',
+        );
         expect(footer.text()).toContain('© 2026 · MIT licence');
         expect(footer.get('.ae-footer__site-links').text()).toBe('Terms and Conditions · Privacy Policy');
         expect(footer.text()).not.toMatch(/GitHub|All rights reserved|Mintopia/);
@@ -80,7 +82,7 @@ describe('Applied Entropy credit placement', () => {
         const wrapper = mount(AppLayout, {slots: {default: '<p>page</p>'}});
 
         const credit = wrapper.get('#sidebar-menu .ae-sidebar-credit');
-        expect(credit.attributes('href')).toBe('https://appliedentropy.dev');
+        expect(credit.attributes('href')).toBe('https://musicparty.appliedentropy.dev/');
         expect(credit.classes()).toEqual(expect.arrayContaining(['d-none', 'd-lg-flex']));
     });
 

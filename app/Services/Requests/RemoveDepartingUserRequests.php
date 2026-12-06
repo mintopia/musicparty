@@ -32,7 +32,7 @@ class RemoveDepartingUserRequests
                 if ($wasFlagged) {
                     FlaggedRequestResolved::dispatch($party, $request->id);
                 }
-                PartyDashboardCache::forget($party);
+                PartyDashboardCache::forgetPlayback($party);
                 $party->pushUpdate();
             });
     }

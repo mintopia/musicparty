@@ -358,3 +358,33 @@ it('does not flag a polling party as not reporting at 90 seconds, but does at 13
     $this->party->forceFill(['playback_received_at' => now()->subSeconds(130)])->saveQuietly();
     expect(app(PlayerStaleness::class)->isStale($this->party->fresh()))->toBeTrue();
 });
+
+it('reads fresh pushed playback from memory and asks the provider once it goes stale', function () {
+    $this->party->forceFill(['playback_source' => PlaybackSource::Encore, 'playback_received_at' => now()])->saveQuietly();
+    app(PlaybackStatus::class)->remember($this->party, dashboardPlaying('cur')->withSource(PlaybackSource::Encore));
+    $this->fake->withPlayback(dashboardPlaying('cur'));
+
+    expect(dashboardControl($this, 'control.playingFrom.kind'))->toBe('party')
+        ->and($this->fake->callsTo('currentPlayback'))->toBeEmpty();
+
+    $this->travel(Party::PUSHED_PLAYBACK_FRESH_SECONDS + 1)->seconds();
+    dashboardControl($this);
+
+    expect($this->fake->callsTo('currentPlayback'))->toHaveCount(1);
+});
+
+it('keeps the device list for a minute across playback changes', function () {
+    $state = new PlaybackState(false, null, null, null, 0, CarbonImmutable::now(), false, 'off', null, null, PlaybackSource::Encore);
+
+    dashboardControl($this);
+    app(PlaybackSync::class)->apply($this->party->fresh(), $state);
+    $this->travel(PartyDashboardCache::DEVICES_SECONDS - 5)->seconds();
+    dashboardControl($this);
+
+    expect($this->fake->callsTo('devices'))->toHaveCount(1);
+
+    $this->travel(10)->seconds();
+    dashboardControl($this);
+
+    expect($this->fake->callsTo('devices'))->toHaveCount(2);
+});

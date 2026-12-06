@@ -46,7 +46,7 @@ class DeleteRequest
         if ($wasFlagged || $requireFlagged) {
             FlaggedRequestResolved::dispatch($party, $id);
         }
-        PartyDashboardCache::forget($party);
+        PartyDashboardCache::forgetPlayback($party);
         $party->pushUpdate();
     }
 }

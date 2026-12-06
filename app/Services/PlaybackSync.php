@@ -332,7 +332,7 @@ class PlaybackSync
             return true;
         }
 
-        PartyDashboardCache::forget($party);
+        PartyDashboardCache::forgetPlayback($party);
         $party->playback_source = $state->source;
         $party->playback_received_at = ($state->connectionStatus === null || $state->connectionStatus === PlaybackConnectionStatus::Connected)
             && ($state->source !== PlaybackSource::Encore || $state->isActive()) ? now() : null;

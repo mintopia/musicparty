@@ -22,7 +22,7 @@ class PartyDevices
     public function devices(Party $party): array
     {
         try {
-            return Cache::remember(PartyDashboardCache::devicesKey($party), PartyDashboardCache::READ_SECONDS, fn (): array => $this->control->devices($party));
+            return Cache::remember(PartyDashboardCache::devicesKey($party), PartyDashboardCache::DEVICES_SECONDS, fn (): array => $this->control->devices($party));
         } catch (ProviderBackoffException|ProviderRelinkRequiredException) {
             return [];
         } catch (Throwable $e) {
@@ -40,7 +40,7 @@ class PartyDevices
     public function refreshDevices(Party $party): array
     {
         $devices = $this->control->devices($party);
-        Cache::put(PartyDashboardCache::devicesKey($party), $devices, PartyDashboardCache::READ_SECONDS);
+        Cache::put(PartyDashboardCache::devicesKey($party), $devices, PartyDashboardCache::DEVICES_SECONDS);
 
         return array_map(fn (Device $device): array => $this->devicePresentation($party, $device), $devices);
     }

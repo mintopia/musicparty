@@ -9,6 +9,8 @@ final class PartyDashboardCache
 {
     public const int READ_SECONDS = 10;
 
+    public const int DEVICES_SECONDS = 60;
+
     public static function playbackKey(Party $party): string
     {
         return "party.{$party->id}.dashboard.playback";
@@ -21,7 +23,12 @@ final class PartyDashboardCache
 
     public static function forget(Party $party): void
     {
-        Cache::forget(self::playbackKey($party));
+        self::forgetPlayback($party);
         Cache::forget(self::devicesKey($party));
+    }
+
+    public static function forgetPlayback(Party $party): void
+    {
+        Cache::forget(self::playbackKey($party));
     }
 }
