@@ -30,6 +30,6 @@ Then point your reverse proxy at `127.0.0.1:8080` and log in. [Full walkthrough]
 
 <div class="home-encore">
   <img src="/brand/encore-mark.svg" alt="" width="44" height="44" />
-  <p><strong>Want a dedicated speaker?</strong> <a href="https://pimusic.stream">Encore</a> turns a Raspberry Pi into a
-  Spotify Connect speaker that plays your Party's queue.</p>
+  <p>For a dedicated speaker, <a href="https://pimusic.stream">Encore</a> turns a Raspberry Pi into a
+  Spotify Connect speaker that plays your Party's Queue.</p>
 </div>

@@ -105,9 +105,9 @@ Framework defaults for an S3 disk. Unused unless you point `FILESYSTEM_DISK` at 
 
 | Variable                                    | Default | Purpose                                                          |
 | ------------------------------------------- | ------- | ---------------------------------------------------------------- |
-| `MUSICPARTY_PREVENT_OVERLAPPING_UPDATES`    | `true`  | `false` allows party updates to run at the same time.            |
-| `MUSICPARTY_WEBHOOK_DISPATCH_AFTER_REQUEST` | `true`  | `false` triggers the Web Player's party update before its request finishes. |
-| `MUSICPARTY_WEBHOOK_SHOULD_QUEUE`           | `true`  | `false` runs a webhook-triggered party update inside the request. |
+| `MUSICPARTY_PREVENT_OVERLAPPING_UPDATES`    | `true`  | `false` allows Party updates to run at the same time.            |
+| `MUSICPARTY_WEBHOOK_DISPATCH_AFTER_REQUEST` | `true`  | `false` triggers the Web Player's Party update before its request finishes. |
+| `MUSICPARTY_WEBHOOK_SHOULD_QUEUE`           | `true`  | `false` runs a webhook-triggered Party update inside the request. |
 
 The image runs on the [mintopia PHP base image](https://php.mintopia.net/usage/), so its tuning variables apply, for
 example `LARAVEL_OCTANE_WORKERS` and `PHP_MEMORY_LIMIT`.

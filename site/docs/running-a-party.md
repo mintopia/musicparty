@@ -99,7 +99,7 @@ if enabled, a QR code that takes guests to the join page. Only people with the P
 
 ## Players
 
-A Player is whatever reports what is actually playing. You never pick one: whichever sends playback updates is the
+A Player is whatever reports what is actually playing. You never pick one. Whichever sends playback updates is the
 Player.
 
 - **Web Player**: Music Party's own page. Open it in a browser on the machine with the speakers, sign in with Spotify

@@ -66,7 +66,7 @@ For nginx set `proxy_http_version 1.1`, `proxy_set_header Upgrade $http_upgrade`
 
 ## Single-hostname websockets
 
-Websockets use the same hostname as the site: `web` sends upgrade requests to `reverb` itself
+Websockets use the same hostname as the site, and `web` sends upgrade requests to `reverb` itself
 ([ADR 0004](https://github.com/mintopia/musicparty/blob/develop/docs/adr/0004-single-hostname-websockets-same-origin.md)).
 There is no second hostname, port or certificate to configure, and the browser's connection is derived from
 `APP_URL`. Set `APP_URL` to the public address your proxy serves.

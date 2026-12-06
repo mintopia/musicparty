@@ -1,6 +1,6 @@
 # Using it
 
-For guests at a Party. No setup, just a browser.
+For guests at a Party. No setup, only a browser.
 
 ## Join
 

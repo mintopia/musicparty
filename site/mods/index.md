@@ -5,8 +5,8 @@ Mods add optional behaviour to a Party. Music Party bundles three.
 | Mod | What it does |
 | --- | --- |
 | [AI Request Review](/mods/ai-request-review) | Asks an AI model to allow, flag or reject each new Request. |
-| [Trust](/mods/trust) | Gives requests from well-endorsed members a small score bonus. |
-| [Whamageddon](/mods/whamageddon) | Keeps a Christmas song climbing the queue every hour. |
+| [Trust](/mods/trust) | Gives Requests from well-endorsed members a small Score bonus. |
+| [Whamageddon](/mods/whamageddon) | Keeps a Christmas song climbing the Queue every hour. |
 
 ## Enabling a mod
 
@@ -15,4 +15,4 @@ Mods add optional behaviour to a Party. Music Party bundles three.
 
 Settings are per Party. A setting marked *site admins only* is set once for the whole instance, in **Admin > Mods**.
 
-Want to write your own? See the mod development guide.
+To write your own, see the mod development guide.

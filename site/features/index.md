@@ -10,8 +10,8 @@
 | [Scheduled Requests](/docs/running-a-party) | Queue a track to play at a set time |
 | [Players](/docs/configure) | The Web Player in a browser tab, or [Encore](https://pimusic.stream) on a Raspberry Pi |
 | [AI Request Review](/mods/ai-request-review) | Screen Requests against your Rules before they reach the queue |
-| [Trust](/mods/trust) | Bundled mod: Requests from trusted members get a small score bonus |
-| [Whamageddon](/mods/whamageddon) | Bundled mod: *Last Christmas* joins the queue and climbs every hour. Can the party avoid it? |
+| [Trust](/mods/trust) | Bundled mod: Requests from trusted members get a small Score bonus |
+| [Whamageddon](/mods/whamageddon) | Bundled mod: *Last Christmas* joins the queue and climbs every hour. Can the Party avoid it? |
 | [Writing a mod](/mods/guide) | Extend a Party with your own mod |
 | [Admin](/docs/admin) | Users, social providers, mods, settings and the instance theme |
 | [Metrics](/docs/reference/metrics) | Scrapeable metrics from the app, Caddy and FrankenPHP |

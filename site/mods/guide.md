@@ -1,6 +1,6 @@
 # Writing a mod
 
-A mod is a PHP class that adds behaviour to a party without touching the core app. Every snippet below is included from the real contract source or from the tested [Greeter example mod](https://github.com/mintopia/musicparty/tree/develop/examples/Mods/Greeter), so this guide cannot drift from the code. If a contract changes in a breaking way, this site's build fails.
+A mod is a PHP class that adds behaviour to a Party without touching the core app. Every snippet below is included from the real contract source or from the tested [Greeter example mod](https://github.com/mintopia/musicparty/tree/develop/examples/Mods/Greeter), so this guide cannot drift from the code. If a contract changes in a breaking way, this site's build fails.
 
 ## The mod contract
 
@@ -24,7 +24,7 @@ The example lives under `examples/` so it is never discovered in production. To 
 
 ## Settings
 
-A mod declares its settings as `SettingDefinition` values. Settings are set per party, unless `instanceOnly` is set. They can be `private` (hidden from the settings screen) or `encrypted`.
+A mod declares its settings as `SettingDefinition` values. Settings are set per Party, unless `instanceOnly` is set. They can be `private` (hidden from the settings screen) or `encrypted`.
 
 <<< @/../app/Mods/SettingDefinition.php#definition{php}
 
@@ -34,7 +34,7 @@ Read a value with `ModSettingsStore::value($party, $modCode, $settingCode)`.
 
 ## Scheduled actions
 
-A `ScheduledAction` runs a closure for every active party that has the mod enabled, once per `ScheduleFrequency` (`Minute`, `Hour` or `Day`). A failure in one party is logged and does not stop the others.
+A `ScheduledAction` runs a closure for every active Party that has the mod enabled, once per `ScheduleFrequency` (`Minute`, `Hour` or `Day`). A failure in one Party is logged and does not stop the others.
 
 <<< @/../app/Mods/ScheduledAction.php#definition{php}
 
@@ -42,7 +42,7 @@ A `ScheduledAction` runs a closure for every active party that has the mod enabl
 
 ## Track decorations
 
-Implement `DecoratesTracks` to annotate tracks in the queue. Return `null` for tracks you do not want to touch.
+Implement `DecoratesTracks` to annotate tracks in the Queue. Return `null` for tracks you do not want to touch.
 
 <<< @/../app/Mods/Contracts/DecoratesTracks.php#contract{php}
 

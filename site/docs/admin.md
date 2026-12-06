@@ -35,7 +35,7 @@ See [Mods](/mods/).
 
 ## Notifications
 
-Notifications are configured per Party by its Owners, not site-wide. See
+Owners configure Notifications per Party; there are no site-wide ones. See
 [Running a Party](/docs/running-a-party#notifications). A site admin can open any Party to help set them up.
 
 ## Settings

@@ -22,7 +22,7 @@ Encore sends no `Origin` header. Set `REVERB_ALLOWED_ORIGINS=*` in `.env` and re
 
 ## Encore is rejected with 4001 "Application does not exist"
 
-The app key belongs to another instance. Copy the relay URL, channel and key from the party's settings page.
+The app key belongs to another instance. Copy the relay URL, channel and key from the Party's settings page.
 
 ## Sign-in fails with a redirect error
 

@@ -4,7 +4,7 @@ Set `METRICS_ALLOWED_IPS` (see [Configure](/docs/configure#metrics)) to turn met
 FrankenPHP (`caddy_*`, `frankenphp_*`). `/metrics/app` is Music Party's own, all prefixed `musicparty_`.
 
 Counters and histograms are kept in Redis. Gauges are worked out on each scrape and never stored, so a series that
-stops (an old version, an idle Party) disappears straight away; Party gauges read the database, cached for 15 seconds.
+stops (an old version, an idle Party) disappears at once; Party gauges read the database, cached for 15 seconds.
 Older releases stored gauges in Redis; those keys are ignored.
 
 Per-Party series carry the Party code in the `party` label and cover only Parties with a Request, Vote, Played Track or
@@ -25,7 +25,7 @@ rules file: Spotify error rate, Spotify backoff, Horizon queue wait, AI review b
 | `musicparty_artwork_cache_total` | counter | `result` | Artwork proxy lookups by cache result |
 | `musicparty_party_requests_total` | gauge | `party` | Requests made |
 | `musicparty_party_requests_waiting` | gauge | `party` | Requests not yet Sent to Player |
-| `musicparty_party_requests_flagged` | gauge | `party` | Waiting Requests flagged for moderation |
+| `musicparty_party_requests_flagged` | gauge | `party` | Waiting Requests flagged for Moderation |
 | `musicparty_party_votes` | gauge | `party`, `direction` | Votes on Requests |
 | `musicparty_party_tracks_sent` | gauge | `party` | Requests Sent to Player |
 | `musicparty_party_tracks_played` | gauge | `party`, `requested` | Played Tracks, including Fallback Tracks |
@@ -41,7 +41,7 @@ rules file: Spotify error rate, Spotify backoff, Horizon queue wait, AI review b
 | `musicparty_logins_total` | counter | `provider`, `method`, `result` | Sign-in attempts |
 | `musicparty_handoff_codes_total` | counter | `result` | Popup login Handoff codes |
 | `musicparty_requests_refused_total` | counter | `reason` | Requests refused by the Request rules or limit |
-| `musicparty_flagged_requests_resolved_total` | counter | `decision` | Flagged Requests resolved by a moderator |
+| `musicparty_flagged_requests_resolved_total` | counter | `decision` | Flagged Requests resolved by a Moderator |
 | `musicparty_rate_limit_hits_total` | counter | `limiter` | Requests rejected by a rate limiter |
 | `musicparty_notifications_sent_total` | counter | `kind`, `result` | Notification delivery attempts |
 | `musicparty_fallback_tracks_sent_total` | counter | | Fallback Playlist tracks sent because the queue ran dry |

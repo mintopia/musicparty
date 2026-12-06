@@ -46,4 +46,4 @@
 | `redis`     | Redis 7.4 for cache, sessions, queues and request locks.                   |
 
 All application services use the image `ghcr.io/mintopia/musicparty` and differ only in their command. Reverb and
-Horizon are required for a working party. Without the scheduler, scheduled requests and mod ticks do not run.
+Horizon are required for a working Party. Without the scheduler, Scheduled Requests and mod ticks do not run.

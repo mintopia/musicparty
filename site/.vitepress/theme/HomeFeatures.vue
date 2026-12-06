@@ -27,7 +27,7 @@ const features = [
     {
         icon: PhSparkle,
         title: 'AI Request Review',
-        text: 'An optional mod screens Requests against your Rules before they reach the queue.',
+        text: 'An optional mod screens Requests against your Rules before they reach the Queue.',
         link: '/mods/ai-request-review',
     },
     {
