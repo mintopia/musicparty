@@ -33,10 +33,12 @@ const props = withDefaults(
 const currentUserId = usePage<SharedProps>().props.auth?.user?.id ?? null;
 const isMine = (song: LegacyUpcomingSong): boolean => currentUserId !== null && song.user_id === currentUserId;
 
-const PAGE_SIZE = 20;
+const INITIAL_PAGE_SIZE = 20;
+// Follow-up pages restart at page 1 so offsets stay aligned to this size; the overlap with the initial rows is deduped.
+const PAGE_SIZE = 50;
 const initialCount = props.initialState?.length ?? null;
-const listComplete = ref(initialCount !== null && initialCount < PAGE_SIZE);
-const page = ref(initialCount === PAGE_SIZE ? 2 : 1);
+const listComplete = ref(initialCount !== null && initialCount < INITIAL_PAGE_SIZE);
+const page = ref(1);
 // Shallow: songs are replaced wholesale, never mutated, so per-song proxies would only slow every sort and read.
 const upcoming = shallowRef<LegacyUpcomingSong[]>([]);
 
@@ -315,7 +317,7 @@ const MAX_RESYNC_ROWS = 200;
 let loadInflight: Promise<number> | null = null;
 
 async function fetchPage(number: number, perPage?: number): Promise<LegacyUpcomingSong[]> {
-    const params = perPage === undefined ? {page: number} : {page: number, per_page: perPage};
+    const params = {page: number, per_page: perPage ?? PAGE_SIZE};
     const response = await axios.get(index(props.party).url, {params});
 
     return response.data.data as LegacyUpcomingSong[];

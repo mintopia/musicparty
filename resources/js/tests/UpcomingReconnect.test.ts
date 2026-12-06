@@ -53,6 +53,6 @@ describe('Upcoming reconnect', () => {
         vi.advanceTimersByTime(1);
         await flushPromises();
         expect(axiosGet).toHaveBeenCalledTimes(1);
-        expect(axiosGet.mock.calls[0][1]).toEqual({params: {page: 1, per_page: 20}});
+        expect(axiosGet.mock.calls[0][1]).toEqual({params: {page: 1, per_page: 50}});
     });
 });
