@@ -94,22 +94,46 @@ function phaseValue(string $route, string $phase): float
     return test()->metrics->observedValues(PHASE, ['route' => $route, 'phase' => $phase])[0];
 }
 
-it('records db, serialisation and remainder phases per route', function () {
+final class TravelsOnTerminate
+{
+    public function handle($request, Closure $next)
+    {
+        return $next($request);
+    }
+
+    public function terminate(): void
+    {
+        test()->travel(30)->milliseconds();
+    }
+}
+
+final class SlowToSerialise implements JsonSerializable
+{
+    public function jsonSerialize(): array
+    {
+        test()->travel(80)->milliseconds();
+
+        return ['ok' => true];
+    }
+}
+
+it('records each phase with its own duration under the route label', function () {
     config(['prometheus.enabled' => true]);
     Route::get('/_t/phased', function () {
         $this->travel(100)->milliseconds();
         app(RequestPhases::class)->addDb(0.04);
+        app(RequestPhases::class)->addLockWait(0.02);
 
-        return response()->json(['ok' => true]);
-    })->name('t.phased');
+        return new SlowToSerialise;
+    })->name('t.phased')->middleware(TravelsOnTerminate::class);
 
     $this->get('/_t/phased')->assertOk();
 
     expect(phaseValue('t.phased', 'db'))->toEqualWithDelta(0.04, 1e-6)
-        ->and(phaseValue('t.phased', 'other'))->toEqualWithDelta(0.06, 1e-6);
-    foreach (['lock_wait', 'serialisation', 'send'] as $phase) {
-        $this->metrics->assertObserved(PHASE, ['route' => 't.phased', 'phase' => $phase]);
-    }
+        ->and(phaseValue('t.phased', 'lock_wait'))->toEqualWithDelta(0.02, 1e-6)
+        ->and(phaseValue('t.phased', 'serialisation'))->toEqualWithDelta(0.08, 1e-6)
+        ->and(phaseValue('t.phased', 'send'))->toEqualWithDelta(0.03, 1e-6)
+        ->and(phaseValue('t.phased', 'other'))->toEqualWithDelta(0.04, 1e-6);
 });
 
 it('adds the phases up to app time', function () {
@@ -150,26 +174,32 @@ it('records no phases when metrics are disabled', function () {
     expect($this->metrics->observationCount(PHASE))->toBe(0);
 });
 
-it('records ranking lock wait when the lock is won', function () {
-    config(['prometheus.enabled' => true]);
-    $party = Party::factory()->create();
-
-    (new QueueListing(app(QueueSelector::class), app(ModExtensions::class)))->placement($party, 1);
-
-    expect(app(RequestPhases::class)->breakdown(1.0, 0.0)[RequestPhases::LOCK_WAIT])->toBe(0.0);
-    Cache::lock(QueueListing::lockName($party->id))->forceRelease();
-});
-
-it('records ranking lock wait when the wait times out', function () {
+it('records ranking lock wait under the route label when the lock is won after waiting', function () {
     config(['prometheus.enabled' => true]);
     Sleep::fake();
     Sleep::syncWithCarbon();
     $party = Party::factory()->create();
     $held = Cache::lock(QueueListing::lockName($party->id), 10);
     $held->get();
+    Sleep::whenFakingSleep(fn () => $held->release());
+    $listing = new QueueListing(app(QueueSelector::class), app(ModExtensions::class));
+    Route::get('/_t/rank', fn () => response()->json($listing->placement($party, 1)))->name('t.rank');
 
-    (new QueueListing(app(QueueSelector::class), app(ModExtensions::class), lockWaitSeconds: 1))->placement($party, 1);
-    $held->release();
+    $this->get('/_t/rank')->assertOk();
 
-    expect(app(RequestPhases::class)->breakdown(2.0, 0.0)[RequestPhases::LOCK_WAIT])->toBeGreaterThan(0.9);
+    expect(phaseValue('t.rank', 'lock_wait'))->toEqualWithDelta(0.025, 1e-6);
+});
+
+it('records ranking lock wait under the route label when the wait times out', function () {
+    config(['prometheus.enabled' => true]);
+    Sleep::fake();
+    Sleep::syncWithCarbon();
+    $party = Party::factory()->create();
+    Cache::lock(QueueListing::lockName($party->id), 10)->get();
+    $listing = new QueueListing(app(QueueSelector::class), app(ModExtensions::class), lockWaitSeconds: 1);
+    Route::get('/_t/rank-timeout', fn () => response()->json($listing->placement($party, 1)))->name('t.rank_timeout');
+
+    $this->get('/_t/rank-timeout')->assertOk();
+
+    expect(phaseValue('t.rank_timeout', 'lock_wait'))->toBeGreaterThan(0.9);
 });
