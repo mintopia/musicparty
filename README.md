@@ -83,8 +83,13 @@ narrow it to your proxy's address range if the web port is reachable by anything
 `METRICS_ALLOWED_IPS` serves Caddy and FrankenPHP Prometheus metrics at `/metrics` to the listed space-separated IPs or
 CIDR ranges, for example `10.0.0.0/8 192.168.0.0/16`. It matches the connecting address, not `X-Forwarded-For`, so
 list your Prometheus scraper, not your proxy. Everyone else gets a 404. Unset, `/metrics` is not served. The same
-list gates `/metrics/app`, which serves Music Party's own series; set, it turns metric recording on in every container,
-unset, nothing is written to Redis.
+list gates `/metrics/app`, Music Party's own metrics. Setting it also turns on metric recording in every container;
+when it is unset, nothing is written to Redis.
+
+Any site can show Music Party in a frame. To let people sign in inside the frame, list the site under Admin, Settings,
+General, **Embedding**, for example `http://lan-portal.local` or `https://*.example.com`. On sites not listed, the Login
+page offers a new tab instead. Listing any site makes the session and XSRF cookies `SameSite=None; Secure; Partitioned`,
+which only works over HTTPS (or on localhost). See [ADR 0029](docs/adr/0029-embedded-sign-in-allowlist.md).
 
 Redis and database hosts are fixed by the image (`redis`, `database`), so the example needs no variables for them. The
 image runs on the [mintopia PHP base image](https://php.mintopia.net/usage/), so its tuning variables apply, for
@@ -213,13 +218,15 @@ scrape_configs:
       - targets: ['party.example.com']
 ```
 
-`/metrics` is Caddy and FrankenPHP (`caddy_*`, `frankenphp_*`). `/metrics/app` is Music Party's own series, all prefixed
-`musicparty_`. Party activity gauges come from the database (cached 15 seconds); operational counters and histograms
-live in Redis. Gauges are computed on each scrape and never stored, so a label set that stops being produced (an old
-version, an idle Party) disappears at once; gauge keys left in Redis by older releases are ignored. Per-Party series carry the Party code in `party` and exist only for Parties with a Request, Vote, Played
-Track or Rating in the last 24 hours; the empty `party` label is the global total. No label carries a user, email, IP
-address, track or raw URL. Histograms also export `_bucket`, `_sum` and `_count`. See
-[ADR 0030](docs/adr/0030-app-metrics-endpoint-and-sources.md).
+`/metrics` is Caddy and FrankenPHP (`caddy_*`, `frankenphp_*`). `/metrics/app` is Music Party's own, all prefixed
+`musicparty_`. Counters and histograms are kept in Redis. Gauges are worked out on each scrape and never stored, so a
+series that stops (an old version, an idle Party) disappears straight away; Party gauges read the database, cached for
+15 seconds. Older releases stored gauges in Redis; those keys are ignored.
+
+Per-Party series carry the Party code in the `party` label and cover only Parties with a Request, Vote, Played Track or
+Rating in the last 24 hours (the **Metrics party activity window** setting). An empty `party` label is the total across
+all Parties. No label holds a user, email, IP address, track or full URL. Histograms also export `_bucket`, `_sum` and
+`_count`. See [ADR 0030](docs/adr/0030-app-metrics-endpoint-and-sources.md).
 
 [`docs/examples/alerts.yml`](docs/examples/alerts.yml) is an example rules file: Spotify error rate, Spotify backoff,
 Horizon queue wait, AI review breaker open, a Party's Player silent for 5 minutes, and failed jobs.

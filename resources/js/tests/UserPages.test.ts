@@ -256,6 +256,7 @@ describe('user pages', () => {
                 expect(wrapper.find('a.btn-discord').exists()).toBe(false);
                 const link = wrapper.find('[data-test=open-new-tab]');
                 expect(link.text()).toBe('Open Music Party in a new tab');
+                expect(wrapper.get('[data-test=frame-no-sign-in]').text()).toBe("You can't sign in inside this page.");
                 expect(link.attributes('href')).toBe(window.location.href);
                 expect(link.attributes('target')).toBe('_blank');
                 await link.trigger('click');

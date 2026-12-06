@@ -121,6 +121,7 @@ onBeforeUnmount(stopWaiting);
                 Sign-in window closed. If you signed in there,
                 <a :href="home().url" target="_blank" rel="noopener">open Music Party in a new tab</a>.
             </div>
+            <p v-if="needsNewTab" data-test="frame-no-sign-in">You can't sign in inside this page.</p>
             <p v-if="needsNewTab">
                 <a
                     :href="newTabUrl"
