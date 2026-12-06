@@ -3,6 +3,7 @@ import {providerIcon} from '@/lib/providerIcon';
 import {Head, router, usePage} from '@inertiajs/vue3';
 import {onBeforeUnmount, ref} from 'vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
+import {canSignInHere} from '@/lib/embedSignIn';
 import {isPopupLoginMessage} from '@/lib/popupLogin';
 import type {SharedProps} from '@/types';
 import {home} from '@/routes';
@@ -15,8 +16,7 @@ const busy = ref(false);
 const errorMessage = ref<string | null>(null);
 const closedWithoutMessage = ref(false);
 const embedded = window.self !== window.top;
-const canSignInInFrame = usePage<SharedProps>().props.canSignInInFrame;
-const needsNewTab = embedded && !canSignInInFrame;
+const needsNewTab = !canSignInHere(usePage<SharedProps>().props.frameSignInOrigins);
 const newTabUrl = window.location.href;
 
 let popupWindow: Window | null = null;

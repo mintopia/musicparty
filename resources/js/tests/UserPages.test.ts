@@ -1,6 +1,7 @@
 import {mount} from '@vue/test-utils';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {reactive} from 'vue';
+import {rememberFramingOrigin} from '@/lib/embedSignIn';
 import {POPUP_LOGIN_MESSAGE_TYPE} from '@/lib/popupLogin';
 import Home from '@/pages/Home.vue';
 import Edit from '@/pages/Users/Edit.vue';
@@ -16,14 +17,14 @@ const inertia = vi.hoisted(() => ({
     submitted: [] as {method: string; url: string; data: Record<string, unknown>}[],
     errors: {} as Record<string, string>,
     canLinkSpotify: true,
-    canSignInInFrame: true,
+    frameSignInOrigins: ['https://portal.example'] as string[],
     posts: [] as {url: string; data: Record<string, unknown>}[],
     visits: [] as string[],
 }));
 
 vi.mock('@inertiajs/vue3', () => ({
     usePage: () => ({
-        props: {auth: {can: {linkSpotify: inertia.canLinkSpotify}}, canSignInInFrame: inertia.canSignInInFrame},
+        props: {auth: {can: {linkSpotify: inertia.canLinkSpotify}}, frameSignInOrigins: inertia.frameSignInOrigins},
     }),
     Head: {render: () => null},
     router: {
@@ -139,6 +140,7 @@ describe('user pages', () => {
             inertia.posts.length = 0;
             if (framed) {
                 Object.defineProperty(window, 'self', {configurable: true, value: {}});
+                frameUnder('https://portal.example');
             }
             const openSpy = vi.spyOn(window, 'open').mockReturnValue(open);
             const wrapper = mount(Login, {props: {providers}});
@@ -166,6 +168,13 @@ describe('user pages', () => {
 
         const originalLocation = window.location;
         const originalSelf = Object.getOwnPropertyDescriptor(window, 'self');
+        const originalReferrer = Object.getOwnPropertyDescriptor(document, 'referrer');
+
+        function frameUnder(referrer: string): void {
+            window.sessionStorage.clear();
+            Object.defineProperty(document, 'referrer', {configurable: true, value: referrer});
+            rememberFramingOrigin();
+        }
 
         afterEach(() => {
             popupState.closed = false;
@@ -175,11 +184,74 @@ describe('user pages', () => {
             if (originalSelf) {
                 Object.defineProperty(window, 'self', originalSelf);
             }
+            if (originalReferrer) {
+                Object.defineProperty(document, 'referrer', originalReferrer);
+            } else {
+                delete (document as unknown as {referrer?: string}).referrer;
+            }
+            window.sessionStorage.clear();
+            inertia.frameSignInOrigins = ['https://portal.example'];
+        });
+
+        function signInOffered(wrapper: ReturnType<typeof setup>['wrapper']): 'buttons' | 'new-tab' {
+            const buttons = wrapper.find('a.btn-discord').exists();
+            const newTab = wrapper.find('[data-test=open-new-tab]').exists();
+            expect(buttons).not.toBe(newTab);
+            return buttons ? 'buttons' : 'new-tab';
+        }
+
+        it('signs in inside a frame only under a listed site', () => {
+            inertia.frameSignInOrigins = ['https://*.event.liab', 'http://lan-portal.local:8080'];
+            const offered = (referrer: string) => {
+                frameUnder(referrer);
+                const wrapper = mount(Login, {props: {providers}});
+                const result = signInOffered(wrapper);
+                wrapper.unmount();
+                return result;
+            };
+            Object.defineProperty(window, 'self', {configurable: true, value: {}});
+
+            expect(offered('https://portal.event.liab/schedule')).toBe('buttons');
+            expect(offered('http://lan-portal.local:8080/')).toBe('buttons');
+            expect(offered('https://event.liab/')).toBe('new-tab');
+            expect(offered('http://portal.event.liab/')).toBe('new-tab');
+            expect(offered('http://lan-portal.local/')).toBe('new-tab');
+            expect(offered('https://evil.example/')).toBe('new-tab');
+        });
+
+        it('offers a new tab when the framing site is unknown or the server cannot sign in frames', () => {
+            Object.defineProperty(window, 'self', {configurable: true, value: {}});
+            frameUnder('');
+            const unknown = mount(Login, {props: {providers}});
+            expect(signInOffered(unknown)).toBe('new-tab');
+            unknown.unmount();
+
+            frameUnder('https://portal.example/');
+            inertia.frameSignInOrigins = [];
+            const unsupported = mount(Login, {props: {providers}});
+            expect(signInOffered(unsupported)).toBe('new-tab');
+            unsupported.unmount();
+        });
+
+        it('prefers the browser-reported top-level site over the remembered referrer', () => {
+            Object.defineProperty(window, 'self', {configurable: true, value: {}});
+            frameUnder('https://evil.example/');
+            Object.defineProperty(window, 'location', {
+                configurable: true,
+                value: {
+                    href: originalLocation.href,
+                    origin: originalLocation.origin,
+                    ancestorOrigins: ['https://portal.example'],
+                },
+            });
+            const wrapper = mount(Login, {props: {providers}});
+            expect(signInOffered(wrapper)).toBe('buttons');
+            wrapper.unmount();
         });
 
         it('offers a new tab instead of a popup when the frame cannot sign in', async () => {
-            inertia.canSignInInFrame = false;
-            try {
+            inertia.frameSignInOrigins = [];
+            {
                 const {wrapper, openSpy} = setup();
                 expect(wrapper.find('a.btn-discord').exists()).toBe(false);
                 const link = wrapper.find('[data-test=open-new-tab]');
@@ -189,21 +261,14 @@ describe('user pages', () => {
                 await link.trigger('click');
                 expect(openSpy).not.toHaveBeenCalled();
                 wrapper.unmount();
-            } finally {
-                inertia.canSignInInFrame = true;
             }
         });
 
         it('keeps the provider buttons at top level even when a frame could not sign in', () => {
-            inertia.canSignInInFrame = false;
-            try {
-                const {wrapper} = setup(popup, false);
-                expect(wrapper.find('a.btn-discord').exists()).toBe(true);
-                expect(wrapper.find('[data-test=open-new-tab]').exists()).toBe(false);
-                wrapper.unmount();
-            } finally {
-                inertia.canSignInInFrame = true;
-            }
+            inertia.frameSignInOrigins = [];
+            const {wrapper} = setup(popup, false);
+            expect(signInOffered(wrapper)).toBe('buttons');
+            wrapper.unmount();
         });
 
         it('opens a popup with a random nonce in the url', async () => {

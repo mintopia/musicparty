@@ -3,6 +3,9 @@ import '../sass/app.scss';
 import '../sass/tabler-icons-subset.scss';
 import {createInertiaApp} from '@inertiajs/vue3';
 import type {DefineComponent} from 'vue';
+import {rememberFramingOrigin} from '@/lib/embedSignIn';
+
+rememberFramingOrigin();
 
 const pages = import.meta.glob<DefineComponent>('./pages/**/*.vue');
 
