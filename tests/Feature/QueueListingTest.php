@@ -140,6 +140,8 @@ it('serves the api listing in selector order and rejects an oversized per_page',
     $response = $this->getJson(route('api.v1.parties.upcomingsongs.index', [$party, 'per_page' => 1]))->assertSuccessful();
     expect($response->json('data.0.id'))->toBe($high->id)->and($response->json('data.0'))->not->toHaveKey('next');
 
+    $this->getJson(route('api.v1.parties.upcomingsongs.index', [$party, 'per_page' => 200]))->assertSuccessful();
+    $this->getJson(route('api.v1.parties.upcomingsongs.index', [$party, 'per_page' => 201]))->assertJsonValidationErrors('per_page');
     $this->getJson(route('api.v1.parties.upcomingsongs.index', [$party, 'per_page' => 1000]))->assertJsonValidationErrors('per_page');
     $this->getJson(route('api.v1.parties.upcomingsongs.index', [$party, 'per_page' => 0]))->assertJsonValidationErrors('per_page');
 });

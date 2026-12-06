@@ -311,9 +311,8 @@ function dismissNotice(): void {
     notice.value = null;
 }
 
-const MAX_RESYNC_ROWS = 100;
+const MAX_RESYNC_ROWS = 200;
 let loadInflight: Promise<number> | null = null;
-const loaderKey = ref(0);
 
 async function fetchPage(number: number, perPage?: number): Promise<LegacyUpcomingSong[]> {
     const params = perPage === undefined ? {page: number} : {page: number, per_page: perPage};
@@ -361,7 +360,6 @@ async function resync(): Promise<void> {
         upcoming.value = items.map((song) => ({...song, vote: votes.get(song.id) ?? song.vote}));
         listComplete.value = items.length < perPage;
         page.value = pageCount + 1;
-        loaderKey.value += 1;
     } catch {
         if (sequence === resyncSequence) {
             showMessage('Could not refresh the queue.');
@@ -428,7 +426,7 @@ onBeforeUnmount(() => {
         <div v-if="listComplete && upcoming.length === 0" class="card" data-test="queue-empty">
             <QueueEmpty />
         </div>
-        <QueueLoader v-if="!listComplete" :key="loaderKey" :load="getPage" />
+        <QueueLoader v-if="!listComplete" :load="getPage" />
         <ScheduleSheet
             v-if="scheduling"
             :key="scheduling.id"
