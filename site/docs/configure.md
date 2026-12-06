@@ -99,7 +99,7 @@ scrape_configs:
 ```
 
 `/metrics` is Caddy and FrankenPHP. `/metrics/app` is Music Party's own, all prefixed `musicparty_`. No label holds a
-user, email, IP address, track or full URL. See
+user, email, IP address, track or full URL. The [metrics reference](/docs/reference/metrics) lists every series. See
 [ADR 0030](https://github.com/mintopia/musicparty/blob/develop/docs/adr/0030-app-metrics-endpoint-and-sources.md)
 and the [example alert rules](https://github.com/mintopia/musicparty/blob/develop/docs/examples/alerts.yml).
 
