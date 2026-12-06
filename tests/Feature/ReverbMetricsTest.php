@@ -2,6 +2,7 @@
 
 use App\Metrics\FakeMetricsRecorder;
 use App\Metrics\MetricsRecorder;
+use App\Metrics\RedisRegistry;
 use App\Metrics\ReverbGauges;
 use App\Metrics\ReverbMetrics;
 use App\Providers\PrometheusServiceProvider;
@@ -18,7 +19,6 @@ use Laravel\Reverb\Contracts\Connection;
 use Laravel\Reverb\Contracts\WebSocketConnection;
 use Laravel\Reverb\Events\MessageReceived;
 use Laravel\Reverb\Events\MessageSent;
-use Prometheus\CollectorRegistry;
 use Ratchet\RFC6455\Messaging\Frame;
 use Spatie\Prometheus\Http\Controllers\PrometheusMetricsController;
 
@@ -61,7 +61,7 @@ function enableReverbGaugeEndpoint(MockHandler $handler): void
     ]);
     Broadcast::purge('reverb');
     Cache::flush();
-    app()->forgetInstance(CollectorRegistry::class);
+    app()->forgetInstance(RedisRegistry::class);
     app(PrometheusServiceProvider::class, ['app' => app()])->boot();
     Route::get('/metrics/app', PrometheusMetricsController::class)->name('prometheus.default');
 }
