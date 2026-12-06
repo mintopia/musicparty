@@ -12,7 +12,7 @@
 set -uo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
-cd "$repo"
+cd "$repo" || exit 2
 
 fix=0
 if [[ ${1:-} == --fix ]]; then
