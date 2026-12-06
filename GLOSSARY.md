@@ -121,6 +121,18 @@ _Avoid_: party playlist, sentinel playlist
 The moderator page for running a Party live: playback controls, Start Playback, Up Next, Upcoming Songs and what needs attention. Open to the Party's Owners and Moderators, and to site admins.
 _Avoid_: Control room, admin page
 
+**Bigscreen**:
+A read-only, full-screen display of one Party's playback for a projector or TV in the room, with the playing track's lyrics when Encore has them. It is shown, never used, and lives outside Music Party.
+_Avoid_: Kiosk, display mode, TV page
+
+**TV page**:
+Music Party's own full-screen page for a Party, open to anyone with the Party code: what is playing, what plays next and a join QR code. Needs no setup, unlike the Bigscreen.
+_Avoid_: Bigscreen
+
+**Listen URL**:
+An optional link the Owner sets on a Party for hearing its music away from the room, such as a stream or Jam link. Members see it as "Listen along" in the player and "Listen" in the sidebar; it is never shown on the TV page.
+_Avoid_: Stream URL
+
 ### Integrations
 
 **Integration**:
@@ -143,7 +155,7 @@ A single-use code, valid for two minutes, that a Popup login window gives the fr
 _Avoid_: Login token, ticket
 
 **Embed allowlist**:
-The admin setting listing the sites allowed to show Music Party in a frame. Blank leaves framing unrestricted; listing any site limits framing to those sites and lets them hold a signed-in session in the frame.
+The admin setting listing the sites allowed to show Music Party in a frame. Blank leaves framing unrestricted; listing any site limits framing to those sites and lets them hold a signed-in session in the frame, provided Music Party itself is served over HTTPS.
 _Avoid_: Frame whitelist, CSP setting
 
 ### Operations

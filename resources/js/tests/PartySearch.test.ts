@@ -24,7 +24,7 @@ vi.mock('@inertiajs/vue3', () => ({
     }),
     Link: {props: ['href'], template: '<a :href="href"><slot /></a>'},
     router: inertia,
-    usePage: () => ({props: {flash: {}, auth: {user: null}}}),
+    usePage: () => ({props: {flash: {}, auth: {user: null, parties: []}}}),
 }));
 
 vi.mock('@/layouts/AppLayout.vue', () => ({

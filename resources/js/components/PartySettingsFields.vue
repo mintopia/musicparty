@@ -89,6 +89,23 @@ function err(field: string): string | undefined {
             <SettingRow label="Music provider" hint="Set when the party was created">
                 <span class="text-secondary">{{ providerName }}</span>
             </SettingRow>
+            <SettingRow
+                label="Listen URL"
+                for="listen_url"
+                hint="Where guests can hear the music, such as a stream or Jam link. Leave blank to hide."
+                :error="err('listen_url')"
+            >
+                <input
+                    id="listen_url"
+                    v-model="form.listen_url"
+                    type="url"
+                    name="listen_url"
+                    class="form-control"
+                    :class="{'is-invalid': err('listen_url')}"
+                    maxlength="2048"
+                    placeholder="https://"
+                />
+            </SettingRow>
             <CountryTimezoneFields
                 v-model:country="form.country"
                 v-model:timezone="form.timezone"

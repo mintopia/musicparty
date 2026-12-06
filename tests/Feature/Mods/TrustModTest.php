@@ -183,6 +183,48 @@ it('adds the trust bonus to member requests only while enabled', function () {
         ->and(trustScore($party, $users['a']))->toBe(0.0);
 });
 
+it('reads trust settings once per ranking, not per request', function () {
+    [$party, $users] = trustParty();
+    trustEndorseAll($party, $users);
+    app(TrustScores::class)->recalculate($party);
+    UpcomingSong::factory()->count(12)->create(['party_id' => $party->id, 'user_id' => $users['a']->id, 'queued_at' => null, 'flagged_at' => null, 'not_before' => null]);
+    $this->partialMock(ModSettingsStore::class)
+        ->shouldReceive('value')->withArgs(fn (Party $p, string $mod, string $key): bool => $key === 'max_bonus')->once()->passthru();
+
+    app(QueueSelector::class)->rankedQueue($party);
+});
+
+it('ranks a mixed queue exactly as the per-comparison sort did', function () {
+    [$party, $users] = trustParty();
+    app(ModSettingsStore::class)->set($party, TrustMod::CODE, 'max_bonus', 10);
+    trustEndorseAll($party, $users);
+    app(TrustScores::class)->recalculate($party);
+    $now = now();
+    $owners = [$users['a']->id, $users['b']->id, null];
+    foreach (range(1, 18) as $i) {
+        UpcomingSong::factory()->create([
+            'party_id' => $party->id,
+            'user_id' => $owners[$i % 3],
+            'score' => $i % 4,
+            'queued_at' => null,
+            'flagged_at' => null,
+            'not_before' => $i % 6 === 0 ? $now->copy()->addHour() : ($i % 5 === 0 ? $now->copy()->subMinute() : null),
+            'scheduled_for' => $i % 7 === 0 ? $now->copy()->addMinutes($i % 3) : null,
+            'created_at' => $now->copy()->subMinutes($i % 5),
+        ]);
+    }
+    $selector = app(QueueSelector::class);
+
+    $queue = $selector->rankedQueue($party, includeHeld: true);
+
+    $reference = fn ($requests) => $requests
+        ->sort(fn (UpcomingSong $a, UpcomingSong $b): int => [$a->scheduled_for === null ? 1 : 0, $a->scheduled_for, $queue['scores'][$b->id], $a->created_at, $a->id] <=> [$b->scheduled_for === null ? 1 : 0, $b->scheduled_for, $queue['scores'][$a->id], $b->created_at, $b->id])
+        ->pluck('id')->values()->all();
+    expect($queue['ready']->pluck('id')->all())->toBe($reference($queue['ready']))
+        ->and($queue['held']->pluck('id')->all())->toBe($reference($queue['held']))
+        ->and($queue['ready'])->not->toBeEmpty()->and($queue['held'])->not->toBeEmpty();
+});
+
 it('prints a sorted score table from the command', function () {
     [$party, $users] = trustParty();
     trustEndorseAll($party, $users);

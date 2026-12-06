@@ -15,7 +15,7 @@ import {flushHandoff, submitHandoff} from '@/lib/trackHandoff';
 import {rememberOwnRequest} from '@/lib/ownRequests';
 import {applyQueueUpdate, createVersionGuard, placeItem, sortQueue, upsertItem, withoutItem} from '@/lib/queueEvents';
 import {motionEnabled, playFlip, snapshotRows} from '@/lib/springFlip';
-import {destroy, index} from '@/routes/api/v1/parties/upcomingsongs';
+import {destroy, index, version as queueVersionCheck} from '@/routes/api/v1/parties/upcomingsongs';
 import {store as storeVote} from '@/routes/api/v1/parties/upcomingsongs/vote';
 import type {LegacyUpcomingSong, SharedProps} from '@/types';
 
@@ -26,17 +26,20 @@ const props = withDefaults(
         canDownvote?: boolean;
         timezone?: string;
         initialState: LegacyUpcomingSong[] | null;
+        queueVersion?: string | null;
     }>(),
-    {canManage: false, canDownvote: false, timezone: 'UTC'},
+    {canManage: false, canDownvote: false, timezone: 'UTC', queueVersion: null},
 );
 
 const currentUserId = usePage<SharedProps>().props.auth?.user?.id ?? null;
 const isMine = (song: LegacyUpcomingSong): boolean => currentUserId !== null && song.user_id === currentUserId;
 
-const PAGE_SIZE = 20;
+const INITIAL_PAGE_SIZE = 20;
+// Follow-up pages restart at page 1 so offsets stay aligned to this size; the overlap with the initial rows is deduped.
+const PAGE_SIZE = 50;
 const initialCount = props.initialState?.length ?? null;
-const listComplete = ref(initialCount !== null && initialCount < PAGE_SIZE);
-const page = ref(initialCount === PAGE_SIZE ? 2 : 1);
+const listComplete = ref(initialCount !== null && initialCount < INITIAL_PAGE_SIZE);
+const page = ref(1);
 // Shallow: songs are replaced wholesale, never mutated, so per-song proxies would only slow every sort and read.
 const upcoming = shallowRef<LegacyUpcomingSong[]>([]);
 
@@ -143,20 +146,31 @@ function freezeLeavingRow(element: Element): void {
     row.style.insetInlineStart = `${row.offsetLeft}px`;
 }
 
-function applyUpdate(payload: LegacyUpcomingSong): void {
+// Versions are time-ordered, so a plain string compare keeps the newest one seen.
+let knownVersion: string | null = props.queueVersion;
+
+function adoptVersion(version: string | undefined): void {
+    if (version !== undefined && (knownVersion === null || version > knownVersion)) {
+        knownVersion = version;
+    }
+}
+
+function applyUpdate(payload: LegacyUpcomingSong & {queue_version?: string}): void {
     flushHandoff();
     if (isStale(payload.id, payload.version)) {
         return;
     }
+    adoptVersion(payload.queue_version);
     applyChange(() => {
         upcoming.value = applyQueueUpdate(upcoming.value, payload, listComplete.value);
     });
 }
 
-function applyRemoval(payload: {id: number; version?: number; played?: boolean}): void {
+function applyRemoval(payload: {id: number; version?: number; played?: boolean; queue_version?: string}): void {
     if (isStale(payload.id, payload.version)) {
         return;
     }
+    adoptVersion(payload.queue_version);
     if (payload.played && upcoming.value[0]?.id === payload.id) {
         submitHandoff('queue', () => removeItem(payload.id));
 
@@ -311,21 +325,26 @@ function dismissNotice(): void {
     notice.value = null;
 }
 
-const MAX_RESYNC_ROWS = 100;
+const MAX_RESYNC_ROWS = 200;
 let loadInflight: Promise<number> | null = null;
-const loaderKey = ref(0);
 
-async function fetchPage(number: number, perPage?: number): Promise<LegacyUpcomingSong[]> {
-    const params = perPage === undefined ? {page: number} : {page: number, per_page: perPage};
+async function fetchPage(
+    number: number,
+    perPage?: number,
+): Promise<{items: LegacyUpcomingSong[]; version: string | undefined}> {
+    const params = {page: number, per_page: perPage ?? PAGE_SIZE};
     const response = await axios.get(index(props.party).url, {params});
 
-    return response.data.data as LegacyUpcomingSong[];
+    return {
+        items: response.data.data as LegacyUpcomingSong[],
+        version: response.data.queue_version as string | undefined,
+    };
 }
 
 function loadNextPage(): Promise<number> {
     loadInflight ??= (async () => {
         const sequence = resyncSequence;
-        const items = await fetchPage(page.value);
+        const {items} = await fetchPage(page.value);
         if (sequence === resyncSequence && items.length > 0) {
             page.value += 1;
             const incoming = new Set(items.map((item) => item.id));
@@ -353,15 +372,15 @@ async function resync(): Promise<void> {
     const pageCount = Math.min(MAX_RESYNC_ROWS / PAGE_SIZE, Math.max(1, Math.ceil(upcoming.value.length / PAGE_SIZE)));
     const perPage = pageCount * PAGE_SIZE;
     try {
-        const items = await fetchPage(1, perPage);
+        const {items, version} = await fetchPage(1, perPage);
         if (sequence !== resyncSequence) {
             return;
         }
+        knownVersion = version ?? null;
         const votes = new Map(upcoming.value.map((song) => [song.id, song.vote]));
         upcoming.value = items.map((song) => ({...song, vote: votes.get(song.id) ?? song.vote}));
         listComplete.value = items.length < perPage;
         page.value = pageCount + 1;
-        loaderKey.value += 1;
     } catch {
         if (sequence === resyncSequence) {
             showMessage('Could not refresh the queue.');
@@ -384,7 +403,22 @@ const channel = echo.privateChannel(`party.${props.party}`) as {
 };
 channel.listen<LegacyUpcomingSong>('UpcomingSong\\UpdatedEvent', applyUpdate);
 channel.listen<{id: number; version?: number; played?: boolean}>('UpcomingSong\\RemovedEvent', applyRemoval);
-echo.onReconnect(() => void resync());
+
+async function resyncIfChanged(): Promise<void> {
+    if (knownVersion !== null) {
+        try {
+            const response = await axios.get(queueVersionCheck(props.party).url);
+            if (response.data.queue_version === knownVersion) {
+                return;
+            }
+        } catch {
+            // Version check failed: fall through to a full resync.
+        }
+    }
+    await resync();
+}
+
+echo.onReconnect(() => void resyncIfChanged());
 
 onBeforeUnmount(() => {
     coalescer.cancel();
@@ -428,7 +462,7 @@ onBeforeUnmount(() => {
         <div v-if="listComplete && upcoming.length === 0" class="card" data-test="queue-empty">
             <QueueEmpty />
         </div>
-        <QueueLoader v-if="!listComplete" :key="loaderKey" :load="getPage" />
+        <QueueLoader v-if="!listComplete" :load="getPage" />
         <ScheduleSheet
             v-if="scheduling"
             :key="scheduling.id"

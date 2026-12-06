@@ -9,6 +9,7 @@ use App\Metrics\PlayerGauges;
 use App\Metrics\QueueMetrics;
 use App\Metrics\RedisMetricsRecorder;
 use App\Metrics\RedisRegistry;
+use App\Metrics\RequestPhases;
 use App\Metrics\ReverbGauges;
 use App\Metrics\ReverbMetrics;
 use App\Metrics\UserGauges;
@@ -17,10 +18,14 @@ use App\Mods\AiRequestReview\AiReviewMetrics;
 use App\Mods\AiRequestReview\AiReviewWait;
 use App\Services\Artwork\ArtworkFetcher;
 use App\Services\Spotify\SpotifyMetrics;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Events\JobReleasedAfterException;
+use Illuminate\Routing\Events\PreparingResponse;
+use Illuminate\Routing\Events\ResponsePrepared;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\ParallelTesting;
 use Illuminate\Support\ServiceProvider;
@@ -39,6 +44,7 @@ class PrometheusServiceProvider extends ServiceProvider
         $this->app->scoped(AiReviewWait::class);
         $this->app->scoped(SpotifyMetrics::class);
         $this->app->scoped(QueueMetrics::class);
+        $this->app->scoped(RequestPhases::class);
         $this->app->singleton(ReverbMetrics::class, fn (): ReverbMetrics => new ReverbMetrics(
             $this->app->make(MetricsRecorder::class),
             $this->app->runningConsoleCommand('reverb:start'),
@@ -53,6 +59,8 @@ class PrometheusServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->recordRequestPhases();
+
         if (! config('prometheus.enabled')) {
             return;
         }
@@ -218,5 +226,26 @@ class PrometheusServiceProvider extends ServiceProvider
             'password' => $redis['password'] === 'null' ? null : $redis['password'],
             'database' => (int) $redis['database'],
         ]);
+    }
+
+    private function recordRequestPhases(): void
+    {
+        DB::listen(function (QueryExecuted $query): void {
+            if (config('prometheus.enabled')) {
+                $this->app->make(RequestPhases::class)->addDb($query->time / 1000);
+            }
+        });
+
+        Event::listen(PreparingResponse::class, function (): void {
+            if (config('prometheus.enabled')) {
+                $this->app->make(RequestPhases::class)->startSerialising(now()->getPreciseTimestamp(6) / 1e6);
+            }
+        });
+
+        Event::listen(ResponsePrepared::class, function (): void {
+            if (config('prometheus.enabled')) {
+                $this->app->make(RequestPhases::class)->stopSerialising(now()->getPreciseTimestamp(6) / 1e6);
+            }
+        });
     }
 }

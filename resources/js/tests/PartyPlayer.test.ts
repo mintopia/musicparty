@@ -6,13 +6,16 @@ import PartyPlayer from '@/components/PartyPlayer.vue';
 import type {LegacyPartyState, MyRating} from '@/types';
 
 const inertia = vi.hoisted(() => ({reload: vi.fn()}));
+const page = vi.hoisted(() => ({
+    props: {flash: {}, auth: {parties: [] as {code: string; listenUrl?: string | null}[]}},
+}));
 const echo = vi.hoisted(() => ({
     update: null as null | ((payload: unknown) => void),
     reconnect: null as null | (() => void),
     connected: null as null | {value: boolean},
 }));
 
-vi.mock('@inertiajs/vue3', () => ({router: inertia, usePage: () => ({props: {flash: {}}})}));
+vi.mock('@inertiajs/vue3', () => ({router: inertia, usePage: () => page}));
 vi.mock('@/composables/useEcho', () => ({
     useEcho: () => ({
         onReconnect: (cb: () => void) => {
@@ -196,6 +199,30 @@ describe('PartyPlayer', () => {
         expect(wrapper.get('[data-test="now-name"]').attributes('title')).toBe('A very long title');
         expect(wrapper.find('[data-test="progress-row"]').exists()).toBe(false);
         expect(wrapper.find('[role="progressbar"]').exists()).toBe(false);
+    });
+
+    it('links the listen URL beside the rating on wider screens only when this party has one', () => {
+        page.props.auth.parties = [
+            {code: 'OTHER', listenUrl: 'https://elsewhere.lan/'},
+            {code: 'ABC', listenUrl: 'https://stream.lan/party'},
+        ];
+        const listen = mount(PartyPlayer, {props: {code: 'ABC', initialState: rated()}}).get(
+            '[data-test="listen-link"]',
+        );
+
+        expect(listen.attributes('href')).toBe('https://stream.lan/party');
+        expect(listen.attributes('target')).toBe('_blank');
+        expect(listen.attributes('rel')).toBe('noopener noreferrer');
+        expect(listen.classes()).toEqual(expect.arrayContaining(['d-none', 'd-sm-inline-flex']));
+        expect(listen.text()).toBe('Listen along');
+
+        page.props.auth.parties = [{code: 'ABC', listenUrl: null}];
+        expect(
+            mount(PartyPlayer, {props: {code: 'ABC', initialState: rated()}})
+                .find('[data-test="listen-link"]')
+                .exists(),
+        ).toBe(false);
+        page.props.auth.parties = [];
     });
 
     it('shows requested-by or From fallback playlist next to the rating', () => {

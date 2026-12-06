@@ -14,6 +14,7 @@ const props = defineProps<{
     playerState: LegacyPartyState;
     myRating?: MyRating | null;
     upcoming: LegacyUpcomingSong[];
+    queueVersion: string;
     timezone: string;
     spotifyNeedsRelink: boolean;
     relinkUrl: string;
@@ -95,6 +96,7 @@ onBeforeUnmount(() => {
                 :can-downvote="party.downvotes"
                 :timezone="timezone"
                 :initial-state="upcoming"
+                :queue-version="queueVersion"
             />
         </div>
     </AppLayout>

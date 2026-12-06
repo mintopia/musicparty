@@ -19,8 +19,9 @@ const props = withDefaults(
         score: number | null | undefined;
         pressed: RatingValue;
         yours?: boolean;
+        listenUrl?: string | null;
     }>(),
-    {yours: false},
+    {yours: false, listenUrl: null},
 );
 
 defineEmits<{rate: [value: RatingValue]}>();
@@ -123,6 +124,16 @@ const isCurrentTrack = computed(
                 <template v-else>From fallback playlist</template>
             </span>
             <span v-else class="player-by"></span>
+            <a
+                v-if="listenUrl"
+                class="player-listen d-none d-sm-inline-flex"
+                :href="listenUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-test="listen-link"
+            >
+                <i class="ti ti-headphones" aria-hidden="true"></i>Listen along
+            </a>
             <RateControl v-if="state.current" :rating="score" :pressed="pressed" @rate="$emit('rate', $event)" />
         </div>
     </div>
@@ -378,6 +389,35 @@ const isCurrentTrack = computed(
     .mp-yours-pill {
         animation: none;
     }
+}
+
+.player-listen {
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    block-size: 36px;
+    padding-inline: 12px 14px;
+    border-radius: var(--mp-radius-pill);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s ease-out;
+}
+
+.player-listen:hover {
+    background: var(--mp-deck-raised);
+    color: #fff;
+}
+
+.player-listen:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.player-listen .ti {
+    font-size: 16px;
 }
 
 .player-by b {

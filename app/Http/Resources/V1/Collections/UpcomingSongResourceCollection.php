@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\V1\Collections;
 
+use App\Http\Resources\V1\QueuePageResponse;
 use App\Http\Resources\V1\UpcomingSongResource;
 use App\Models\UpcomingSong;
 use Illuminate\Http\Request;
@@ -27,6 +28,14 @@ class UpcomingSongResourceCollection extends ResourceCollection
         return [
             'data' => $this->collection->map(fn (UpcomingSong $item) => UpcomingSongResource::forQueue($item, $this->placements[$item->id] ?? null, $this->augmentedData[$item->id] ?? null)),
         ];
+    }
+
+    /**
+     * @param  Request  $request
+     */
+    protected function preparePaginatedResponse($request)
+    {
+        return new QueuePageResponse($this)->toResponse($request);
     }
 
     /**

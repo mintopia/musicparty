@@ -12,7 +12,6 @@ use RectorLaravel\Rector\Class_\DescriptionPropertyToDescriptionAttributeRector;
 use RectorLaravel\Rector\Class_\HiddenPropertyToHiddenAttributeRector;
 use RectorLaravel\Rector\Class_\RouteKeyMethodToRouteKeyAttributeRector;
 use RectorLaravel\Rector\Class_\SignaturePropertyToSignatureAttributeRector;
-use RectorLaravel\Rector\MethodCall\ContainerBindConcreteWithClosureOnlyRector;
 use RectorLaravel\Set\LaravelSetList;
 
 return RectorConfig::configure()
@@ -32,7 +31,6 @@ return RectorConfig::configure()
         ChangeSwitchToMatchRector::class,
         ReadOnlyPropertyRector::class,
         RecastingRemovalRector::class,
-        ContainerBindConcreteWithClosureOnlyRector::class,
         // Skipped: keep Laravel's documented property-based configuration rather than attributes.
         DescriptionPropertyToDescriptionAttributeRector::class,
         SignaturePropertyToSignatureAttributeRector::class,

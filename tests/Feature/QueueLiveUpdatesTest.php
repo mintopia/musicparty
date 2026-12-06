@@ -135,8 +135,8 @@ describe('removal broadcasts', function () {
         $this->request->forceFill(['queued_at' => now()])->save();
         $deleted->delete();
 
-        Event::assertDispatched(RemovedEvent::class, fn (RemovedEvent $event): bool => Arr::except($event->broadcastWith(), 'version') === ['id' => $this->request->id, 'played' => true]);
-        Event::assertDispatched(RemovedEvent::class, fn (RemovedEvent $event): bool => Arr::except($event->broadcastWith(), 'version') === ['id' => $deleted->id, 'played' => false]);
+        Event::assertDispatched(RemovedEvent::class, fn (RemovedEvent $event): bool => Arr::except($event->broadcastWith(), ['version', 'queue_version']) === ['id' => $this->request->id, 'played' => true]);
+        Event::assertDispatched(RemovedEvent::class, fn (RemovedEvent $event): bool => Arr::except($event->broadcastWith(), ['version', 'queue_version']) === ['id' => $deleted->id, 'played' => false]);
     });
 
     it('stamps removals with a version that never goes backwards', function () {

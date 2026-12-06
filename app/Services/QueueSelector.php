@@ -41,6 +41,9 @@ class QueueSelector
 
     protected bool $selecting = false;
 
+    /** @var array<int, list<array{class-string<ModifiesScore>, Closure(UpcomingSong, int): int}>>|null */
+    protected ?array $scorers = null;
+
     public function __construct(
         protected MusicProviderFactory $providers,
         protected FallbackPlaylist $fallback,
@@ -413,9 +416,14 @@ class QueueSelector
      */
     public function scoreMap(Collection $requests): array
     {
-        $scores = [];
-        foreach ($requests as $request) {
-            $scores[$request->id] = $this->effectiveScore($request);
+        $this->scorers = [];
+        try {
+            $scores = [];
+            foreach ($requests as $request) {
+                $scores[$request->id] = $this->effectiveScore($request);
+            }
+        } finally {
+            $this->scorers = null;
         }
 
         return $scores;
@@ -428,23 +436,55 @@ class QueueSelector
      */
     protected function sortRanked(Collection $requests, array $scores): Collection
     {
-        return $requests
-            ->sort(fn (UpcomingSong $a, UpcomingSong $b): int => [$a->scheduled_for === null ? 1 : 0, $a->scheduled_for, $scores[$b->id], $a->created_at, $a->id] <=> [$b->scheduled_for === null ? 1 : 0, $b->scheduled_for, $scores[$a->id], $b->created_at, $b->id])
-            ->values();
+        $keys = [];
+        foreach ($requests as $request) {
+            $keys[$request->id] = [$request->scheduled_for === null ? 1 : 0, $request->scheduled_for, -$scores[$request->id], $request->created_at, $request->id];
+        }
+
+        return $requests->sort(fn (UpcomingSong $a, UpcomingSong $b): int => $keys[$a->id] <=> $keys[$b->id])->values();
     }
 
     /**
      * The single step that turns a Request into the score used for selection: the stored score passed through
-     * every ModifiesScore mod enabled for the Request's Party. Modifiers are resolved once per Party while a selection runs.
+     * every ModifiesScore mod enabled for the Request's Party. Each mod resolves its settings once per Party per ranking.
      */
     public function effectiveScore(UpcomingSong $request): int
     {
-        $score = $request->score;
-        foreach ($this->scoreModifiers($request->party) as $modifier) {
+        $scorers = $this->scorers === null
+            ? $this->scorersFor($request->party)
+            : $this->scorers[$request->party->id] ??= $this->scorersFor($request->party);
+
+        return $this->applyScorers($scorers, $request);
+    }
+
+    /**
+     * @return list<array{class-string<ModifiesScore>, Closure(UpcomingSong, int): int}>
+     */
+    protected function scorersFor(Party $party): array
+    {
+        $scorers = [];
+        foreach ($this->scoreModifiers($party) as $modifier) {
             try {
-                $score = $modifier->modifyScore($request->party, $request, $score);
+                $scorers[] = [$modifier::class, $modifier->scoreModifier($party)];
             } catch (Throwable $exception) {
-                Log::warning("{$request->party}: Mod ".$modifier::class." failed to modify a score: {$exception->getMessage()}");
+                Log::warning("{$party}: Mod ".$modifier::class." failed to prepare its score modifier: {$exception->getMessage()}");
+            }
+        }
+
+        return $scorers;
+    }
+
+    /**
+     * @param  list<array{class-string<ModifiesScore>, Closure(UpcomingSong, int): int}>  $scorers
+     */
+    protected function applyScorers(array $scorers, UpcomingSong $request): int
+    {
+        $score = $request->score;
+        foreach ($scorers as [$class, $scorer]) {
+            try {
+                $score = $scorer($request, $score);
+            } catch (Throwable $exception) {
+                Log::warning("{$request->party}: Mod {$class} failed to modify a score: {$exception->getMessage()}");
             }
         }
 

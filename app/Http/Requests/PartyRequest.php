@@ -106,6 +106,7 @@ class PartyRequest extends FormRequest
                 ? 'prohibited'
                 : ['required', 'string', Rule::in(app(MusicProviderFactory::class)->selectableIds())],
             'name' => 'required|string|max:50',
+            'listen_url' => 'sometimes|nullable|string|max:2048|url:http,https',
             'country' => 'sometimes|string|alpha|size:2',
             'timezone' => 'sometimes|nullable|string|timezone:all',
             'backup_playlist_id' => [

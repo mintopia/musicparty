@@ -89,6 +89,7 @@ class PartyController extends Controller
     public function show(UpcomingSongAugmentService $augmentService, QueueListing $queue, Request $request, Party $party, PartyHeaderProps $headerProps): Response
     {
         $member = $party->getMember($this->resolveAuthenticatedUser($request));
+        $queueVersion = QueueListing::version($party->id);
         $listing = $queue->page($party, 0, 20);
         $upcomingSongs = $listing['items'];
 
@@ -102,6 +103,7 @@ class PartyController extends Controller
             'party' => $header,
             'member' => ['id' => $member->id],
             'upcoming' => $upcoming->values()->all(),
+            'queueVersion' => $queueVersion,
             'timezone' => app(PartyTimezone::class)->for($party),
             'spotifyNeedsRelink' => $canManage && $request->user()?->can('link-spotify') && app(MusicProviderFactory::class)->partyNeedsRelink($party),
             'relinkUrl' => route('linkedaccounts.create', 'spotify'),
@@ -200,6 +202,7 @@ class PartyController extends Controller
     {
         return [
             'name' => $party->name,
+            'listen_url' => $party->listen_url,
             'country' => $party->country,
             'timezone' => $party->timezone,
             'backup_playlist_id' => $party->backup_playlist_id,
@@ -252,6 +255,9 @@ class PartyController extends Controller
             $party->country = strtoupper($party->user->market ?: 'GB');
         }
         $party->timezone = $request->input('timezone') ?: null;
+        if ($request->has('listen_url')) {
+            $party->listen_url = $request->input('listen_url') ?: null;
+        }
         if ($request->input('backup_playlist_id') === 'other') {
             $party->backup_playlist_id = PartyRequest::normalisePlaylistId((string) $request->input('custom_backup_playlist_id'));
         } else {

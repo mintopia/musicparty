@@ -262,6 +262,22 @@ describe('AppLayout navigation', () => {
         expect(privileged).toContain('Horizon');
     });
 
+    it('links Listen in a new tab under Queue only when the party has a listen URL', () => {
+        const party = {code: 'ABC', name: 'Fun', canManage: false};
+        const withUrl = mountLayout(
+            makeProps({parties: [{...party, listenUrl: 'https://stream.lan/party'}]}),
+            '/parties/ABC',
+        );
+        const items = withUrl.findAll('.dropdown-menu a');
+        const listen = withUrl.get('a[href="https://stream.lan/party"]');
+
+        expect(items.map((a) => a.text())).toEqual(['Queue', 'Listen', 'Search']);
+        expect(listen.attributes('target')).toBe('_blank');
+        expect(listen.attributes('rel')).toBe('noopener noreferrer');
+        expect(listen.classes()).not.toContain('active');
+        expect(sidebarText(mountLayout(makeProps({parties: [{...party, listenUrl: null}]})))).not.toContain('Listen');
+    });
+
     it('marks the matching item active', () => {
         const wrapper = mountLayout(makeProps({}), '/user/profile');
         const active = wrapper.findAll('li.nav-item.active').map((li) => li.text());

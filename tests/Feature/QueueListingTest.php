@@ -1,13 +1,16 @@
 <?php
 
 use App\Events\UpcomingSong\UpdatedEvent;
+use App\Jobs\BroadcastRequestReady;
 use App\Models\Party;
 use App\Models\PartyMember;
 use App\Models\UpcomingSong;
 use App\Mods\ModExtensions;
 use App\Mods\PartyMods;
 use App\Mods\Trust\TrustMod;
+use App\Mods\Trust\TrustScores;
 use App\Services\ModDataStore;
+use App\Services\ModSettingsStore;
 use App\Services\Queue\QueueListing;
 use App\Services\QueueSelector;
 use Illuminate\Cache\Events\CacheMissed;
@@ -15,6 +18,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -140,6 +144,8 @@ it('serves the api listing in selector order and rejects an oversized per_page',
     $response = $this->getJson(route('api.v1.parties.upcomingsongs.index', [$party, 'per_page' => 1]))->assertSuccessful();
     expect($response->json('data.0.id'))->toBe($high->id)->and($response->json('data.0'))->not->toHaveKey('next');
 
+    $this->getJson(route('api.v1.parties.upcomingsongs.index', [$party, 'per_page' => 200]))->assertSuccessful();
+    $this->getJson(route('api.v1.parties.upcomingsongs.index', [$party, 'per_page' => 201]))->assertJsonValidationErrors('per_page');
     $this->getJson(route('api.v1.parties.upcomingsongs.index', [$party, 'per_page' => 1000]))->assertJsonValidationErrors('per_page');
     $this->getJson(route('api.v1.parties.upcomingsongs.index', [$party, 'per_page' => 0]))->assertJsonValidationErrors('per_page');
 });
@@ -250,4 +256,114 @@ it('does not serve a ranking computed before an invalidation that landed mid-rec
     $listing->page($party, 0, 10);
 
     expect($calls)->toBe(2);
+});
+
+function listedIds(Party $party): array
+{
+    return app(QueueListing::class)->page($party, 0, 10)['items']->pluck('id')->all();
+}
+
+it('computes the ranking once per safety expiry under steady traffic', function () {
+    Event::fake([UpdatedEvent::class]);
+    $this->travelTo(now()->startOfSecond());
+    $party = dashboardParty();
+    dashboardRequest($party, ['score' => 2, 'queued_at' => null]);
+    $selector = Mockery::spy(app(QueueSelector::class));
+    $selector->shouldReceive('rankedQueue')->passthru();
+    $listing = new QueueListing($selector, app(ModExtensions::class));
+
+    foreach (range(1, 30) as $second) {
+        $listing->page($party, 0, 10);
+        $this->travel(10)->seconds();
+    }
+    $selector->shouldHaveReceived('rankedQueue')->once();
+
+    $this->travel(11)->minutes();
+    $listing->page($party, 0, 10);
+    $selector->shouldHaveReceived('rankedQueue')->twice();
+});
+
+it('shows a new order after the Trust mod recalculates scores', function () {
+    [$party, $low, $high] = trustedQueue();
+    expect(listedIds($party))->toBe([$high->id, $low->id]);
+
+    app(TrustScores::class)->recalculate($party);
+
+    expect(listedIds($party))->toBe([$low->id, $high->id]);
+});
+
+it('shows a new order after a mod setting changes', function () {
+    [$party, $low, $high] = trustedQueue();
+    expect(listedIds($party))->toBe([$high->id, $low->id]);
+
+    app(ModSettingsStore::class)->set($party, TrustMod::CODE, 'max_bonus', 0);
+
+    expect(listedIds($party))->toBe([$low->id, $high->id]);
+});
+
+it('shows a new order after a mod is disabled', function () {
+    [$party, $low, $high] = trustedQueue();
+    expect(listedIds($party))->toBe([$high->id, $low->id]);
+
+    app(PartyMods::class)->disable($party, TrustMod::CODE);
+
+    expect(listedIds($party))->toBe([$low->id, $high->id]);
+});
+
+it('shows the weighted flag after the Party switches weighted mode', function () {
+    $party = dashboardParty(['weighted' => false]);
+    dashboardRequest($party, ['score' => 2, 'queued_at' => null]);
+    $listing = app(QueueListing::class);
+    expect($listing->page($party, 0, 10)['random_order'])->toBeFalse();
+
+    $party->weighted = true;
+    $party->save();
+
+    $page = $listing->page(Party::query()->findOrFail($party->id), 0, 10);
+    expect($page['random_order'])->toBeTrue();
+});
+
+it('moves a scheduled request first once it falls due', function () {
+    $this->travelTo(now()->startOfSecond());
+    Queue::fake();
+    $party = dashboardParty();
+    $top = dashboardRequest($party, ['score' => 5, 'queued_at' => null]);
+    $at = now()->addMinutes(5);
+    $scheduled = dashboardRequest($party, ['score' => 1, 'queued_at' => null, 'scheduled_for' => $at, 'not_before' => $at]);
+    expect(listedIds($party))->toBe([$top->id, $scheduled->id]);
+
+    $this->travelTo($at->copy()->addSecond());
+    new BroadcastRequestReady($scheduled->id, $at->getTimestamp())->handle();
+
+    expect(listedIds($party))->toBe([$scheduled->id, $top->id]);
+});
+
+it('clears the held flag once a held request is released', function () {
+    $this->travelTo(now()->startOfSecond());
+    Queue::fake();
+    $party = dashboardParty();
+    $at = now()->addMinutes(5);
+    $held = dashboardRequest($party, ['score' => 1, 'queued_at' => null, 'not_before' => $at]);
+    $listing = app(QueueListing::class);
+    expect($listing->placement($party, $held->id)['held'])->toBeTrue();
+
+    $this->travelTo($at->copy()->addSecond());
+    new BroadcastRequestReady($held->id, $at->getTimestamp())->handle();
+
+    expect($listing->placement($party, $held->id)['held'])->toBeFalse();
+});
+
+it('shows a new request and a vote in the next listing', function () {
+    $party = dashboardParty();
+    $first = dashboardRequest($party, ['score' => 2, 'queued_at' => null]);
+    expect(listedIds($party))->toBe([$first->id]);
+
+    $second = dashboardRequest($party, ['score' => 1, 'queued_at' => null]);
+    expect(listedIds($party))->toBe([$first->id, $second->id]);
+
+    foreach (range(1, 3) as $voter) {
+        $second->votes()->create(['user_id' => dashboardUser($party, 'user')->id, 'value' => 1]);
+    }
+    $second->updateScore();
+    expect(listedIds($party))->toBe([$second->id, $first->id]);
 });

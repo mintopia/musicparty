@@ -9,6 +9,7 @@ use App\Models\Traits\ToString;
 use App\Mods\ModExtensions;
 use App\Services\Music\Data\PlaybackSource;
 use App\Services\PlaybackStatus;
+use App\Services\Queue\QueueListing;
 use Database\Factories\PartyFactory;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,6 +29,7 @@ use Illuminate\Support\Facades\Cache;
  * @property Carbon|null $playback_sampled_at
  * @property string $code
  * @property string $name
+ * @property string|null $listen_url
  * @property string $country
  * @property string|null $timezone
  * @property string $provider_id
@@ -195,6 +197,15 @@ class Party extends Model
     public function members(): HasMany
     {
         return $this->hasMany(PartyMember::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(function (Party $party): void {
+            if ($party->wasChanged('weighted')) {
+                QueueListing::forget($party->id);
+            }
+        });
     }
 
     /** @return BelongsToMany<Mod, $this> */

@@ -16,7 +16,7 @@ vi.mock('@inertiajs/vue3', () => ({
     Head: {render: () => null},
     Link: {props: ['href'], template: '<a :href="href"><slot /></a>'},
     router: inertia,
-    usePage: () => ({props: {flash: {}}}),
+    usePage: () => ({props: {flash: {}, auth: {user: null, parties: []}}}),
 }));
 vi.mock('@/layouts/AppLayout.vue', () => ({
     default: {template: '<div><slot name="breadcrumbs" /><slot name="header" /><slot /></div>'},
@@ -61,6 +61,7 @@ const props = {
     timezone: 'UTC',
     spotifyNeedsRelink: false,
     relinkUrl: '/linked/spotify',
+    queueVersion: 'v1',
     searchUrl: '/parties/ABCD/search',
 };
 

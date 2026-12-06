@@ -11,6 +11,7 @@ use Database\Seeders\SettingsSeeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpFoundation\Cookie;
 
 beforeEach(function () {
@@ -87,6 +88,46 @@ it('issues third-party capable cookies over https', function () {
     $cookie = responseCookie($this->get('https://musicparty.example.com/login'), sessionCookieName());
 
     expect($cookie->getSameSite())->toBe('none')->and($cookie->isSecure())->toBeTrue()->and($cookie->isPartitioned())->toBeTrue();
+});
+
+it('issues third-party capable cookies under the octane config sandbox', function () {
+    app('session');
+    app()->instance('config', clone app('config'));
+    embedAllowList('http://lan-portal.local');
+
+    $response = $this->get('https://musicparty.example.com/login');
+
+    foreach ([sessionCookieName(), 'XSRF-TOKEN'] as $name) {
+        $cookie = responseCookie($response, $name);
+        expect($cookie->getSameSite())->toBe('none')
+            ->and($cookie->isSecure())->toBeTrue()
+            ->and($cookie->isPartitioned())->toBeTrue();
+    }
+});
+
+it('keeps the configured cookies for an empty list and for plain http under the octane config sandbox', function () {
+    app('session');
+    app()->instance('config', clone app('config'));
+
+    $empty = $this->get('https://musicparty.example.com/login');
+    embedAllowList('http://lan-portal.local');
+    $plain = $this->get('http://musicparty.lan/login');
+
+    foreach ([$empty, $plain] as $response) {
+        foreach ([sessionCookieName(), 'XSRF-TOKEN'] as $name) {
+            $cookie = responseCookie($response, $name);
+            expect($cookie->getSameSite())->toBe('lax')->and($cookie->isPartitioned())->toBeFalse();
+        }
+    }
+});
+
+it('does not write session settings to config while handling a request', function () {
+    embedAllowList('http://lan-portal.local');
+    $before = config('session');
+
+    $this->get('https://musicparty.example.com/login');
+
+    expect(config('session'))->toBe($before);
 });
 
 it('serves the laravel 404 without a frame policy when the database is unavailable', function () {
@@ -177,3 +218,14 @@ it('lets an admin save the setting and rejects invalid origins', function () {
     Setting::flushRequestCache();
     expect(app(EmbedPolicy::class)->allowedOrigins())->toBe(['http://lan-portal.local', 'https://*.example.com']);
 });
+
+it('shares whether a frame can sign in on this request', function (?string $list, string $url, bool $expected) {
+    embedAllowList($list);
+
+    $this->get($url)->assertInertia(fn (Assert $page) => $page->where('canSignInInFrame', $expected));
+})->with([
+    'https and listed' => ['https://portal.example', 'https://musicparty.test/login', true],
+    'https and empty list' => [null, 'https://musicparty.test/login', false],
+    'plain http and listed' => ['https://portal.example', 'http://musicparty.test/login', false],
+    'localhost http and listed' => ['https://portal.example', 'http://localhost/login', true],
+]);

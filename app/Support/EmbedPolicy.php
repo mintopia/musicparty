@@ -6,14 +6,9 @@ use App\Models\Setting;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 
-final readonly class EmbedPolicy
+final class EmbedPolicy
 {
     public const string SETTING = 'embed-allowed-origins';
-
-    /**
-     * @param  array<string, mixed>  $sessionDefaults  the session cookie config as configured, restored whenever embedding is off
-     */
-    public function __construct(private array $sessionDefaults) {}
 
     /**
      * @return list<string>
@@ -56,17 +51,17 @@ final readonly class EmbedPolicy
     /**
      * Secure cookies are dropped over plain HTTP except on localhost, so forcing them there would break every login.
      */
-    public function applySessionCookiePolicy(Request $request): void
+    public function usesThirdPartyCookies(Request $request): bool
     {
-        if ($this->isEmbeddable() && $this->isSecureContext($request)) {
-            config(['session.same_site' => 'none', 'session.secure' => true, 'session.partitioned' => true]);
+        return $this->isEmbeddable() && $this->isSecureContext($request);
+    }
 
-            return;
-        }
-
-        foreach ($this->sessionDefaults as $key => $value) {
-            config(["session.{$key}" => $value]);
-        }
+    /**
+     * A frame can only hold a session when it gets third-party cookies, so this is the same test.
+     */
+    public function canSignInInFrame(Request $request): bool
+    {
+        return $this->usesThirdPartyCookies($request);
     }
 
     private function isSecureContext(Request $request): bool
