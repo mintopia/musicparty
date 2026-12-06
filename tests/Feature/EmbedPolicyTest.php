@@ -89,6 +89,46 @@ it('issues third-party capable cookies over https', function () {
     expect($cookie->getSameSite())->toBe('none')->and($cookie->isSecure())->toBeTrue()->and($cookie->isPartitioned())->toBeTrue();
 });
 
+it('issues third-party capable cookies under the octane config sandbox', function () {
+    app('session');
+    app()->instance('config', clone app('config'));
+    embedAllowList('http://lan-portal.local');
+
+    $response = $this->get('https://musicparty.example.com/login');
+
+    foreach ([sessionCookieName(), 'XSRF-TOKEN'] as $name) {
+        $cookie = responseCookie($response, $name);
+        expect($cookie->getSameSite())->toBe('none')
+            ->and($cookie->isSecure())->toBeTrue()
+            ->and($cookie->isPartitioned())->toBeTrue();
+    }
+});
+
+it('keeps the configured cookies for an empty list and for plain http under the octane config sandbox', function () {
+    app('session');
+    app()->instance('config', clone app('config'));
+
+    $empty = $this->get('https://musicparty.example.com/login');
+    embedAllowList('http://lan-portal.local');
+    $plain = $this->get('http://musicparty.lan/login');
+
+    foreach ([$empty, $plain] as $response) {
+        foreach ([sessionCookieName(), 'XSRF-TOKEN'] as $name) {
+            $cookie = responseCookie($response, $name);
+            expect($cookie->getSameSite())->toBe('lax')->and($cookie->isPartitioned())->toBeFalse();
+        }
+    }
+});
+
+it('does not write session settings to config while handling a request', function () {
+    embedAllowList('http://lan-portal.local');
+    $before = config('session');
+
+    $this->get('https://musicparty.example.com/login');
+
+    expect(config('session'))->toBe($before);
+});
+
 it('serves the laravel 404 without a frame policy when the database is unavailable', function () {
     embedAllowList('http://lan-portal.local');
     Cache::flush();

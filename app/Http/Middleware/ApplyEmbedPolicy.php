@@ -13,8 +13,6 @@ class ApplyEmbedPolicy
 
     public function handle(Request $request, Closure $next): Response
     {
-        $this->policy->applySessionCookiePolicy($request);
-
         $response = $next($request);
 
         $frameAncestors = $this->policy->frameAncestors();
