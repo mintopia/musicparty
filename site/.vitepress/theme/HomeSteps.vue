@@ -14,7 +14,7 @@ const steps = [
     },
     {
         title: 'The room requests and votes',
-        text: 'Guests sign in on their phones, request tracks and vote. The top Request plays next.',
+        text: 'Guests sign in from their computers or phones, request tracks and vote. The top Request plays next.',
         link: '/docs/using-it',
     },
 ];

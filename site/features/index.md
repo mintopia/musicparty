@@ -3,7 +3,7 @@
 | Feature | What it gives you |
 |---|---|
 | [Crowd voting](/docs/using-it) | Guests request tracks and vote them up or down. The highest Score plays next |
-| [Search and request](/docs/using-it) | Search for tracks from a phone and request them |
+| [Search and request](/docs/using-it) | Search for tracks from any browser and request them |
 | [TV page](/docs/running-a-party) | The party code, a QR code to join and what is playing, on the big screen |
 | [Roles](/docs/running-a-party) | Owner, Moderators, VIPs, Users and Banned, per Party |
 | [Moderation](/docs/running-a-party) | Remove and schedule Requests, set Rules, approve or reject Flagged Requests |

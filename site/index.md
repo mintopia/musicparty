@@ -8,6 +8,18 @@ titleTemplate: The playlist the whole room controls
 
 <HomeSteps />
 
+<div class="home-guest">
+
+## What guests see
+
+The Queue, live in any browser: what is playing now, every Request with who asked for it, and the votes that decide
+what plays next.
+
+<img class="shot shot-light" src="/screenshots/light-desktop-queue.png" width="1440" height="900" alt="The Queue in a browser: the track playing now, then each Request with its requester, length and up and down votes" />
+<img class="shot shot-dark" src="/screenshots/dark-desktop-queue.png" width="1440" height="900" alt="The Queue in a browser: the track playing now, then each Request with its requester, length and up and down votes" />
+
+</div>
+
 <div class="home-install">
 
 ## The whole install

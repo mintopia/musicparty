@@ -235,3 +235,14 @@ textarea { caret-color: var(--ind); }
     max-height: 440px;
     overflow: auto;
 }
+
+/* Tables fill the column and long names wrap, so reference tables never scroll sideways. */
+.vp-doc table {
+    display: table;
+    width: 100%;
+}
+.vp-doc td code {
+    overflow-wrap: anywhere;
+}
+.home-guest { padding-top: 16px; }
+.home-guest img.shot { width: 100%; height: auto; }

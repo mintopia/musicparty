@@ -8,7 +8,7 @@ web
 
 ## Users
 
-**Primary: attendees at LAN events.** People at a LAN party who want a say in the music, usually requesting and voting from their phones while they game, eat or talk. They are distracted, glance at the app rather than dwell in it, and often share one network and one public IP with everyone else in the hall. Home parties are a secondary use of the same product.
+**Primary: attendees at LAN events.** People at a LAN party who want a say in the music, usually requesting and voting from the computer they are gaming on, sometimes from a phone, while they game, eat or talk. They are distracted, glance at the app rather than dwell in it, and often share one network and one public IP with everyone else in the hall. Home parties are a secondary use of the same product.
 
 **Party staff.** Every party has an **Owner** (its creator: settings, roles, Rules, mods, integrations, starting playback on their Spotify account) and may have **Moderators**, who run it live: removing and scheduling Requests, approving or rejecting Flagged Requests, reviewing AI reviews and Played Tracks, and using the Dashboard. **VIPs** are exempt from the request limit; **Users** search, request and vote; **Banned** members can do neither.
 
@@ -34,7 +34,7 @@ Success: anyone in the room can get from the TV's code to a submitted Request in
 - The operator registers the OAuth apps (Discord, Twitch, Steam, Laravel Passport, Spotify) and stores their credentials in the admin area.
 - An instance is long-lived and holds many parties. Within a party, the "Party is running" switch decides whether the Queue is processed and Requests are accepted.
 - Playback runs through a Player: the Owner's Spotify account (driven from the Dashboard), the built-in Web Player in a browser tab, Encore (a self-hosted Spotify Connect speaker), or an external player via the Playback Webhook. The party never picks the Player; it follows whatever reports what is actually playing.
-- Typical scene: a hall with a big screen showing the TV page, attendees on phones, staff on a laptop with the Dashboard open.
+- Typical scene: a hall with a big screen showing the TV page, attendees at their computers or on phones, staff on a laptop with the Dashboard open.
 
 ## Capabilities and Constraints
 
@@ -65,7 +65,7 @@ Success: anyone in the room can get from the TV's code to a submitted Request in
 
 ## Product Principles
 
-1. **The room comes first.** Design for a distracted person on a phone in a loud hall: the shortest path from code to Request, and state that reads at a glance.
+1. **The room comes first.** Design for a distracted person mid-game at their computer, or on a phone, in a loud hall: the shortest path from code to Request, and state that reads at a glance.
 2. **The crowd's voice, the staff's hand.** Votes decide the order; Owners and Moderators keep it appropriate without stopping the music.
 3. **Your instance, your network.** Nothing depends on third-party hosts the event doesn't control, and nothing breaks because a whole hall shares one IP.
 4. **Show people only what they need.** Members see allow-listed party state; detail is for the staff who act on it.
