@@ -43,7 +43,7 @@ describe('AppliedEntropyFooter', () => {
         expect(credit.text()).toBe('An Applied Entropy project');
         expect(credit.classes()).toContain('d-lg-none');
         expect(wrapper.findAll('img.ae-credit__mark')).toHaveLength(2);
-        expect(wrapper.get('.ae-footer__meta a').attributes('href')).toBe('https://github.com/mintopia/musicparty');
+        expect(wrapper.get('.ae-footer__meta a').attributes('href')).toBe('https://musicparty.appliedentropy.dev/');
         expect(wrapper.get('.ae-footer__meta a').text()).toBe('Source');
         expect(wrapper.get('.ae-footer__legal').text()).toBe('© 2026 · MIT licence');
         expect(wrapper.html().indexOf('ae-footer__meta')).toBeLessThan(wrapper.html().indexOf('ae-footer__credit'));
