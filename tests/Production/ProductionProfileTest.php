@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Middleware\TrustProxies;
+use App\Models\Party;
 use App\Providers\RequiredSecretsServiceProvider;
 use App\Services\Contracts\MusicProvider;
+use App\Services\Demo\DemoParty;
 use App\Services\Music\Fake\FakeMusicProvider;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\RealtimeConfig;
@@ -68,6 +70,12 @@ it('does not register the ReviewSeed command in production', function () {
     expect(array_keys(Artisan::all()))->not->toContain('review:seed');
 });
 
+it('refuses to run the SiteDemo command in production', function () {
+    $this->artisan('site:demo')->assertFailed();
+
+    expect(Party::query()->where('code', DemoParty::CODE)->exists())->toBeFalse();
+});
+
 it('leaves the AppServiceProvider test-only provider bindings out in production', function () {
     expect(app()->bound(MusicProvider::class))->toBeFalse();
 });
@@ -77,4 +85,11 @@ it('refuses to boot via RequiredSecretsServiceProvider when a secret is missing'
 
     expect(fn () => new RequiredSecretsServiceProvider(app())->boot())
         ->toThrow(RuntimeException::class, 'REVERB_APP_SECRET');
+});
+
+it('refuses to enable the demo catalogue provider in production', function () {
+    config(['demo.catalogue' => true]);
+    app()->forgetInstance(MusicProviderFactory::class);
+
+    expect(fn () => app(MusicProviderFactory::class))->toThrow(LogicException::class, 'DEMO_CATALOGUE');
 });

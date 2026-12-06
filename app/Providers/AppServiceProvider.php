@@ -34,6 +34,7 @@ use App\Services\Contracts\MusicProvider;
 use App\Services\Contracts\ProviderPlayback;
 use App\Services\ModDataStore;
 use App\Services\ModSettingsStore;
+use App\Services\Music\Fake\DemoMusicProvider;
 use App\Services\Music\Fake\FakeMusicProvider;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\Music\Spotify\SpotifyMusicProvider;
@@ -59,6 +60,7 @@ use Laravel\Pulse\Facades\Pulse;
 use Laravel\Reverb\Events\ChannelRemoved;
 use Laravel\Reverb\Events\MessageReceived;
 use Laravel\Reverb\Events\MessageSent;
+use LogicException;
 use Random\Randomizer;
 use SocialiteProviders\Discord\DiscordExtendSocialite;
 use SocialiteProviders\LaravelPassport\LaravelPassportExtendSocialite;
@@ -86,6 +88,7 @@ class AppServiceProvider extends ServiceProvider
         if ($fakeAllowed) {
             $this->app->scoped(FakeMusicProvider::class);
         }
+        $this->app->scoped(DemoMusicProvider::class);
         $this->app->scoped(MusicProviderFactory::class, function () use ($fakeAllowed): MusicProviderFactory {
             $registry = ['spotify' => SpotifyMusicProvider::make(...)];
             $artworkHosts = ['spotify' => SpotifyMusicProvider::artworkHosts()];
@@ -96,6 +99,14 @@ class AppServiceProvider extends ServiceProvider
                 if ($this->app->environment('testing')) {
                     $registry['spotify'] = $fake;
                 }
+            }
+
+            if (config('demo.catalogue')) {
+                if ($this->app->environment('production')) {
+                    throw new LogicException('DEMO_CATALOGUE must not be enabled in production.');
+                }
+                $registry['spotify'] = fn (): DemoMusicProvider => $this->app->make(DemoMusicProvider::class);
+                $artworkHosts['spotify'] = DemoMusicProvider::artworkHosts();
             }
 
             return new MusicProviderFactory($registry, $artworkHosts);

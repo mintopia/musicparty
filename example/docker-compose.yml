@@ -1,5 +1,5 @@
 # Single-host Music Party. Copy this file and .env.example (as .env) to a directory
-# on the host and fill in .env. See the README for the full walkthrough.
+# on the host and fill in .env. See https://musicparty.appliedentropy.dev for the full walkthrough.
 name: musicparty
 
 x-app: &app

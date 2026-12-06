@@ -2,6 +2,7 @@
 
 namespace App\Mods;
 
+// #region definition
 final readonly class TrackDecoration
 {
     public function __construct(
@@ -12,6 +13,7 @@ final readonly class TrackDecoration
         public ?int $quietFrom = null,
         public ?int $quietUntil = null,
     ) {}
+    // #endregion definition
 
     /**
      * @return array{displayName?: string, label?: string, class?: string, accent?: string, quietFrom?: int, quietUntil?: int}

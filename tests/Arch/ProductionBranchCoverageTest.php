@@ -13,6 +13,7 @@ function productionBranchCoverage(): array
         'app/Providers/AppServiceProvider.php' => 'tests/Production/ProductionProfileTest.php',
         'app/Providers/RequiredSecretsServiceProvider.php' => 'tests/Production/ProductionProfileTest.php',
         'app/Services/Music/MusicProviderFactory.php' => 'tests/Production/ProductionProfileTest.php',
+        'app/Console/Commands/SiteDemo.php' => 'tests/Production/ProductionProfileTest.php',
         'app/Console/Review/ReviewSeed.php' => 'tests/Production/ProductionProfileTest.php',
         'config/session.php' => 'tests/Production/ProductionProfileTest.php',
         'config/app.php' => 'tests/Production/ProductionProfileTest.php',

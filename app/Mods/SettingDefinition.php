@@ -4,6 +4,7 @@ namespace App\Mods;
 
 use App\Enums\SettingType;
 
+// #region definition
 final readonly class SettingDefinition
 {
     /**
@@ -23,3 +24,4 @@ final readonly class SettingDefinition
         public array $options = [],
     ) {}
 }
+// #endregion definition

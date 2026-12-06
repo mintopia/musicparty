@@ -6,6 +6,7 @@ use App\Models\Party;
 use App\Mods\ScheduledAction;
 use App\Mods\SettingDefinition;
 
+// #region contract
 interface Mod
 {
     public function code(): string;
@@ -24,3 +25,4 @@ interface Mod
 
     public function onDisable(Party $party): void;
 }
+// #endregion contract

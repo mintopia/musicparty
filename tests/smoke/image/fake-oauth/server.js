@@ -26,9 +26,17 @@ function readBody(req) {
 const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
 
+    const pick = url.pathname.match(/^\/as\/([a-z0-9]+)$/);
+    if (pick) {
+        res.writeHead(204, {'Set-Cookie': `identity=${pick[1]}; Path=/`});
+        res.end();
+        return;
+    }
+
     if (url.pathname === '/oauth/authorize') {
-        const name = identities[issued % identities.length];
-        issued += 1;
+        const chosen = /(?:^|; )identity=([a-z0-9]+)/.exec(req.headers.cookie || '')?.[1];
+        const name = chosen ?? identities[issued % identities.length];
+        issued += chosen ? 0 : 1;
         const code = crypto.randomBytes(8).toString('hex');
         codes.set(code, name);
         const target = new URL(url.searchParams.get('redirect_uri'));

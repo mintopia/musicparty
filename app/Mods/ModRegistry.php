@@ -19,6 +19,7 @@ class ModRegistry
      * Mods are discovered by convention: app/Mods/<Name>/<Name>Mod.php is the manifest and
      * app/Mods/<Name>/<Name>ServiceProvider.php the provider. The scan runs once per process.
      */
+    // #region discover
     public function discover(): void
     {
         $this->mods = [];
@@ -39,6 +40,7 @@ class ModRegistry
             }
         }
     }
+    // #endregion discover
 
     /** @return array<string, Mod> */
     public function all(): array
