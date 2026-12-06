@@ -333,7 +333,7 @@ it('moves a scheduled request first once it falls due', function () {
     expect(listedIds($party))->toBe([$top->id, $scheduled->id]);
 
     $this->travelTo($at->copy()->addSecond());
-    (new BroadcastRequestReady($scheduled->id, $at->getTimestamp()))->handle();
+    new BroadcastRequestReady($scheduled->id, $at->getTimestamp())->handle();
 
     expect(listedIds($party))->toBe([$scheduled->id, $top->id]);
 });
@@ -348,7 +348,7 @@ it('clears the held flag once a held request is released', function () {
     expect($listing->placement($party, $held->id)['held'])->toBeTrue();
 
     $this->travelTo($at->copy()->addSecond());
-    (new BroadcastRequestReady($held->id, $at->getTimestamp()))->handle();
+    new BroadcastRequestReady($held->id, $at->getTimestamp())->handle();
 
     expect($listing->placement($party, $held->id)['held'])->toBeFalse();
 });

@@ -49,5 +49,5 @@ it('stamps queue events with the version at dispatch', function () {
     $request = dashboardRequest($party, ['queued_at' => null]);
     $version = QueueListing::version($party->id);
 
-    expect((new RemovedEvent($party, $request->id))->broadcastWith()['queue_version'])->toBe($version);
+    expect(new RemovedEvent($party, $request->id)->broadcastWith()['queue_version'])->toBe($version);
 });

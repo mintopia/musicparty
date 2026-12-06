@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Resources\V1\Collections\UpcomingSongResourceCollection;
 use App\Http\Resources\V1\QueuePageResponse;
 use App\Models\UpcomingSong;
 use Illuminate\Contracts\Support\Arrayable;
@@ -44,13 +43,13 @@ function pageOf(int $total, int $perPage, int $page, bool $explodes): LengthAwar
 {
     $items = Collection::times(min($perPage, max(0, $total - ($page - 1) * $perPage)), fn () => queueRow($explodes));
 
-    return (new LengthAwarePaginator($items, $total, $perPage, $page, ['path' => 'https://example.test/q']))->appends(['per_page' => $perPage]);
+    return new LengthAwarePaginator($items, $total, $perPage, $page, ['path' => 'https://example.test/q'])->appends(['per_page' => $perPage]);
 }
 
 it('returns the same meta and links as the framework response without serialising rows', function (int $total, int $perPage, int $page) {
     $request = Request::create('/q');
-    $expected = (new PaginatedResourceResponse(emptyDataCollection(pageOf($total, $perPage, $page, false))))->toResponse($request)->getContent();
-    $actual = (new QueuePageResponse(emptyDataCollection(pageOf($total, $perPage, $page, true))))->toResponse($request)->getContent();
+    $expected = new PaginatedResourceResponse(emptyDataCollection(pageOf($total, $perPage, $page, false)))->toResponse($request)->getContent();
+    $actual = new QueuePageResponse(emptyDataCollection(pageOf($total, $perPage, $page, true)))->toResponse($request)->getContent();
 
     expect($actual)->toBe($expected);
 })->with([
