@@ -16,6 +16,7 @@ use App\Mods\AiRequestReview\AiReviewRecorder;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\PartyTimezone;
 use App\Services\Queue\QueueListing;
+use App\Services\Queue\QueuePage;
 use App\Services\QueueSelector;
 use App\Services\Requests\DeleteRequest;
 use App\Services\Requests\FlaggedRequests;
@@ -26,7 +27,6 @@ use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -48,7 +48,7 @@ class UpcomingSongController extends Controller
         $perPage = $params['per_page'] ?? 20;
         $currentPage = Paginator::resolveCurrentPage();
         $listing = $queue->page($party, ($currentPage - 1) * $perPage, $perPage);
-        $page = new LengthAwarePaginator($listing['items'], $listing['total'], $perPage, $currentPage, ['path' => Paginator::resolveCurrentPath()])->appends($params);
+        $page = new QueuePage($listing['items'], $listing['total'], $perPage, $currentPage, ['path' => Paginator::resolveCurrentPath()])->appends($params);
         $collection = new UpcomingSongResourceCollection($page);
 
         $augmentedData = $augmentService->augmentCollection(collect($page->items()), $this->resolveAuthenticatedUser($request));
