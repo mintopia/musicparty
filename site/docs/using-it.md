@@ -31,7 +31,7 @@ track, or your request limit.
 Upvote Requests you want sooner and, if the Party allows downvotes, downvote ones you do not. The highest Score plays
 next. Voting stops once a Request is sent to the Player.
 
-You can also thumbs up or down the track that is playing now.
+You can also give the track that is playing now a Rating: thumbs up or thumbs down.
 
 ## Listen along
 

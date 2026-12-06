@@ -59,6 +59,16 @@ h3,
     display: block;
 }
 
+/* The hero logo shows the name, so the h1's name stays for search and screen readers only. */
+.VPHero .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 .hero-logo img {
     height: 56px;
     margin-bottom: 1rem;
@@ -68,6 +78,23 @@ h3,
     width: 100%;
     max-width: 560px;
     padding-bottom: 2.5rem;
+}
+/* VitePress pulls the stacked hero image up under the nav, sized for a round logo; the composite needs its own box. */
+@media (max-width: 959px) {
+    .VPHero .image {
+        margin: 0 0 2rem;
+    }
+    .VPHero .image-container {
+        width: 100%;
+        max-width: 560px;
+        height: auto;
+    }
+    .VPHero .image-bg {
+        display: none;
+    }
+    .hero-logo {
+        text-align: center;
+    }
 }
 .hero-composite img {
     border-radius: 8px;

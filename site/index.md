@@ -17,7 +17,7 @@ hero:
 
 ## How it works
 
-1. **Start a Party.** Log in as the host and create a Party. You get a short code.
+1. **Start a Party.** Log in and create a Party. You are its Owner, and you get a short code.
 2. **Put the code on the TV.** Open the TV page on the big screen. It shows the code and a QR code to join.
 3. **The room requests and votes.** Guests sign in on their phones, request tracks and vote. The top request plays next.
 
