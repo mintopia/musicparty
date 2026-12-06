@@ -144,26 +144,47 @@ describe('Upcoming live updates', () => {
         expect(order(wrapper)).toEqual([1, 2, 3]);
     });
 
-    it('caps the resync size at 100 and resumes lazily from the next offset', async () => {
+    it('resyncs up to 200 loaded rows in one call and keeps the loader mounted', async () => {
         const wrapper = mountQueue(songs(20));
-        for (let index = 0; index < 10; index++) {
+        for (let index = 0; index < 9; index++) {
             axiosGet.mockResolvedValueOnce({
                 data: {data: Array.from({length: 20}, (_, i) => song(21 + index * 20 + i))},
             });
             await loadMore(wrapper);
         }
-        expect(order(wrapper)).toHaveLength(220);
+        expect(order(wrapper)).toHaveLength(200);
+        const loaderBefore = wrapper.find('[data-test="loader"]').element;
         axiosGet.mockClear();
-        axiosGet.mockResolvedValueOnce({data: {data: songs(100)}});
+        axiosGet.mockResolvedValueOnce({data: {data: songs(200).reverse()}});
 
         echo.reconnect?.();
         await flushPromises();
-        expect(axiosGet.mock.calls.map((call) => call[1])).toEqual([{params: {page: 1, per_page: 100}}]);
-        expect(order(wrapper)).toHaveLength(100);
+
+        expect(axiosGet.mock.calls.map((call) => call[1])).toEqual([{params: {page: 1, per_page: 200}}]);
+        expect(order(wrapper)).toHaveLength(200);
+        expect(order(wrapper)[0]).toBe(200);
+        expect(wrapper.find('[data-test="loader"]').element).toBe(loaderBefore);
+    });
+
+    it('caps the resync at 200 rows and resumes lazily from the next offset', async () => {
+        const wrapper = mountQueue(songs(20));
+        for (let index = 0; index < 11; index++) {
+            axiosGet.mockResolvedValueOnce({
+                data: {data: Array.from({length: 20}, (_, i) => song(21 + index * 20 + i))},
+            });
+            await loadMore(wrapper);
+        }
+        expect(order(wrapper)).toHaveLength(240);
+        axiosGet.mockClear();
+        axiosGet.mockResolvedValueOnce({data: {data: songs(200)}});
+
+        echo.reconnect?.();
+        await flushPromises();
+        expect(axiosGet.mock.calls.map((call) => call[1])).toEqual([{params: {page: 1, per_page: 200}}]);
 
         axiosGet.mockResolvedValueOnce({data: {data: []}});
         await loadMore(wrapper);
-        expect(axiosGet.mock.calls[1][1]).toEqual({params: {page: 6}});
+        expect(axiosGet.mock.calls[1][1]).toEqual({params: {page: 11}});
     });
 
     it('marks the list complete when the resync returns fewer rows than requested', async () => {

@@ -43,7 +43,7 @@ class UpcomingSongController extends Controller
 
     public function index(UpcomingSongAugmentService $augmentService, QueueListing $queue, Request $request, Party $party): UpcomingSongResourceCollection
     {
-        $validated = $request->validate(['per_page' => ['sometimes', 'integer', 'between:1,100']]);
+        $validated = $request->validate(['per_page' => ['sometimes', 'integer', 'between:1,200']]);
         $params = isset($validated['per_page']) ? ['per_page' => (int) $validated['per_page']] : [];
         $perPage = $params['per_page'] ?? 20;
         $currentPage = Paginator::resolveCurrentPage();
