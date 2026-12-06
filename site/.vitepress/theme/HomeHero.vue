@@ -8,10 +8,8 @@ import { PhArrowUpRight } from '@phosphor-icons/vue';
         <div class="copy">
             <h1>Inflict your music on the whole room, democratically</h1>
             <p class="lead">
-                Music Party is a shared playlist for LAN parties and living rooms. Guests request tracks from the
-                computer they are gaming on, or a phone, and everyone else votes on whether to put up with them. The top
-                Request plays next. The TV shows the code to join, so nobody can claim they weren't invited. One Docker
-                Compose file, self-hosted.
+                A shared playlist for LAN parties. Guests request tracks, everyone else votes on whether to put up with
+                them, and the top Request plays next. Self-hosted with one Docker Compose file.
             </p>
             <div class="actions">
                 <a class="btn pri" :href="withBase('/getting-started/')">Get started</a>
