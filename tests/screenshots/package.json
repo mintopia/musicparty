@@ -1,0 +1,10 @@
+{
+    "name": "musicparty-screenshots",
+    "private": true,
+    "scripts": {
+        "capture": "playwright test"
+    },
+    "devDependencies": {
+        "@playwright/test": "1.49.1"
+    }
+}

@@ -377,6 +377,23 @@ whose branch CI already passed reuses that result and only publishes. The tag pu
 ancestor of `main`, and the publish job fails before pushing otherwise. Release candidate tags (`vX.Y.Z-rc.N`) publish
 from any branch. `latest` follows `main` and `develop` follows the `develop` branch.
 
+### Site screenshots
+
+The screenshots on the project site are generated, not hand-taken. Regenerate and commit them whenever the UI changes:
+
+```sh
+docker build -f docker/production/Dockerfile -t musicparty:smoke .
+tests/screenshots/capture.sh
+```
+
+`capture.sh` starts a throwaway compose stack (project `mp-screenshots`, app on port 18081) from the image, runs
+`site:demo` and signs in as the demo Aria (admin), Bex (moderator) and Dune (user) through the fake OAuth server. A
+Playwright script then captures the TV page, Queue, search, request flow, moderation views and admin, in light and dark,
+at desktop and phone sizes. PNGs land in `site/public/screenshots/` as `<theme>-<device>-<page>.png`; set `SHOTS_OUT` to
+write elsewhere, `IMAGE` to use another image, or `KEEP=1` to leave the stack running. Needs Docker and Node 22. The `.test`
+hostnames resolve inside Chromium only, so no `/etc/hosts` change is needed. Chrome profiles go in a temp directory that
+the script removes on exit.
+
 ## Thanks
 
 UK LAN Techs and Moogle.
