@@ -1,0 +1,50 @@
+import { defineConfig } from 'vitepress';
+
+const repo = 'https://github.com/mintopia/musicparty';
+
+export default defineConfig({
+    title: 'Music Party',
+    description: 'A shared party playlist the whole room can request into, vote on and watch play.',
+    lang: 'en-GB',
+    cleanUrls: true,
+    lastUpdated: true,
+    head: [
+        ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
+        ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
+        [
+            'link',
+            {
+                rel: 'stylesheet',
+                href: 'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap',
+            },
+        ],
+    ],
+    themeConfig: {
+        nav: [
+            { text: 'Get started', link: '/getting-started/' },
+            { text: 'Features', link: '/features/' },
+            { text: 'Docs', link: '/docs/' },
+            { text: 'Mods', link: '/mods/' },
+            { text: 'Sponsor', link: '/sponsor/' },
+        ],
+        sidebar: {
+            '/getting-started/': [{ text: 'Get started', items: [{ text: 'Quick start', link: '/getting-started/' }] }],
+            '/features/': [{ text: 'Features', items: [{ text: 'Overview', link: '/features/' }] }],
+            '/docs/': [{ text: 'Docs', items: [{ text: 'Overview', link: '/docs/' }] }],
+            '/mods/': [{ text: 'Mods', items: [{ text: 'Overview', link: '/mods/' }] }],
+            '/sponsor/': [{ text: 'Sponsor', items: [{ text: 'Sponsor', link: '/sponsor/' }] }],
+        },
+        socialLinks: [{ icon: 'github', link: repo }],
+        search: { provider: 'local' },
+        editLink: {
+            pattern: `${repo}/edit/develop/site/:path`,
+            text: 'Edit this page on GitHub',
+        },
+        footer: {
+            message:
+                'Released under the <a href="https://github.com/mintopia/musicparty/blob/develop/LICENSE">MIT licence</a>. <a href="https://github.com/mintopia/musicparty">Source</a> · <a href="https://github.com/mintopia/musicparty/issues">Issues</a> · <a href="https://github.com/sponsors/mintopia">Sponsor</a>',
+            copyright:
+                'An <a href="https://appliedentropy.dev">Applied Entropy</a> project. Copyright © Jessica Smith.',
+        },
+    },
+});
