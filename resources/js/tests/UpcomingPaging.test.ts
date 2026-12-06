@@ -82,9 +82,11 @@ describe('Upcoming paging', () => {
             return Promise.resolve({data: {data: all.slice((page - 1) * perPage, page * perPage)}});
         });
         const wrapper = mountQueue(all.slice(0, 20));
-        const load = (wrapper.getComponent('[data-test="loader"]') as unknown as {
-            vm: {$props: {load: (action: unknown) => Promise<void>}};
-        }).vm.$props.load;
+        const load = (
+            wrapper.getComponent('[data-test="loader"]') as unknown as {
+                vm: {$props: {load: (action: unknown) => Promise<void>}};
+            }
+        ).vm.$props.load;
 
         for (let call = 0; call < 4; call++) {
             await load({loaded: vi.fn(), error: vi.fn()});
