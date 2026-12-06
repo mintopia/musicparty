@@ -56,6 +56,14 @@ final class EmbedPolicy
         return $this->isEmbeddable() && $this->isSecureContext($request);
     }
 
+    /**
+     * A frame can only hold a session when it gets third-party cookies, so this is the same test.
+     */
+    public function canSignInInFrame(Request $request): bool
+    {
+        return $this->usesThirdPartyCookies($request);
+    }
+
     private function isSecureContext(Request $request): bool
     {
         $host = strtolower($request->getHost());
