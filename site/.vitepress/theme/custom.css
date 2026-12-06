@@ -43,3 +43,18 @@ h3,
 .VPFooter a {
     color: var(--vp-c-brand-1);
 }
+
+.shot {
+    display: block;
+    max-width: 100%;
+    margin: 1rem 0;
+    border-radius: 8px;
+    border: 1px solid var(--vp-c-divider);
+}
+.shot-dark,
+.dark .shot-light {
+    display: none;
+}
+.dark .shot-dark {
+    display: block;
+}
