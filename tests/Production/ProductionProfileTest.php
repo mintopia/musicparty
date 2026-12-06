@@ -86,3 +86,10 @@ it('refuses to boot via RequiredSecretsServiceProvider when a secret is missing'
     expect(fn () => new RequiredSecretsServiceProvider(app())->boot())
         ->toThrow(RuntimeException::class, 'REVERB_APP_SECRET');
 });
+
+it('refuses to enable the demo catalogue provider in production', function () {
+    config(['demo.catalogue' => true]);
+    app()->forgetInstance(MusicProviderFactory::class);
+
+    expect(fn () => app(MusicProviderFactory::class))->toThrow(LogicException::class, 'DEMO_CATALOGUE');
+});
