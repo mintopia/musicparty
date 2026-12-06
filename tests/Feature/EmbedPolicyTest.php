@@ -11,6 +11,7 @@ use Database\Seeders\SettingsSeeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpFoundation\Cookie;
 
 beforeEach(function () {
@@ -217,3 +218,14 @@ it('lets an admin save the setting and rejects invalid origins', function () {
     Setting::flushRequestCache();
     expect(app(EmbedPolicy::class)->allowedOrigins())->toBe(['http://lan-portal.local', 'https://*.example.com']);
 });
+
+it('shares whether a frame can sign in on this request', function (?string $list, string $url, bool $expected) {
+    embedAllowList($list);
+
+    $this->get($url)->assertInertia(fn (Assert $page) => $page->where('canSignInInFrame', $expected));
+})->with([
+    'https and listed' => ['https://portal.example', 'https://musicparty.test/login', true],
+    'https and empty list' => [null, 'https://musicparty.test/login', false],
+    'plain http and listed' => ['https://portal.example', 'http://musicparty.test/login', false],
+    'localhost http and listed' => ['https://portal.example', 'http://localhost/login', true],
+]);

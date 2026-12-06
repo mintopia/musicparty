@@ -12,6 +12,7 @@ use App\Mods\PartyMods;
 use App\Services\ActiveTheme;
 use App\Services\RealtimeConfig;
 use App\Services\Requests\ModerationTabs;
+use App\Support\EmbedPolicy;
 use App\Support\Impersonation;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -54,6 +55,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'reverb' => fn (): array => app(RealtimeConfig::class)->forApp(),
             'theme' => fn (): array => app(ActiveTheme::class)->shared() ?? ['tokens' => [], 'stylesheet' => null, 'darkMode' => false],
+            'canSignInInFrame' => fn (): bool => app(EmbedPolicy::class)->canSignInInFrame($request),
             'instanceName' => fn (): ?string => Setting::fetch('name'),
         ];
     }
