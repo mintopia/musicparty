@@ -4,6 +4,7 @@ namespace App\Mods;
 
 use App\Models\Mod as ModModel;
 use App\Models\Party;
+use App\Services\Queue\QueueListing;
 use Illuminate\Support\Facades\DB;
 
 class PartyMods
@@ -51,6 +52,7 @@ class PartyMods
         }
         $party->mods()->attach($mod->id);
         $this->forget($party);
+        QueueListing::forget($party->id);
         $manifest->onEnable($party);
     }
 
@@ -63,6 +65,7 @@ class PartyMods
         }
         $party->mods()->detach($mod->id);
         $this->forget($party);
+        QueueListing::forget($party->id);
         $manifest?->onDisable($party);
     }
 

@@ -8,6 +8,7 @@ use App\Models\PartyMember;
 use App\Models\User;
 use App\Services\ModDataStore;
 use App\Services\ModSettingsStore;
+use App\Services\Queue\QueueListing;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -73,6 +74,7 @@ class TrustScores
             }
             $this->store->set($party, TrustMod::CODE, 'calculated_at', $now->toIso8601String());
         });
+        QueueListing::forget($party->id);
 
         return $scores;
     }
@@ -119,6 +121,7 @@ class TrustScores
             $this->memberScores($party)->delete();
             $this->store->forget($party, TrustMod::CODE, 'calculated_at');
         });
+        QueueListing::forget($party->id);
     }
 
     /**
