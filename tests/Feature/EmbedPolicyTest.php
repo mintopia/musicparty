@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\SettingType;
-use App\Http\Middleware\ApplyEmbedPolicy;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
@@ -43,7 +42,7 @@ function sessionCookieName(): string
 it('seeds the setting as a string with a description', function () {
     $setting = Setting::whereCode(EmbedPolicy::SETTING)->firstOrFail();
 
-    expect($setting->name)->toBe('Sites allowed to embed Music Party')
+    expect($setting->name)->toBe('Sites allowed to sign in when embedded')
         ->and($setting->type)->toBe(SettingType::stString)
         ->and($setting->description)->not->toBeEmpty();
 });
@@ -58,12 +57,12 @@ it('sends no frame policy and keeps lax cookies when the list is empty', functio
     }
 });
 
-it('allows listed sites and issues third-party capable cookies when the list is set', function () {
+it('leaves framing open and issues third-party capable cookies when the list is set', function () {
     embedAllowList("http://lan-portal.local\nhttps://*.example.com, HTTP://LAN-PORTAL.local");
 
     $response = $this->get(route('login'));
 
-    $response->assertHeader('Content-Security-Policy', "frame-ancestors 'self' http://lan-portal.local https://*.example.com");
+    $response->assertHeaderMissing('Content-Security-Policy');
     foreach ([sessionCookieName(), 'XSRF-TOKEN'] as $name) {
         $cookie = responseCookie($response, $name);
         expect($cookie->getSameSite())->toBe('none')
@@ -77,7 +76,7 @@ it('keeps the configured cookies over plain http on a lan hostname so logins sti
 
     $response = $this->get('http://musicparty.lan/login');
 
-    $response->assertHeader('Content-Security-Policy', "frame-ancestors 'self' http://lan-portal.local");
+    $response->assertHeaderMissing('Content-Security-Policy');
     $cookie = responseCookie($response, sessionCookieName());
     expect($cookie->getSameSite())->toBe('lax')->and($cookie->isPartitioned())->toBeFalse();
 });
@@ -161,21 +160,12 @@ it('restores the configured cookie policy when the list is cleared between reque
     expect($cookie->getSameSite())->toBe('lax')->and($cookie->isPartitioned())->toBeFalse();
 });
 
-it('leaves an existing policy untouched when the list is empty', function () {
-    Route::middleware(ApplyEmbedPolicy::class)->get('/_csp/plain', fn () => response('ok')->header('Content-Security-Policy', "default-src 'self'"));
+it('never sets a frame policy on responses, whatever the list holds', function () {
+    embedAllowList('http://lan-portal.local');
+    Route::middleware('web')->get('/_csp/plain', fn () => response('ok')->header('Content-Security-Policy', "default-src 'self'"));
 
     $this->get('/_csp/plain')->assertHeader('Content-Security-Policy', "default-src 'self'");
-});
-
-it('appends frame-ancestors to an existing policy and leaves one that has it', function () {
-    embedAllowList('http://lan-portal.local');
-    Route::middleware(ApplyEmbedPolicy::class)->group(function () {
-        Route::get('/_csp/plain', fn () => response('ok')->header('Content-Security-Policy', "default-src 'self';"));
-        Route::get('/_csp/framed', fn () => response('ok')->header('Content-Security-Policy', "frame-ancestors 'none'"));
-    });
-
-    $this->get('/_csp/plain')->assertHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'self' http://lan-portal.local");
-    $this->get('/_csp/framed')->assertHeader('Content-Security-Policy', "frame-ancestors 'none'");
+    $this->get('https://musicparty.example.com/login')->assertHeaderMissing('Content-Security-Policy');
 });
 
 it('validates embed origin lists', function (string $value, bool $valid) {
@@ -219,13 +209,13 @@ it('lets an admin save the setting and rejects invalid origins', function () {
     expect(app(EmbedPolicy::class)->allowedOrigins())->toBe(['http://lan-portal.local', 'https://*.example.com']);
 });
 
-it('shares whether a frame can sign in on this request', function (?string $list, string $url, bool $expected) {
+it('shares the sites a frame can sign in under on this request', function (?string $list, string $url, array $expected) {
     embedAllowList($list);
 
-    $this->get($url)->assertInertia(fn (Assert $page) => $page->where('canSignInInFrame', $expected));
+    $this->get($url)->assertInertia(fn (Assert $page) => $page->where('frameSignInOrigins', $expected));
 })->with([
-    'https and listed' => ['https://portal.example', 'https://musicparty.test/login', true],
-    'https and empty list' => [null, 'https://musicparty.test/login', false],
-    'plain http and listed' => ['https://portal.example', 'http://musicparty.test/login', false],
-    'localhost http and listed' => ['https://portal.example', 'http://localhost/login', true],
+    'https and listed' => ['https://portal.example https://*.event.example', 'https://musicparty.test/login', ['https://portal.example', 'https://*.event.example']],
+    'https and empty list' => [null, 'https://musicparty.test/login', []],
+    'plain http and listed' => ['https://portal.example', 'http://musicparty.test/login', []],
+    'localhost http and listed' => ['https://portal.example', 'http://localhost/login', ['https://portal.example']],
 ]);

@@ -1,5 +1,7 @@
 # Embedding is an allowlist of sites, and only a non-empty list makes cookies third-party capable
 
+_Superseded in part by ADR 0029: framing is no longer restricted; the list now only governs embedded sign-in._
+
 Music Party is embedded in an iframe on other sites, for example a LAN-party portal. A session cookie set inside such an iframe is third-party and, with the default `SameSite=Lax`, is neither stored nor sent. `SameSite` has no allowlist: setting `SESSION_SAME_SITE=none` for the whole deployment would widen the CSRF surface for every site on the internet, whether or not anything embeds the app.
 
 **One admin setting lists the embedding sites.** `embed-allowed-origins`, "Sites allowed to embed Music Party", is a `Setting` row (ADR 0020), seeded by `SettingsSeeder` and edited under Admin, Settings, General. It holds origins separated by commas, spaces or new lines (`http://lan-portal.local`, `https://*.example.com`). `EmbedOriginList` validates it: each entry is `http(s)://host[:port]`, the host may start with `*.`, and `'self'`, `*`, paths, quotes and semicolons are refused so an entry cannot smuggle in another CSP directive. `SettingUpdateRequest` attaches the rule, because the stored `validation` string cannot hold an object.

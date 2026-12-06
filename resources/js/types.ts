@@ -49,7 +49,7 @@ export interface SharedProps {
     theme: {darkMode: boolean; tokens: Record<string, string>; stylesheet: string | null};
     reverb: RealtimeConfig;
     instanceName: string | null;
-    canSignInInFrame: boolean;
+    frameSignInOrigins: string[];
     errors: Record<string, string>;
     [key: string]: unknown;
 }

@@ -21,7 +21,7 @@ final class EmbedPolicy
     }
 
     /**
-     * An unreadable setting counts as an empty list, which leaves framing and cookies as configured, so error pages never depend on the database.
+     * An unreadable setting counts as an empty list, which leaves cookies as configured, so error pages never depend on the database.
      *
      * @return list<string>
      */
@@ -36,32 +36,22 @@ final class EmbedPolicy
         return self::parse(is_string($value) ? $value : null);
     }
 
-    public function isEmbeddable(): bool
-    {
-        return $this->allowedOrigins() !== [];
-    }
-
-    public function frameAncestors(): ?string
-    {
-        $origins = $this->allowedOrigins();
-
-        return $origins === [] ? null : implode(' ', ["frame-ancestors 'self'", ...$origins]);
-    }
-
     /**
      * Secure cookies are dropped over plain HTTP except on localhost, so forcing them there would break every login.
      */
     public function usesThirdPartyCookies(Request $request): bool
     {
-        return $this->isEmbeddable() && $this->isSecureContext($request);
+        return $this->allowedOrigins() !== [] && $this->isSecureContext($request);
     }
 
     /**
-     * A frame can only hold a session when it gets third-party cookies, so this is the same test.
+     * A frame can only hold a session when it gets third-party cookies; which listed site is framing is checked in the browser.
+     *
+     * @return list<string>
      */
-    public function canSignInInFrame(Request $request): bool
+    public function frameSignInOrigins(Request $request): array
     {
-        return $this->usesThirdPartyCookies($request);
+        return $this->usesThirdPartyCookies($request) ? $this->allowedOrigins() : [];
     }
 
     private function isSecureContext(Request $request): bool

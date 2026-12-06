@@ -56,9 +56,9 @@ class SettingsSeeder extends Seeder
             ],
 
             EmbedPolicy::SETTING => (object) [
-                'name' => 'Sites allowed to embed Music Party',
+                'name' => 'Sites allowed to sign in when embedded',
                 'validation' => 'sometimes|nullable|string|max:2000',
-                'description' => 'Origins allowed to show Music Party in a frame, separated by commas or spaces (for example http://lan-portal.local, https://*.example.com). Leave blank and any site may show Music Party in a frame, but signing in inside the frame only works for sites listed here. Listing a site limits framing to the listed sites and makes login cookies third-party capable (SameSite=None; Secure; Partitioned), which needs HTTPS',
+                'description' => 'Sites where people can sign in to Music Party inside a frame, separated by commas or spaces (for example http://lan-portal.local, https://*.example.com). Any site may show Music Party in a frame; other sites offer opening it in a new tab to sign in. Listing a site makes login cookies third-party capable (SameSite=None; Secure; Partitioned), which needs Music Party on HTTPS',
             ],
 
             'defaultparty' => (object) [

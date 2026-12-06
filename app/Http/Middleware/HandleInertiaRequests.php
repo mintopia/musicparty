@@ -55,7 +55,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'reverb' => fn (): array => app(RealtimeConfig::class)->forApp(),
             'theme' => fn (): array => app(ActiveTheme::class)->shared() ?? ['tokens' => [], 'stylesheet' => null, 'darkMode' => false],
-            'canSignInInFrame' => fn (): bool => app(EmbedPolicy::class)->canSignInInFrame($request),
+            'frameSignInOrigins' => fn (): array => app(EmbedPolicy::class)->frameSignInOrigins($request),
             'instanceName' => fn (): ?string => Setting::fetch('name'),
         ];
     }
