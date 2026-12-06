@@ -15,10 +15,10 @@ use Spatie\Prometheus\Http\Controllers\PrometheusMetricsController;
 /**
  * @return list<array{name: string, type: string, labels: list<string>}>
  */
-function readmeMetrics(): array
+function referenceMetrics(): array
 {
-    $readme = (string) file_get_contents(base_path('README.md'));
-    preg_match_all('/^\| `musicparty_(\w+)` \| (\w+) \| ([^|]*)\|/m', $readme, $rows, PREG_SET_ORDER);
+    $reference = (string) file_get_contents(base_path('site/docs/reference/metrics.md'));
+    preg_match_all('/^\| `musicparty_(\w+)` \| (\w+) \| ([^|]*)\|/m', $reference, $rows, PREG_SET_ORDER);
 
     return array_map(function (array $row): array {
         $withoutValues = preg_replace('/\([^)]*\)/', '', $row[3]);
@@ -28,8 +28,8 @@ function readmeMetrics(): array
     }, $rows);
 }
 
-it('lists every README metric in /metrics/app and every counter and histogram in the code', function () {
-    $metrics = readmeMetrics();
+it('lists every documented metric in /metrics/app and every counter and histogram in the code', function () {
+    $metrics = referenceMetrics();
     expect(count($metrics))->toBeGreaterThan(40);
 
     config(['prometheus.enabled' => true, 'app.version' => '9.9.9']);
@@ -59,8 +59,8 @@ it('lists every README metric in /metrics/app and every counter and histogram in
         expect($source)->toContain("'{$name}'");
         $values = array_fill_keys($labels, 'x');
         $type === 'counter'
-            ? $recorder->increment($name, 'README', $values)
-            : $recorder->observe($name, 'README', 0.1, $values, [0.5, 1.0]);
+            ? $recorder->increment($name, 'reference', $values)
+            : $recorder->observe($name, 'reference', 0.1, $values, [0.5, 1.0]);
     }
 
     $body = $this->get('/metrics/app')->assertOk()->getContent();

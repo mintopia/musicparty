@@ -6,6 +6,7 @@ use App\Enums\ScheduleFrequency;
 use App\Models\Party;
 use Closure;
 
+// #region definition
 final readonly class ScheduledAction
 {
     /**
@@ -17,3 +18,4 @@ final readonly class ScheduledAction
         public Closure $handler,
     ) {}
 }
+// #endregion definition

@@ -1,0 +1,70 @@
+name: Site
+
+on:
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'example/**'
+      - '.env.example'
+      - 'example/**'
+      - 'app/Mods/**'
+      - 'database/seeders/SettingsSeeder.php'
+      - '.github/workflows/site.yml'
+  push:
+    branches: [develop, main]
+    paths:
+      - 'site/**'
+      - 'example/**'
+      - '.env.example'
+      - 'example/**'
+      - 'app/Mods/**'
+      - 'database/seeders/SettingsSeeder.php'
+      - '.github/workflows/site.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: site-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - run: npm ci
+        working-directory: site
+
+      - run: npm test
+        working-directory: site
+
+      # Fails when a .env.example key is missing from the environment reference.
+      - run: npm run check:env
+        working-directory: site
+
+      # Fails when a registered admin setting is missing from the admin docs.
+      - run: npm run check:admin-settings
+        working-directory: site
+
+      # VitePress fails the build on dead internal links.
+      - run: npm run build
+        working-directory: site
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site/.vitepress/dist
+          retention-days: 1

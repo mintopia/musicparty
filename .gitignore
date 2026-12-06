@@ -48,5 +48,7 @@ frankenphp-worker.php
 /tests/smoke/image/node_modules
 /tests/smoke/image/smoke-compose.log
 /tests/smoke/image/test-results
+/tests/screenshots/node_modules
+/tests/screenshots/test-results
 /_ide_helper.php
 /.phpstorm.meta.php

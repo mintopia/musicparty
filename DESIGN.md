@@ -225,6 +225,7 @@ Every status colour has a readable-as-text variant (`--mp-text-danger`, `--mp-te
 
 ### Brand marks
 - **Discord** #5865f2, **Spotify** #1ed760, **Steam** #00adee (label #0a1a24), **Twitch** #9146ff. Used only on sign-in buttons and source badges. Hover mixes the fill 85% with black (white for Steam), never alpha.
+- **Music Party logo** (`site/public/brand/`, `site/public/favicon.svg`): a Request Blue quaver (dark #4a9ae6) wearing a party hat in **Party Coral** #e4512c (dark #fd8358) with white diagonal stripes and a blue bobble; Space Grotesk 700 wordmark as outlines. Coral belongs to the logo only, never to the workspace UI.
 
 ### Seasonal
 - **Whamageddon** (#7a0f1c → #a3122a field, deep #6b0b18, ink #8f1024): a full-red band and row treatment with snow, only while the Whamageddon mode is active.

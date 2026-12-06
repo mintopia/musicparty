@@ -7,5 +7,6 @@ parameters:
         - app
         - config
         - database
+        - examples
         - routes
     tmpDir: storage/framework/phpstan

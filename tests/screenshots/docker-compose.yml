@@ -1,0 +1,83 @@
+name: mp-screenshots
+
+x-app: &app
+  image: ${SHOTS_IMAGE:-musicparty:smoke}
+  restart: "no"
+  environment:
+    APP_ENV: local
+    APP_DEBUG: "false"
+    LOG_LEVEL: warning
+    DEMO_CATALOGUE: "1"
+    APP_KEY: ${SHOTS_APP_KEY:?set SHOTS_APP_KEY}
+    APP_URL: ${SHOTS_APP_URL:?set SHOTS_APP_URL}
+    DB_HOST: database
+    DB_DATABASE: musicparty
+    DB_USERNAME: musicparty
+    DB_PASSWORD: shots-db-password
+    REDIS_HOST: redis
+    REVERB_APP_ID: shots
+    REVERB_APP_KEY: shots-reverb-key-0123
+    REVERB_APP_SECRET: shots-reverb-secret-0123
+    REVERB_UPSTREAM_HOST: reverb
+    REVERB_UPSTREAM_PORT: "8080"
+    PUID: "1000"
+    PGID: "1000"
+  depends_on:
+    database:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  app:
+    <<: *app
+    ports:
+      - "18081:8080"
+
+  reverb:
+    <<: *app
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    healthcheck:
+      disable: true
+
+  horizon:
+    <<: *app
+    command: ["php", "artisan", "horizon"]
+    healthcheck:
+      disable: true
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      disable: true
+
+  fakeoauth:
+    image: node:22-alpine
+    command: ["node", "/srv/server.js"]
+    environment:
+      PORT: "19001"
+    volumes:
+      - ../smoke/image/fake-oauth/server.js:/srv/server.js:ro
+    ports:
+      - "19001:19001"
+    networks:
+      default:
+        aliases:
+          - oauth.shots.test
+
+  database:
+    image: mariadb:11.4
+    environment:
+      MYSQL_ROOT_PASSWORD: shots-db-password
+      MYSQL_DATABASE: musicparty
+      MYSQL_USER: musicparty
+      MYSQL_PASSWORD: shots-db-password
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:6.2.6

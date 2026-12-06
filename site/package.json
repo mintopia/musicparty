@@ -1,0 +1,19 @@
+{
+    "name": "musicparty-site",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vitepress dev",
+        "build": "npm run check:snippets && vitepress build",
+        "check:snippets": "node scripts/check-snippets.mjs",
+        "preview": "vitepress preview",
+        "check:env": "node scripts/check-env-docs.mjs",
+        "check:admin-settings": "node scripts/check-admin-settings-docs.mjs",
+        "test": "node --test scripts/check-env-docs.test.mjs scripts/check-admin-settings-docs.test.mjs"
+    },
+    "devDependencies": {
+        "@phosphor-icons/vue": "^2.2.1",
+        "vitepress": "^1.6.4",
+        "vue": "^3.5.43"
+    }
+}
