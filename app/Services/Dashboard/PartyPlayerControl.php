@@ -66,6 +66,9 @@ class PartyPlayerControl
         }
 
         $remembered = $this->status->recall($party);
+        if ($remembered !== null && $party->hasFreshPushedPlayback()) {
+            return $remembered;
+        }
         if ($remembered !== null && $remembered->trackId === null && $remembered->sampledAt->greaterThan(now()->subSeconds(self::IDLE_TRUST_SECONDS))) {
             return $remembered;
         }
