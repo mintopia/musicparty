@@ -5,7 +5,9 @@
     "scripts": {
         "dev": "vitepress dev",
         "build": "vitepress build",
-        "preview": "vitepress preview"
+        "preview": "vitepress preview",
+        "check:env": "node scripts/check-env-docs.mjs",
+        "test": "node --test scripts/check-env-docs.test.mjs"
     },
     "devDependencies": {
         "vitepress": "^1.6.4",

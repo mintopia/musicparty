@@ -5,12 +5,14 @@ on:
     paths:
       - 'site/**'
       - 'example/**'
+      - '.env.example'
       - '.github/workflows/site.yml'
   push:
     branches: [develop, main]
     paths:
       - 'site/**'
       - 'example/**'
+      - '.env.example'
       - '.github/workflows/site.yml'
   workflow_dispatch:
 
@@ -38,6 +40,13 @@ jobs:
           cache-dependency-path: site/package-lock.json
 
       - run: npm ci
+        working-directory: site
+
+      - run: npm test
+        working-directory: site
+
+      # Fails when a .env.example key is missing from the environment reference.
+      - run: npm run check:env
         working-directory: site
 
       # VitePress fails the build on dead internal links.
