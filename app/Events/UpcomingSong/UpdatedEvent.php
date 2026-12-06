@@ -19,9 +19,12 @@ class UpdatedEvent implements ShouldBroadcast
 
     protected int $version;
 
+    protected string $queueVersion;
+
     public function __construct(protected UpcomingSong $song)
     {
         $this->version = (int) (microtime(true) * 1_000_000);
+        $this->queueVersion = QueueListing::version($song->party_id);
     }
 
     /** @return array<string, mixed> */
@@ -30,6 +33,7 @@ class UpdatedEvent implements ShouldBroadcast
         $placement = app(QueueListing::class)->placement($this->song->party, $this->song->id);
         $data = UpcomingSongResource::forQueue($this->song, $placement)->resolve();
         $data['version'] = $this->version;
+        $data['queue_version'] = $this->queueVersion;
 
         return $data;
     }

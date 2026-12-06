@@ -33,6 +33,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('parties/{party}/devices', [PlaybackController::class, 'devices'])->middleware('throttle:playback')->name('parties.devices');
         Route::post('parties/{party}/activate', [PlaybackController::class, 'activate'])->name('parties.activate');
         Route::post('parties/{party}/upcomingsongs/{upcomingsong}/play', [PlaybackController::class, 'playNow'])->middleware('throttle:playback')->scopeBindings()->name('parties.upcomingsongs.play');
+        Route::get('parties/{party}/upcomingsongs/version', [UpcomingSongController::class, 'version'])->scopeBindings()->name('parties.upcomingsongs.version');
         Route::apiResource('parties.upcomingsongs', UpcomingSongController::class)->only(['index', 'show', 'store', 'destroy'])->middlewareFor('store', 'throttle:requests')->scoped();
         Route::apiResource('parties.upcomingsongs.vote', VoteController::class)->only(['store'])->middleware('throttle:votes')->scoped();
         Route::apiResource('parties.playedsongs.rate', SongRatingController::class)->only(['store'])->scoped();
