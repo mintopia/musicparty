@@ -20,6 +20,7 @@ export interface NavLink {
     badge?: number;
     match?: string[];
     exact?: boolean;
+    external?: boolean;
 }
 
 export interface NavItem {
@@ -34,6 +35,7 @@ export interface NavItem {
 export function partyLinks(party: PartyMembership): NavLink[] {
     const links: NavLink[] = [
         {title: 'Queue', href: show(party.code).url, exact: true},
+        ...(party.listenUrl ? [{title: 'Listen', href: party.listenUrl, external: true}] : []),
         {title: 'Search', href: search(party.code).url},
     ];
 
@@ -125,6 +127,10 @@ export function isActive(item: NavItem, currentUrl: string): boolean {
 }
 
 export function isLinkActive(link: NavLink, currentUrl: string): boolean {
+    if (link.external) {
+        return false;
+    }
+
     const path = currentUrl.split('?')[0] ?? currentUrl;
 
     if (link.exact) {

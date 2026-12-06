@@ -44,6 +44,7 @@ vi.mock('@/routes/parties', () => ({
 
 const party: PartyFormValues = {
     name: 'Disco',
+    listen_url: null,
     country: 'GB',
     timezone: null,
     backup_playlist_id: 'custom-id',

@@ -202,6 +202,7 @@ class PartyController extends Controller
     {
         return [
             'name' => $party->name,
+            'listen_url' => $party->listen_url,
             'country' => $party->country,
             'timezone' => $party->timezone,
             'backup_playlist_id' => $party->backup_playlist_id,
@@ -254,6 +255,9 @@ class PartyController extends Controller
             $party->country = strtoupper($party->user->market ?: 'GB');
         }
         $party->timezone = $request->input('timezone') ?: null;
+        if ($request->has('listen_url')) {
+            $party->listen_url = $request->input('listen_url') ?: null;
+        }
         if ($request->input('backup_playlist_id') === 'other') {
             $party->backup_playlist_id = PartyRequest::normalisePlaylistId((string) $request->input('custom_backup_playlist_id'));
         } else {

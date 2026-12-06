@@ -7,7 +7,10 @@ import Upcoming from '../components/Upcoming.vue';
 import {isWhamageddon, nextWhamageddonBump} from '../lib/decoration';
 
 vi.mock('@ts-pro/vue-eternal-loading', () => ({VueEternalLoading: {template: '<div />'}}));
-vi.mock('@inertiajs/vue3', () => ({usePage: () => ({props: {flash: {}}}), router: {reload: vi.fn()}}));
+vi.mock('@inertiajs/vue3', () => ({
+    usePage: () => ({props: {flash: {}, auth: {user: null, parties: []}}}),
+    router: {reload: vi.fn()},
+}));
 vi.mock('@/composables/useEcho', () => ({
     useEcho: () => ({
         onReconnect: () => undefined,

@@ -129,6 +129,10 @@ _Avoid_: Kiosk, display mode, TV page
 Music Party's own full-screen page for a Party, open to anyone with the Party code: what is playing, what plays next and a join QR code. Needs no setup, unlike the Bigscreen.
 _Avoid_: Bigscreen
 
+**Listen URL**:
+An optional link the Owner sets on a Party for hearing its music away from the room, such as a stream or Jam link. Members see it as "Listen along" in the player and "Listen" in the sidebar; it is never shown on the TV page.
+_Avoid_: Stream URL
+
 ### Integrations
 
 **Integration**:

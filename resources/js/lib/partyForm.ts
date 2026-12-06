@@ -2,6 +2,7 @@ import type {InertiaForm} from '@inertiajs/vue3';
 
 export interface PartyFormValues {
     name: string | null;
+    listen_url: string | null;
     country: string | null;
     timezone: string | null;
     backup_playlist_id: string | null;
@@ -42,6 +43,7 @@ export function initialPartyForm(party: PartyFormValues, playlists: NamedOption[
 
     return {
         name: party.name ?? '',
+        listen_url: party.listen_url ?? '',
         country: party.country ?? defaultCountry,
         timezone: party.timezone ?? '',
         backup_playlist_id: listed ? (party.backup_playlist_id as string) : 'other',

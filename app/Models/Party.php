@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Cache;
  * @property Carbon|null $playback_sampled_at
  * @property string $code
  * @property string $name
+ * @property string|null $listen_url
  * @property string $country
  * @property string|null $timezone
  * @property string $provider_id

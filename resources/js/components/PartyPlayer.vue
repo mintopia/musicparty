@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {router} from '@inertiajs/vue3';
+import {router, usePage} from '@inertiajs/vue3';
 import {computed, onBeforeUnmount, ref, watch} from 'vue';
 import ArrivalChip from '@/components/ArrivalChip.vue';
 import NowPlayingBackdrop from '@/components/NowPlayingBackdrop.vue';
@@ -13,7 +13,7 @@ import {useStatusProgress} from '@/composables/useProgress';
 import {useRating} from '@/composables/useRating';
 import {isWhamageddon} from '@/lib/decoration';
 import {flushHandoff, submitHandoff, trackKey} from '@/lib/trackHandoff';
-import type {LegacyPartyState, MyRating} from '@/types';
+import type {LegacyPartyState, MyRating, SharedProps} from '@/types';
 
 const props = defineProps<{code: string; initialState: LegacyPartyState; myRating?: MyRating | null}>();
 
@@ -21,6 +21,8 @@ const state = ref<LegacyPartyState>(props.initialState);
 const {hasLength, paused, progressPercent, elapsedLabel, totalLabel} = useStatusProgress(() => state.value.status);
 const backgroundImage = computed(() => state.value.now?.album?.image_url ?? null);
 const wham = computed(() => isWhamageddon(state.value.now));
+const page = usePage<SharedProps>();
+const listenUrl = computed(() => page.props.auth.parties.find((party) => party.code === props.code)?.listenUrl ?? null);
 
 const {chip, yours, dismiss: dismissChip} = useArrivalChip(state);
 
@@ -114,6 +116,7 @@ onBeforeUnmount(clearNotice);
                         :score="score"
                         :pressed="pressed"
                         :yours="yours"
+                        :listen-url="listenUrl"
                         @rate="rate"
                     />
                     <div v-else class="player-empty" data-test="nothing-playing">

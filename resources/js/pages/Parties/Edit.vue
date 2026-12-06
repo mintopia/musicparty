@@ -34,6 +34,7 @@ type TabId = (typeof TABS)[number]['id'];
 const FIELD_TAB: Record<string, TabId> = {
     active: 'general',
     name: 'general',
+    listen_url: 'general',
     country: 'general',
     timezone: 'general',
     allow_requests: 'requests',

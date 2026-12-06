@@ -77,7 +77,7 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * @return array<int, array{code: string, name: string, canManage: bool, canModerate: bool, aiReviewEnabled: bool, flaggedCount: int}>
+     * @return array<int, array{code: string, name: string, listenUrl: string|null, canManage: bool, canModerate: bool, aiReviewEnabled: bool, flaggedCount: int}>
      */
     private function partyProps(?User $user): array
     {
@@ -101,6 +101,7 @@ class HandleInertiaRequests extends Middleware
             ->map(fn (array $row): array => [
                 'code' => $row['member']->party->code,
                 'name' => $row['member']->party->name,
+                'listenUrl' => $row['member']->party->listen_url,
                 'canManage' => $row['canManage'],
                 'canModerate' => $row['canModerate'],
                 'aiReviewEnabled' => in_array($row['member']->party_id, $aiReviewIds, true),

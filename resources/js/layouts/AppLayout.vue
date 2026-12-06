@@ -123,8 +123,15 @@ const {notice: rejectionNotice} = useRejectionNotice();
                                         :class="{active: isLinkActive(child, page.url)}"
                                         :aria-current="isLinkActive(child, page.url) ? 'page' : undefined"
                                         :href="child.href"
+                                        :target="child.external ? '_blank' : undefined"
+                                        :rel="child.external ? 'noopener noreferrer' : undefined"
                                     >
                                         {{ child.title }}
+                                        <i
+                                            v-if="child.external"
+                                            class="ti ti-external-link ms-1 opacity-75"
+                                            aria-hidden="true"
+                                        ></i>
                                         <span v-if="child.badge" class="badge bg-red text-red-fg ms-auto">{{
                                             child.badge
                                         }}</span>

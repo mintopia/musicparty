@@ -23,6 +23,7 @@ export interface ModerationTabsProps {
 export interface PartyMembership {
     code: string;
     name: string;
+    listenUrl?: string | null;
     canManage: boolean;
     canModerate?: boolean;
     aiReviewEnabled?: boolean;

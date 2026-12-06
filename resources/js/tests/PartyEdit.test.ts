@@ -69,6 +69,7 @@ vi.mock('@/components/PartyPlayer.vue', () => ({default: {template: '<div />'}})
 const party = {
     code: 'abc',
     name: 'P',
+    listen_url: null,
     country: 'GB',
     timezone: null,
     backup_playlist_id: 'pl1',
@@ -179,6 +180,20 @@ describe('Parties/Edit tabs', () => {
         expect(link.attributes('target')).toBe('_blank');
         expect(link.attributes('rel')).toBe('noopener');
         expect(w.find('#backup_playlist_id').exists()).toBe(false);
+    });
+
+    it('edits the listen URL on General and saves it with the party', async () => {
+        const w = render({party: {...party, listen_url: 'https://stream.lan/party'}});
+        const input = w.find<HTMLInputElement>('#listen_url');
+        expect(input.attributes('type')).toBe('url');
+        expect(input.element.value).toBe('https://stream.lan/party');
+
+        await input.setValue('https://stream.lan/other');
+        expect(w.find('[data-test="save-summary"]').text()).toBe('1 change: General');
+
+        await w.find('[data-test="settings-form"]').trigger('submit');
+        await flushPromises();
+        expect(inertia.patchData).toMatchObject({listen_url: 'https://stream.lan/other'});
     });
 
     it('asks for a name for a new history playlist and selects it once saved', async () => {
