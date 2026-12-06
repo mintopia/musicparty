@@ -11,6 +11,7 @@ use App\Mods\Contracts\ModifiesScore;
 use App\Mods\ScheduledAction;
 use App\Mods\SettingDefinition;
 use App\Services\ModSettingsStore;
+use Closure;
 
 class TrustMod implements Mod, ModifiesScore
 {
@@ -50,14 +51,14 @@ class TrustMod implements Mod, ModifiesScore
         ];
     }
 
-    public function modifyScore(Party $party, UpcomingSong $request, int $score): int
+    public function scoreModifier(Party $party): Closure
     {
-        if ($request->user_id === null) {
-            return $score;
-        }
         $maxBonus = (int) app(ModSettingsStore::class)->value($party, self::CODE, 'max_bonus', 3);
+        $scores = app(TrustScores::class);
 
-        return $score + (int) round(app(TrustScores::class)->scoreFor($party, $request->user_id) * $maxBonus);
+        return static fn (UpcomingSong $request, int $score): int => $request->user_id === null
+            ? $score
+            : $score + (int) round($scores->scoreFor($party, $request->user_id) * $maxBonus);
     }
 
     public function onEnable(Party $party): void {}
