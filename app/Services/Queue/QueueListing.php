@@ -2,6 +2,7 @@
 
 namespace App\Services\Queue;
 
+use App\Metrics\RequestPhases;
 use App\Models\Party;
 use App\Models\UpcomingSong;
 use App\Mods\ModExtensions;
@@ -109,6 +110,9 @@ class QueueListing
 
         $remember = fn (): array => Cache::remember($key, self::CACHE_SECONDS, fn (): array => self::listed($this->selector->rankedQueue($party, includeHeld: true)));
 
+        $phases = app(RequestPhases::class);
+        $waitStarted = now()->getPreciseTimestamp(6) / 1e6;
+
         try {
             $lock = Cache::lock(self::lockName($party->id), self::LOCK_SECONDS);
             if ($lock instanceof Lock) {
@@ -116,9 +120,19 @@ class QueueListing
                 $lock->betweenBlockedAttemptsSleepFor(25);
             }
 
-            return $lock->block($this->lockWaitSeconds, $remember);
+            $lock->block($this->lockWaitSeconds);
         } catch (LockTimeoutException) {
+            $phases->addLockWait(now()->getPreciseTimestamp(6) / 1e6 - $waitStarted);
+
             return $remember();
+        }
+
+        $phases->addLockWait(now()->getPreciseTimestamp(6) / 1e6 - $waitStarted);
+
+        try {
+            return $remember();
+        } finally {
+            $lock->release();
         }
     }
 
