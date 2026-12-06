@@ -21,14 +21,12 @@ import { PhArrowUpRight } from '@phosphor-icons/vue';
             </div>
         </div>
         <figure class="stage">
-            <div class="crop">
-                <img
-                    :src="withBase('/screenshots/dark-desktop-queue.png')"
-                    width="1440"
-                    height="900"
-                    alt="The Queue: each Request with its requester, length and up and down votes, highest Score first"
-                />
-            </div>
+            <img
+                :src="withBase('/screenshots/dark-desktop-tv.png')"
+                width="1440"
+                height="900"
+                alt="The TV page: the track playing now with its cover and progress, the code and QR code to join, and what plays next"
+            />
         </figure>
     </section>
 </template>
@@ -110,24 +108,11 @@ import { PhArrowUpRight } from '@phosphor-icons/vue';
     box-shadow: 0 24px 60px rgba(13, 24, 40, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .dark .stage { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1); }
-/* Crops the Queue out of the full-page screenshot, so the rig can regenerate it unchanged. */
-.stage .crop {
-    position: relative;
-    overflow: hidden;
-    aspect-ratio: 807 / 520;
-    border-radius: 12px;
-    -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent);
-    mask-image: linear-gradient(to bottom, #000 72%, transparent);
-}
-.stage .crop img {
-    position: absolute;
+.stage img {
     display: block;
-    width: 178.4%;
-    max-width: none;
+    width: 100%;
     height: auto;
-    left: 0;
-    top: 0;
-    transform: translate(-30.9%, -35%);
+    border-radius: 12px;
 }
 
 @media (max-width: 960px) {
