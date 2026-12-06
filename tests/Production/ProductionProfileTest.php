@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Middleware\TrustProxies;
+use App\Models\Party;
 use App\Providers\RequiredSecretsServiceProvider;
 use App\Services\Contracts\MusicProvider;
+use App\Services\Demo\DemoParty;
 use App\Services\Music\Fake\FakeMusicProvider;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\RealtimeConfig;
@@ -66,6 +68,12 @@ it('keeps the Fake Music Provider out of MusicProviderFactory in production', fu
 
 it('does not register the ReviewSeed command in production', function () {
     expect(array_keys(Artisan::all()))->not->toContain('review:seed');
+});
+
+it('refuses to run the SiteDemo command in production', function () {
+    $this->artisan('site:demo')->assertFailed();
+
+    expect(Party::query()->where('code', DemoParty::CODE)->exists())->toBeFalse();
 });
 
 it('leaves the AppServiceProvider test-only provider bindings out in production', function () {
