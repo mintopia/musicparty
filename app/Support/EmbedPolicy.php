@@ -5,15 +5,11 @@ namespace App\Support;
 use App\Models\Setting;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 final readonly class EmbedPolicy
 {
     public const string SETTING = 'embed-allowed-origins';
-
-    /**
-     * @param  array<string, mixed>  $sessionDefaults  the session cookie config as configured, restored whenever embedding is off
-     */
-    public function __construct(private array $sessionDefaults) {}
 
     /**
      * @return list<string>
@@ -54,18 +50,18 @@ final readonly class EmbedPolicy
     }
 
     /**
-     * Secure cookies are dropped over plain HTTP except on localhost, so forcing them there would break every login.
+     * Rewrites the cookies on the way out rather than changing config, because Octane warms the session manager with the config
+     * as it was at worker boot and never sees a per-request change. Secure cookies are dropped over plain HTTP except on
+     * localhost, so forcing them there would break every login.
      */
-    public function applySessionCookiePolicy(Request $request): void
+    public function applyCookiePolicy(Request $request, Response $response): void
     {
-        if ($this->isEmbeddable() && $this->isSecureContext($request)) {
-            config(['session.same_site' => 'none', 'session.secure' => true, 'session.partitioned' => true]);
-
+        if (! $this->isEmbeddable() || ! $this->isSecureContext($request)) {
             return;
         }
 
-        foreach ($this->sessionDefaults as $key => $value) {
-            config(["session.{$key}" => $value]);
+        foreach ($response->headers->getCookies() as $cookie) {
+            $response->headers->setCookie($cookie->withSameSite('none')->withSecure()->withPartitioned());
         }
     }
 

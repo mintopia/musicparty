@@ -71,6 +71,21 @@ it('allows listed sites and issues third-party capable cookies when the list is 
     }
 });
 
+it('issues third-party capable cookies when each request gets its own copy of the config, as under octane', function () {
+    embedAllowList('http://lan-portal.local');
+    app('session');
+    app()->instance('config', clone app('config'));
+
+    $response = $this->get(route('login'));
+
+    foreach ([sessionCookieName(), 'XSRF-TOKEN'] as $name) {
+        $cookie = responseCookie($response, $name);
+        expect($cookie->getSameSite())->toBe('none')
+            ->and($cookie->isSecure())->toBeTrue()
+            ->and($cookie->isPartitioned())->toBeTrue();
+    }
+});
+
 it('keeps the configured cookies over plain http on a lan hostname so logins still work', function () {
     embedAllowList('http://lan-portal.local');
 
