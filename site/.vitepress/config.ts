@@ -43,7 +43,17 @@ export default defineConfig({
                     ],
                 },
             ],
-            '/mods/': [{ text: 'Mods', items: [{ text: 'Overview', link: '/mods/' }] }],
+            '/mods/': [
+                {
+                    text: 'Mods',
+                    items: [
+                        { text: 'Overview', link: '/mods/' },
+                        { text: 'AI Request Review', link: '/mods/ai-request-review' },
+                        { text: 'Trust', link: '/mods/trust' },
+                        { text: 'Whamageddon', link: '/mods/whamageddon' },
+                    ],
+                },
+            ],
             '/sponsor/': [{ text: 'Sponsor', items: [{ text: 'Sponsor', link: '/sponsor/' }] }],
         },
         socialLinks: [{ icon: 'github', link: repo }],
