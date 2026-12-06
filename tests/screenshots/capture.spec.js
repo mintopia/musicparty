@@ -22,7 +22,7 @@ const roles = ['dune', 'bex', 'aria'];
 const pages = [
     {name: 'tv', role: null, path: `/parties/${party}/tv`, ready: '[data-test="tv-player"]'},
     {name: 'queue', role: 'dune', path: `/parties/${party}`, ready: '[data-test="score"]'},
-    {name: 'search', role: 'dune', path: `/parties/${party}/search?query=midnight`, ready: '[data-test="search-overview"]'},
+    {name: 'search', role: 'dune', path: `/parties/${party}/search?query=daft`, ready: '[data-test="search-overview"]'},
     {name: 'flagged', role: 'bex', path: `/parties/${party}/flagged`},
     {name: 'moderation', role: 'bex', path: `/parties/${party}/moderation`},
     {name: 'dashboard', role: 'bex', path: `/parties/${party}/dashboard`},
@@ -48,7 +48,7 @@ function setTheme(theme) {
 }
 
 function resetRequest() {
-    artisan(`\\App\\Models\\UpcomingSong::whereHas('song', fn ($q) => $q->where('name', 'Rematch'))->delete();`);
+    artisan(`\\App\\Models\\UpcomingSong::whereHas('song', fn ($q) => $q->where('name', 'Genesis'))->delete();`);
 }
 
 async function signIn(browser, role, stateDir) {
@@ -70,6 +70,11 @@ async function settle(page, ready) {
         await page.locator(ready).first().waitFor();
     }
     await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => document.querySelectorAll('img[loading="lazy"]').forEach((img) => (img.loading = 'eager')));
+    await page.waitForFunction(() => [...document.images].every((img) => img.complete && img.naturalWidth > 0), null, {timeout: 15000}).catch(async (error) => {
+        const broken = await page.evaluate(() => [...document.images].filter((img) => !(img.complete && img.naturalWidth > 0)).map((img) => img.currentSrc.slice(0, 100)));
+        throw new Error(`Images did not load: ${JSON.stringify(broken)}\n${error.message}`);
+    });
 }
 
 test('capture every site screenshot', async ({browser}) => {
@@ -107,7 +112,7 @@ test('capture every site screenshot', async ({browser}) => {
 
                 resetRequest();
                 const {context, page} = await open('dune');
-                await page.goto(`/parties/${party}/search?query=rematch`);
+                await page.goto(`/parties/${party}/search?query=genesis`);
                 await settle(page, '[data-test="search-overview"]');
                 await shoot(page, 'request');
                 await page.locator('[data-test="request"]').first().click();

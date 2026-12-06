@@ -44,51 +44,73 @@ it('leaves spotify on its normal provider when the flag is off', function () {
     expect(app(MusicProviderFactory::class)->forParty($this->party, Purpose::Control))->not->toBeInstanceOf(DemoMusicProvider::class);
 });
 
-it('finds the demo track, album and artist for Clutch', function () {
+it('finds the demo track, album and artist for Mr. Brightside', function () {
     enableDemoCatalogue();
-    $clutch = $this->demo->track('Clutch');
+    $brightside = $this->demo->track('Mr. Brightside');
 
     $this->actingAs($this->member->user, 'sanctum')
-        ->get(route('parties.search', ['party' => $this->party->code, 'query' => 'Clutch']))
+        ->get(route('parties.search', ['party' => $this->party->code, 'query' => 'Brightside']))
         ->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $loaded) => $loaded
             ->where('results.view', 'overview')
-            ->where('results.tracks.0.id', $clutch->id)
-            ->where('results.tracks.0.name', 'Clutch')));
+            ->where('results.tracks.0.id', $brightside->id)
+            ->where('results.tracks.0.name', 'Mr. Brightside')));
 
     $provider = app(DemoMusicProvider::class);
-    expect($provider->searchOverview('Sudden', 10)->albums->items[0]->ref->id)->toBe($clutch->albumId)
-        ->and($provider->searchOverview('Midnight', 10)->artists->items[0]->ref->id)->toBe($clutch->artistId);
+    expect($provider->searchOverview('Hot Fuss', 10)->albums->items[0]->ref->id)->toBe($brightside->albumId)
+        ->and($provider->searchOverview('Killers', 10)->artists->items[0]->ref->id)->toBe($brightside->artistId);
 });
 
 it('serves the album and artist pages from the catalogue', function () {
     enableDemoCatalogue();
-    $clutch = $this->demo->track('Clutch');
+    $brightside = $this->demo->track('Mr. Brightside');
     $this->actingAs($this->member->user, 'sanctum');
 
-    $this->get(route('parties.albums.show', ['party' => $this->party->code, 'album' => $clutch->albumId]))
+    $this->get(route('parties.albums.show', ['party' => $this->party->code, 'album' => $brightside->albumId]))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('album.name', 'Sudden Death')->has('tracks.data', 4));
-    $this->get(route('parties.artists.show', ['party' => $this->party->code, 'artist' => $clutch->artistId]))
+        ->assertInertia(fn (Assert $page) => $page->where('album.name', 'Hot Fuss')->has('tracks.data', 3));
+    $this->get(route('parties.artists.show', ['party' => $this->party->code, 'artist' => $brightside->artistId]))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('artist.name', 'Midnight Frag')->has('albums.data', 2));
+        ->assertInertia(fn (Assert $page) => $page->where('artist.name', 'The Killers')->has('albums.data', 1));
 });
 
 it('lets a member request a demo track through the request endpoint', function () {
     enableDemoCatalogue();
-    $clutch = $this->demo->track('Clutch');
+    $brightside = $this->demo->track('Mr. Brightside');
     Sanctum::actingAs($this->member->user);
 
-    $this->postJson(route('api.v1.parties.upcomingsongs.store', [$this->party]), ['provider_track_id' => $clutch->id])->assertSuccessful();
+    $this->postJson(route('api.v1.parties.upcomingsongs.store', [$this->party]), ['provider_track_id' => $brightside->id])->assertSuccessful();
 
     expect(UpcomingSong::query()->where('party_id', $this->party->id)->count())->toBe(1);
 });
 
-it('keeps demo covers as inline data URIs that the artwork check passes through untouched', function () {
+it('serves real Spotify cover URLs on the artwork allow-list', function () {
     enableDemoCatalogue();
-    $cover = app(DemoMusicProvider::class)->getTrack($this->demo->track('Clutch')->id)->album->imageUrl;
+    $cover = app(DemoMusicProvider::class)->getTrack($this->demo->track('Mr. Brightside')->id)->album->imageUrl;
 
-    expect($cover)->toStartWith('data:image/svg+xml;base64,')
-        ->and(app(ArtworkUrls::class)->url($cover))->toBe($cover);
+    expect($cover)->toStartWith('https://i.scdn.co/image/')
+        ->and(app(ArtworkUrls::class)->isAllowed($cover))->toBeTrue();
+});
+
+it('reports the demo now playing track as playing at a fixed position', function () {
+    $playback = (new DemoMusicProvider)->currentPlayback();
+
+    expect($playback->isPlaying)->toBeTrue()
+        ->and($playback->trackId)->toBe($this->demo->track('Harder, Better, Faster, Stronger')->id)
+        ->and($playback->progressMs)->toBe(84000)
+        ->and($playback->durationMs)->toBe($this->demo->track('Harder, Better, Faster, Stronger')->durationMs);
+});
+
+it('has a real Spotify shaped catalogue', function () {
+    $tracks = $this->demo->tracks();
+
+    expect(count($tracks))->toBeGreaterThanOrEqual(30)
+        ->and(array_unique(array_map(fn ($track) => $track->albumId, $tracks)))->toHaveCount(14);
+    foreach ($tracks as $track) {
+        expect($track->id)->toMatch('/^[A-Za-z0-9]{22}$/')
+            ->and($track->artistId)->toMatch('/^[A-Za-z0-9]{22}$/')
+            ->and($track->coverUrl)->toMatch('#^https://i\.scdn\.co/image/ab67616d0000b273[0-9a-f]{24}$#')
+            ->and($track->durationMs)->toBeGreaterThan(60000);
+    }
 });
 
 it('does not touch the plain fake provider', function () {

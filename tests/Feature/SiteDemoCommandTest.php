@@ -10,10 +10,17 @@ use App\Models\UpcomingSong;
 use App\Models\User;
 use App\Models\Vote;
 use App\Services\Demo\DemoParty;
+use App\Services\Music\MusicProviderFactory;
+use App\Services\PlaybackStatus;
+use App\Services\PlaybackSync;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\PartyMemberRoleSeeder;
 
-beforeEach(fn () => $this->seed(PartyMemberRoleSeeder::class));
+beforeEach(function () {
+    $this->seed(PartyMemberRoleSeeder::class);
+    config(['demo.catalogue' => true]);
+    app()->forgetInstance(MusicProviderFactory::class);
+});
 
 function demoCounts(): array
 {
@@ -34,7 +41,30 @@ it('creates a demo party with every role, a voted queue, a flagged and a schedul
         ->and(UpcomingSong::where('party_id', $party->id)->whereNotNull('flagged_at')->count())->toBe(1)
         ->and(UpcomingSong::where('party_id', $party->id)->whereNotNull('scheduled_for')->count())->toBe(1)
         ->and(PlayedSong::where('party_id', $party->id)->count())->toBeGreaterThan(0)
-        ->and(Album::where('image_url', 'like', 'data:image/svg+xml;base64,%')->count())->toBeGreaterThan(0);
+        ->and(Album::where('image_url', 'not like', 'https://i.scdn.co/image/%')->count())->toBe(0);
+});
+
+it('puts a real track into the genuine now playing state with a fixed progress', function () {
+    $this->artisan('site:demo')->assertSuccessful();
+
+    $party = Party::where('code', DemoParty::CODE)->firstOrFail();
+    $status = app(PlaybackStatus::class)->forParty($party);
+
+    expect($party->song?->name)->toBe('Harder, Better, Faster, Stronger')
+        ->and($party->current()?->song_id)->toBe($party->song_id)
+        ->and($party->song->album->image_url)->toStartWith('https://i.scdn.co/image/')
+        ->and($status->active)->toBeTrue()
+        ->and($status->isPlaying)->toBeTrue()
+        ->and($status->progressMs)->toBe(84000);
+});
+
+it('keeps the now playing track after the poller finds nothing', function () {
+    $this->artisan('site:demo')->assertSuccessful();
+    $party = Party::where('code', DemoParty::CODE)->firstOrFail();
+
+    app(PlaybackSync::class)->sync($party, force: true);
+
+    expect($party->fresh()->song?->name)->toBe('Harder, Better, Faster, Stronger');
 });
 
 it('converges on the same state when run twice', function () {
@@ -49,6 +79,8 @@ it('converges on the same state when run twice', function () {
 });
 
 it('refuses to run in production', function () {
+    config(['demo.catalogue' => false]);
+    app()->forgetInstance(MusicProviderFactory::class);
     $this->app->detectEnvironment(fn () => 'production');
 
     $this->artisan('site:demo')->assertFailed();

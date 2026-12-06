@@ -12,6 +12,8 @@ use App\Models\Song;
 use App\Models\UpcomingSong;
 use App\Models\User;
 use App\Models\Vote;
+use App\Services\Music\Fake\DemoMusicProvider;
+use App\Services\PlaybackSync;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
@@ -38,38 +40,60 @@ class DemoParty
 
     /** @var list<array{track: string, requester: string, up: list<string>, down: list<string>}> */
     private const array QUEUE = [
-        ['track' => 'Clutch', 'requester' => 'Dune', 'up' => ['Aria', 'Bex', 'Cato', 'Ember', 'Fenn', 'Gus'], 'down' => []],
-        ['track' => 'Silicon Lottery', 'requester' => 'Ember', 'up' => ['Aria', 'Cato', 'Dune', 'Gus'], 'down' => ['Fenn']],
-        ['track' => '56k Modem', 'requester' => 'Cato', 'up' => ['Bex', 'Dune', 'Fenn'], 'down' => []],
-        ['track' => 'Final Circle', 'requester' => 'Fenn', 'up' => ['Gus', 'Ember'], 'down' => ['Dune']],
-        ['track' => 'Patch Panel', 'requester' => 'Gus', 'up' => ['Aria'], 'down' => []],
-        ['track' => 'Hold Music', 'requester' => 'Bex', 'up' => [], 'down' => ['Aria', 'Cato']],
+        ['track' => 'Mr. Brightside', 'requester' => 'Dune', 'up' => ['Aria', 'Bex', 'Cato', 'Ember', 'Fenn', 'Gus'], 'down' => []],
+        ['track' => 'Levitating', 'requester' => 'Ember', 'up' => ['Aria', 'Cato', 'Dune', 'Gus'], 'down' => ['Fenn']],
+        ['track' => 'Get Lucky', 'requester' => 'Cato', 'up' => ['Bex', 'Dune', 'Fenn'], 'down' => []],
+        ['track' => 'Do I Wanna Know?', 'requester' => 'Fenn', 'up' => ['Gus', 'Ember'], 'down' => ['Dune']],
+        ['track' => 'Firestarter', 'requester' => 'Gus', 'up' => ['Aria'], 'down' => []],
+        ['track' => 'Wake Me Up Before You Go-Go', 'requester' => 'Bex', 'up' => [], 'down' => ['Aria', 'Cato']],
     ];
 
-    private const string FLAGGED_TRACK = 'Gg No Re';
+    private const string FLAGGED_TRACK = 'Uptown Funk';
 
     private const string FLAGGED_REQUESTER = 'Gus';
 
-    private const string SCHEDULED_TRACK = 'Overtime';
+    private const string SCHEDULED_TRACK = 'Last Christmas';
 
     private const string SCHEDULED_REQUESTER = 'Aria';
 
     /** @var list<string> */
-    private const array PLAYED = ['Ping of Death', 'Ten Seconds', 'Stock Cooler', 'Crossover', 'Busy Signal', 'Quick Load'];
+    private const array PLAYED = ['One More Time', 'Dreams', 'Billie Jean', 'Praise You', 'Feel Good Inc.', "Don't Start Now"];
 
-    public function __construct(private readonly DemoCatalogue $catalogue) {}
+    private const string NOW_PLAYING_REQUESTER = 'Cato';
+
+    public function __construct(
+        private readonly DemoCatalogue $catalogue,
+        private readonly PlaybackSync $sync,
+    ) {}
 
     public function build(): Party
     {
-        return Model::unguarded(fn (): Party => DB::transaction(function (): Party {
+        $party = Model::unguarded(fn (): Party => DB::transaction(function (): Party {
             $users = $this->users();
             $party = $this->party($users[self::OWNER]);
             $this->members($party, $users);
             $this->queue($party, $users);
             $this->history($party, $users);
+            $playing = $this->request($party, DemoCatalogue::NOW_PLAYING, $users[self::NOW_PLAYING_REQUESTER], now()->subMinutes(8));
+            $playing->forceFill(['queued_at' => $playing->queued_at ?? now()->subMinutes(3)])->save();
 
             return $party;
         }));
+
+        $this->nowPlaying($party);
+
+        return $party;
+    }
+
+    /**
+     * Applied through PlaybackSync like a real Player report. The demo provider re-reports the same track and position on every poll, so the scheduler keeps it.
+     */
+    private function nowPlaying(Party $party): void
+    {
+        $state = new DemoMusicProvider($this->catalogue)->currentPlayback();
+        if ($state === null || ! $this->sync->apply($party, $state)) {
+            throw new \RuntimeException('Could not apply the demo now playing state');
+        }
     }
 
     /**

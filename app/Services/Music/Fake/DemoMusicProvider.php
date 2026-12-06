@@ -7,19 +7,23 @@ use App\Services\Demo\DemoTrack;
 use App\Services\Music\Data\AlbumRef;
 use App\Services\Music\Data\Artist;
 use App\Services\Music\Data\ArtistRef;
+use App\Services\Music\Data\PlaybackSource;
+use App\Services\Music\Data\PlaybackState;
 use App\Services\Music\Data\Track;
+use App\Services\Music\Spotify\SpotifyMusicProvider;
+use Carbon\CarbonImmutable;
 
 /**
- * Serves the invented DemoCatalogue offline as the 'spotify' provider, for marketing screenshots.
+ * Serves the real-music DemoCatalogue offline as the 'spotify' provider, for marketing screenshots.
  */
 class DemoMusicProvider extends FakeMusicProvider
 {
-    public function __construct(DemoCatalogue $catalogue = new DemoCatalogue)
+    public function __construct(private readonly DemoCatalogue $catalogue = new DemoCatalogue)
     {
         parent::__construct();
 
         $this->tracks = [];
-        foreach ($catalogue->tracks() as $demo) {
+        foreach ($this->catalogue->tracks() as $demo) {
             $this->tracks[$demo->id] = self::toTrack($demo);
         }
     }
@@ -34,12 +38,32 @@ class DemoMusicProvider extends FakeMusicProvider
         return 'Spotify';
     }
 
-    /**
-     * Covers are inline data: URIs, which need no allow-listed host.
-     */
     public static function artworkHosts(): array
     {
-        return [];
+        return SpotifyMusicProvider::artworkHosts();
+    }
+
+    /**
+     * Always the same track at the same position, re-sampled on every poll, so a poller finding nothing never clears the demo Party's now playing track.
+     */
+    public function currentPlayback(): ?PlaybackState
+    {
+        $this->record(__FUNCTION__, func_get_args());
+        $track = $this->catalogue->track(DemoCatalogue::NOW_PLAYING);
+
+        return new PlaybackState(
+            isPlaying: true,
+            trackId: $track->id,
+            linkedFromId: null,
+            durationMs: $track->durationMs,
+            progressMs: DemoCatalogue::NOW_PLAYING_PROGRESS_MS,
+            sampledAt: CarbonImmutable::now(),
+            shuffle: false,
+            repeat: 'off',
+            deviceId: 'demo-speakers',
+            deviceName: 'Party Speakers',
+            source: PlaybackSource::Polling,
+        );
     }
 
     public function resolveTrackReference(string $reference): ?string
