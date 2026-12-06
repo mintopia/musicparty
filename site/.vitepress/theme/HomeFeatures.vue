@@ -15,31 +15,31 @@ const features = [
     {
         icon: PhArrowFatLinesUp,
         title: 'Crowd voting',
-        text: 'Guests request tracks and vote them up or down. The highest Score plays next, and voting stops once a Request is sent to the Player.',
+        text: 'Guests request tracks and vote them up or down. The highest Score plays next. Voting stops once a Request is sent to the Player, and so do the appeals.',
         link: '/docs/using-it',
     },
     {
         icon: PhShieldCheck,
         title: 'Moderation',
-        text: 'Owners and Moderators remove and schedule Requests, set Rules, and approve or reject Flagged Requests.',
+        text: 'Owners and Moderators remove and schedule Requests, set Rules, and approve or reject Flagged Requests. For when democracy goes wrong.',
         link: '/docs/running-a-party',
     },
     {
         icon: PhSparkle,
         title: 'AI Request Review',
-        text: 'An optional mod screens Requests against your Rules before they reach the Queue.',
+        text: 'An optional mod screens Requests against your Rules before they reach the Queue, so a robot can say no for you.',
         link: '/mods/ai-request-review',
     },
     {
         icon: PhClockCountdown,
         title: 'Scheduled Requests',
-        text: 'Queue a track to play at a set time, like the opening set or last orders.',
+        text: 'Queue a track to play at a set time, like the opening set or last orders. Some things are too important to put to a vote.',
         link: '/docs/running-a-party',
     },
     {
         icon: PhTelevisionSimple,
         title: 'TV page',
-        text: 'Put the party code, a QR code to join and what is playing on the big screen.',
+        text: 'Puts the party code, a QR code to join and what is playing on the big screen, along with who requested it.',
         link: '/docs/running-a-party',
     },
     {
@@ -51,13 +51,13 @@ const features = [
     {
         icon: PhPuzzlePiece,
         title: 'Mods',
-        text: 'Trust, Whamageddon and AI Request Review ship in the box, and you can write your own.',
+        text: 'Trust, Whamageddon and AI Request Review ship in the box. Whamageddon is exactly what it sounds like. Write your own for anything else.',
         link: '/mods/',
     },
     {
         icon: PhHardDrives,
         title: 'Self-hosted and LAN-ready',
-        text: 'One Docker Compose file. Websockets share the app hostname, so there is nothing else to expose.',
+        text: 'One Docker Compose file. Websockets share the app hostname, so there is nothing else to expose. Your server, your data, your fault.',
         link: '/docs/install',
     },
 ];

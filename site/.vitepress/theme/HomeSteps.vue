@@ -4,17 +4,17 @@ import { withBase } from 'vitepress';
 const steps = [
     {
         title: 'Start a Party',
-        text: 'Log in and create a Party. You are its Owner, and you get a short code.',
+        text: 'Log in and create a Party. You get a short code, and as its Owner, the blame.',
         link: '/docs/running-a-party',
     },
     {
         title: 'Put the code on the TV',
-        text: 'Open the TV page on the big screen. It shows the code and a QR code to join.',
+        text: 'Open the TV page on the big screen. It shows the code and a QR code, so nobody can say they missed it.',
         link: '/docs/running-a-party',
     },
     {
         title: 'The room requests and votes',
-        text: 'Guests sign in from their computers or phones, request tracks and vote. The top Request plays next.',
+        text: 'Guests sign in from their computers or phones, request tracks and vote. The top Request plays next, like it or not.',
         link: '/docs/using-it',
     },
 ];
@@ -22,7 +22,7 @@ const steps = [
 
 <template>
     <section class="home-steps" aria-labelledby="steps-title">
-        <h2 id="steps-title">Three steps to a party</h2>
+        <h2 id="steps-title">Three steps to a playlist nobody fully agrees on</h2>
         <ol>
             <li v-for="s in steps" :key="s.title">
                 <a :href="withBase(s.link)">
