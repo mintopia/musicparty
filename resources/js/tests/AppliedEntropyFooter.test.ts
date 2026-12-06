@@ -60,7 +60,9 @@ describe.each([
 
         expect(wrapper.findAll('footer')).toHaveLength(1);
         const footer = wrapper.get('footer.ae-footer');
-        expect(footer.get('.container-xl .ae-footer__credit').attributes('href')).toBe('https://musicparty.appliedentropy.dev/');
+        expect(footer.get('.container-xl .ae-footer__credit').attributes('href')).toBe(
+            'https://musicparty.appliedentropy.dev/',
+        );
         expect(footer.text()).toContain('© 2026 · MIT licence');
         expect(footer.get('.ae-footer__site-links').text()).toBe('Terms and Conditions · Privacy Policy');
         expect(footer.text()).not.toMatch(/GitHub|All rights reserved|Mintopia/);
