@@ -151,7 +151,7 @@ A single-use code, valid for two minutes, that a Popup login window gives the fr
 _Avoid_: Login token, ticket
 
 **Embed allowlist**:
-The admin setting listing the sites allowed to show Music Party in a frame. Blank leaves framing unrestricted; listing any site limits framing to those sites and lets them hold a signed-in session in the frame.
+The admin setting listing the sites allowed to show Music Party in a frame. Blank leaves framing unrestricted; listing any site limits framing to those sites and lets them hold a signed-in session in the frame, provided Music Party itself is served over HTTPS.
 _Avoid_: Frame whitelist, CSP setting
 
 ### Operations
