@@ -30,7 +30,19 @@ export default defineConfig({
         sidebar: {
             '/getting-started/': [{ text: 'Get started', items: [{ text: 'Quick start', link: '/getting-started/' }] }],
             '/features/': [{ text: 'Features', items: [{ text: 'Overview', link: '/features/' }] }],
-            '/docs/': [{ text: 'Docs', items: [{ text: 'Overview', link: '/docs/' }] }],
+            '/docs/': [
+                {
+                    text: 'Docs',
+                    items: [
+                        { text: 'Overview', link: '/docs/' },
+                        { text: 'Install', link: '/docs/install' },
+                        { text: 'Configure', link: '/docs/configure' },
+                        { text: 'Upgrades and backups', link: '/docs/upgrades-and-backups' },
+                        { text: 'Environment variables', link: '/docs/reference/environment' },
+                        { text: 'FAQ and troubleshooting', link: '/docs/faq' },
+                    ],
+                },
+            ],
             '/mods/': [{ text: 'Mods', items: [{ text: 'Overview', link: '/mods/' }] }],
             '/sponsor/': [{ text: 'Sponsor', items: [{ text: 'Sponsor', link: '/sponsor/' }] }],
         },
