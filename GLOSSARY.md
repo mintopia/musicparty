@@ -121,6 +121,14 @@ _Avoid_: party playlist, sentinel playlist
 The moderator page for running a Party live: playback controls, Start Playback, Up Next, Upcoming Songs and what needs attention. Open to the Party's Owners and Moderators, and to site admins.
 _Avoid_: Control room, admin page
 
+**Bigscreen**:
+A read-only, full-screen display of one Party's playback for a projector or TV in the room, with the playing track's lyrics when Encore has them. It is shown, never used, and lives outside Music Party.
+_Avoid_: Kiosk, display mode, TV page
+
+**TV page**:
+Music Party's own full-screen page for a Party, open to anyone with the Party code: what is playing, what plays next and a join QR code. Needs no setup, unlike the Bigscreen.
+_Avoid_: Bigscreen
+
 ### Integrations
 
 **Integration**:
