@@ -101,17 +101,25 @@ class QueueSelector
         try {
             $this->reconcileAmbiguousSends($party, $current, $provider);
             $inFlight = $this->inFlightTrackIds($party, $state, $played);
-            $pushed = $this->pushedQueue($current, $state);
+            $pushed = $trackChanged && $state?->source === PlaybackSource::WebPlayer ? null : $this->pushedQueue($current, $state);
             if ($pushed !== null && $state !== null) {
+                $inFlight = $this->dropReportedFromInFlight($party, $inFlight, $pushed);
                 $depth = count(array_unique([...array_filter($pushed, fn (string $id): bool => $id !== $state->trackId), ...$inFlight]));
-                $held = match (true) {
-                    $state->source->reportsWholeQueue() => fn (): ?array => $state->trackId === null ? null : [$state->trackId, ...$pushed],
-                    $trackChanged => $provider->heldTrackIds(...),
-                    default => null,
-                };
+                $held = $state->source->reportsWholeQueue()
+                    ? fn (): ?array => $state->trackId === null ? null : [$state->trackId, ...$pushed]
+                    : null;
             } else {
-                $depth = $this->withInFlight($provider->queueDepth($played), $inFlight);
-                $held = $provider->heldTrackIds(...);
+                $depth = $provider->queueDepth($played);
+                $read = null;
+                $held = function () use ($provider, &$read): ?array {
+                    $read ??= ['ids' => $provider->heldTrackIds()];
+
+                    return $read['ids'];
+                };
+                if ($inFlight !== []) {
+                    $inFlight = $this->dropReportedFromInFlight($party, $inFlight, $held() ?? []);
+                }
+                $depth = $this->withInFlight($depth, $inFlight);
             }
             if ($held !== null && $depth < self::QUEUE_LENGTH) {
                 $this->deleteSentRequestsGoneFromPlayer($party, $held, $inFlight);
@@ -338,6 +346,21 @@ class QueueSelector
         }
 
         return $ids;
+    }
+
+    /**
+     * @param  list<string>  $inFlight
+     * @param  list<string>  $reported
+     * @return list<string>
+     */
+    protected function dropReportedFromInFlight(Party $party, array $inFlight, array $reported): array
+    {
+        $remaining = array_values(array_diff($inFlight, $reported));
+        if ($remaining !== $inFlight) {
+            Cache::put($this->inFlightKey($party), $remaining, 120);
+        }
+
+        return $remaining;
     }
 
     /**

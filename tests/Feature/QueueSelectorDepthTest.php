@@ -254,3 +254,31 @@ it('keeps a Sent request the active Encore still holds', function (string $track
     'playing' => ['SENT', []],
     'queued' => ['T1', ['SENT']],
 ]);
+
+it('acts on a removal right after sending once the provider queue has shown the sent track', function () {
+    $this->provider->withHeldTracks(['T1']);
+    depthRun($this->party, depthState(PlaybackSource::Polling));
+    $sent = $this->provider->sentToPlayer()[0]->id;
+    UpcomingSong::factory()->for($this->party)->for(Song::factory()->create())->create(['queued_at' => null]);
+
+    $this->provider->withQueueDepth(1)->withHeldTracks(['T1', $sent]);
+    depthRun($this->party, depthState(PlaybackSource::Polling));
+    $this->provider->withQueueDepth(0)->withHeldTracks(['T1']);
+    depthRun($this->party, depthState(PlaybackSource::Polling));
+
+    expect(UpcomingSong::query()->whereHas('song', fn ($query) => $query->where('provider_track_id', $sent))->exists())->toBeFalse()
+        ->and($this->provider->sentToPlayer())->toHaveCount(2);
+});
+
+it('acts on a removal right after sending once Encore has reported the sent track', function () {
+    activateEncore($this->party);
+    depthRun($this->party, depthState(PlaybackSource::Encore, 'T1', []));
+    $sent = $this->provider->sentToPlayer()[0]->id;
+    UpcomingSong::factory()->for($this->party)->for(Song::factory()->create())->create(['queued_at' => null]);
+
+    depthRun($this->party, depthState(PlaybackSource::Encore, 'T1', [$sent]));
+    depthRun($this->party, depthState(PlaybackSource::Encore, 'T1', []));
+
+    expect(UpcomingSong::query()->whereHas('song', fn ($query) => $query->where('provider_track_id', $sent))->exists())->toBeFalse()
+        ->and($this->provider->sentToPlayer())->toHaveCount(2);
+});

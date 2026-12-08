@@ -5,6 +5,7 @@ use App\Events\User\SpotifyAccessTokenUpdatedEvent;
 use App\Events\WebPlayerTokenRefreshed;
 use App\Http\Controllers\WebPlayerController;
 use App\Jobs\ApplyPushedPlaybackState;
+use App\Jobs\RefreshPartyPlayback;
 use App\Models\Party;
 use App\Models\PlayedSong;
 use App\Models\Song;
@@ -371,28 +372,32 @@ function webPlayerSent(Party $party, string $trackId): UpcomingSong
 
 it('does not read the provider queue while the Web Player reports a next track', function () {
     [$party, $fake] = webPlayerParty();
-    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
-
+    $fake->withQueueDepth(1);
     webPlayerSend($party, ['next' => 'fake:track:B']);
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+    $reads = count($fake->callsTo('queueDepth'));
+
     $this->travel(8)->seconds();
     webPlayerSend($party, ['next' => 'fake:track:B', 'position' => 12200]);
 
-    expect($fake->callsTo('queueDepth'))->toBe([])
+    expect($fake->callsTo('queueDepth'))->toHaveCount($reads)
         ->and($fake->callsTo('heldTrackIds'))->toBe([])
         ->and($fake->callsTo('sendToPlayer'))->toBe([]);
 });
 
 it('sends the next request without reading the provider queue once the Web Player reports nothing next', function () {
     [$party, $fake] = webPlayerParty();
+    $fake->withQueueDepth(1);
+    webPlayerSend($party, ['next' => 'fake:track:GONE']);
     $gone = webPlayerSent($party, 'GONE');
     UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
-    webPlayerSend($party, ['next' => 'fake:track:GONE']);
+    $reads = count($fake->callsTo('queueDepth'));
 
     $this->travel(8)->seconds();
     webPlayerSend($party, ['next' => null, 'position' => 12200]);
 
     expect($fake->callsTo('sendToPlayer'))->toHaveCount(1)
-        ->and($fake->callsTo('queueDepth'))->toBe([])
+        ->and($fake->callsTo('queueDepth'))->toHaveCount($reads)
         ->and($fake->callsTo('heldTrackIds'))->toBe([])
         ->and($gone->fresh())->not->toBeNull();
 });
@@ -406,7 +411,50 @@ it('deletes a Sent request missing from the provider queue when the Web Player c
     $this->travel(8)->seconds();
     webPlayerSend($party, ['uri' => 'fake:track:B', 'next' => null, 'position' => 0]);
 
+    expect($gone->fresh())->toBeNull();
+});
+
+it('reads the provider queue on a Web Player track change even when it reports a next track', function () {
+    [$party, $fake] = webPlayerParty();
+    $fake->withQueueDepth(1);
+    webPlayerSend($party, ['uri' => 'fake:track:A', 'next' => 'fake:track:B']);
+    $fake->withQueueDepth(0);
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+    $reads = count($fake->callsTo('queueDepth'));
+
+    $this->travel(8)->seconds();
+    webPlayerSend($party, ['uri' => 'fake:track:B', 'next' => 'fake:track:STALE', 'position' => 0]);
+
+    expect($fake->callsTo('queueDepth'))->toHaveCount($reads + 1)
+        ->and($fake->callsTo('sendToPlayer'))->toHaveCount(1);
+});
+
+it('acts on a removal right after sending once the Web Player has shown the sent track next', function () {
+    [$party, $fake] = webPlayerParty();
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+    webPlayerSend($party, ['next' => null]);
+    $sent = $fake->sentToPlayer()[0]->id;
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+
+    $this->travel(2)->seconds();
+    webPlayerSend($party, ['next' => "fake:track:{$sent}", 'position' => 6200]);
+    $this->travel(2)->seconds();
+    webPlayerSend($party, ['next' => null, 'position' => 8200]);
+
+    expect($fake->sentToPlayer())->toHaveCount(2);
+});
+
+it('reads the provider queue on a manual refresh while the Web Player is fresh', function () {
+    [$party, $fake] = webPlayerParty();
+    webPlayerSend($party, ['next' => 'fake:track:B']);
+    $gone = webPlayerSent($party, 'GONE');
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+    $fake->withPlayback(new PlaybackState(true, 'A', null, 200000, 9000, CarbonImmutable::now(), true, 'context', 'dev-1', 'Dev', PlaybackSource::Polling))
+        ->withQueueDepth(0)
+        ->withHeldTracks(['A']);
+
+    new RefreshPartyPlayback($party->fresh())->handle(app(PlaybackSync::class));
+
     expect($gone->fresh())->toBeNull()
-        ->and($fake->callsTo('heldTrackIds'))->toHaveCount(1)
-        ->and($fake->callsTo('queueDepth'))->toBe([]);
+        ->and($fake->callsTo('sendToPlayer'))->toHaveCount(1);
 });
