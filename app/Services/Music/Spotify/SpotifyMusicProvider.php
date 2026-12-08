@@ -505,6 +505,25 @@ class SpotifyMusicProvider implements MusicProvider, ProviderPlayback
         return in_array($trackId, $ids, true);
     }
 
+    public function heldTrackIds(): ?array
+    {
+        $queue = $this->readQueue();
+        $playing = $queue->currently_playing ?? null;
+        if ($playing === null) {
+            return null;
+        }
+        $ids = [];
+        foreach ([$playing, ...(array) $queue->queue] as $item) {
+            $track = SpotifyPayload::object($item);
+            $ids[] = (string) $track->id;
+            if (isset($track->linked_from->id)) {
+                $ids[] = (string) $track->linked_from->id;
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
     protected function readQueue(): stdClass
     {
         return SpotifyPayload::object($this->mappingTransientFailures(fn (): mixed => $this->control()->getMyQueue()));

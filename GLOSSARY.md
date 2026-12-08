@@ -15,7 +15,7 @@ A Party's waiting Requests, in the order they are likely to play.
 _Avoid_: Upcoming, playlist
 
 **Sent to Player**:
-The point at which a Request is handed to the Player to play next. It is still a Request until it plays.
+The point at which a Request is handed to the Player to play next. It is still a Request until it plays. A Sent Request removed from the Player by hand is deleted and the next Request is sent.
 _Avoid_: Queued
 
 **Requester-less Request**:

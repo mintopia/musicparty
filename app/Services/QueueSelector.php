@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Purpose;
+use App\Events\UpcomingSong\RemovedEvent;
 use App\Exceptions\NoActiveDeviceException;
 use App\Exceptions\PlayerRestrictedException;
 use App\Exceptions\ProviderUnavailableException;
@@ -19,6 +20,7 @@ use App\Services\Music\Data\PlaybackSource;
 use App\Services\Music\Data\PlaybackState;
 use App\Services\Music\Data\Track;
 use App\Services\Music\MusicProviderFactory;
+use App\Services\Playback\PartyDashboardCache;
 use App\Services\Requests\RequestLocks;
 use Closure;
 use Illuminate\Support\Carbon;
@@ -33,6 +35,8 @@ class QueueSelector
     public const QUEUE_LENGTH = 1;
 
     private const int AMBIGUOUS_SEND_SECONDS = 300;
+
+    private const int QUEUE_RECHECK_SECONDS = 30;
 
     private const int WARNING_THROTTLE_SECONDS = 60;
 
@@ -99,13 +103,19 @@ class QueueSelector
         $inFlight = $this->inFlightTrackIds($party, $state, $played);
         try {
             $this->reconcileAmbiguousSends($party, $current, $provider);
-            $depth = $this->knownDepth($current, $state, $inFlight) ?? $this->withInFlight($provider->queueDepth($played), $inFlight);
+            $depth = $this->knownDepth($current, $state, $inFlight);
+            if ($depth === null) {
+                $depth = $this->withInFlight($provider->queueDepth($played), $inFlight);
+                $this->rememberDepth($party, $state, $depth);
+                if ($depth < self::QUEUE_LENGTH) {
+                    $this->deleteSentRequestsGoneFromPlayer($party, $provider, $inFlight);
+                }
+            }
         } catch (ProviderUnavailableException $exception) {
             $this->warnSendSkippedOncePerWindow($party, "could not read the queue: {$this->describe($exception)}");
 
             return false;
         }
-        $this->rememberDepth($party, $state, $depth);
         Log::debug("{$party}: Queue contains {$depth} tracks after the current one");
         $toAdd = self::QUEUE_LENGTH - $depth;
         if ($toAdd < 1) {
@@ -196,6 +206,44 @@ class QueueSelector
         }
     }
 
+    /**
+     * A Sent Request the Player no longer holds was removed by hand on the Player, so it will never play.
+     *
+     * @param  list<string>  $inFlight
+     *
+     * @throws ProviderUnavailableException
+     */
+    protected function deleteSentRequestsGoneFromPlayer(Party $party, MusicProvider&ProviderPlayback $provider, array $inFlight): void
+    {
+        $sent = UpcomingSong::query()
+            ->where('party_id', $party->id)
+            ->whereNotNull('queued_at')
+            ->doesntHave('played')
+            ->with('song')
+            ->get()
+            ->reject(fn (UpcomingSong $request): bool => in_array($request->song->provider_track_id, $inFlight, true));
+        if ($sent->isEmpty()) {
+            return;
+        }
+        $held = $provider->heldTrackIds();
+        if ($held === null) {
+            return;
+        }
+        foreach ($sent as $request) {
+            if (in_array($request->song->provider_track_id, $held, true)) {
+                continue;
+            }
+            $deleted = UpcomingSong::query()->whereKey($request->id)->whereNotNull('queued_at')->doesntHave('played')->delete();
+            if ($deleted === 0) {
+                continue;
+            }
+            Log::info("{$party}: {$request->song} was removed from the player, deleting its Request");
+            RemovedEvent::dispatch($party, $request->id);
+            PartyDashboardCache::forgetPlayback($party);
+            $party->pushUpdate();
+        }
+    }
+
     protected function unsentRequestFor(Party $party, string $trackId): ?UpcomingSong
     {
         return UpcomingSong::query()
@@ -257,7 +305,7 @@ class QueueSelector
 
     /**
      * The queue depth known without asking the provider: a pushed Player reports its own upcoming tracks, and otherwise
-     * the last depth read for the same current track stands while it still holds a track.
+     * a recent depth read for the same current track stands while it still holds a track.
      *
      * @param  list<string>  $inFlight
      */
@@ -270,7 +318,8 @@ class QueueSelector
             return count(array_unique([...array_filter($state->upcomingTrackIds, fn (string $id): bool => $id !== $state->trackId), ...$inFlight]));
         }
         $last = Cache::get($this->depthKey($party));
-        if (is_array($last) && $last['trackId'] === $state->trackId && $last['depth'] >= self::QUEUE_LENGTH) {
+        if (is_array($last) && $last['trackId'] === $state->trackId && $last['depth'] >= self::QUEUE_LENGTH
+            && ($last['readAt'] ?? 0) > Carbon::now()->getTimestamp() - self::QUEUE_RECHECK_SECONDS) {
             return $this->withInFlight($last['depth'], $inFlight);
         }
 
@@ -328,7 +377,7 @@ class QueueSelector
 
     protected function rememberDepth(Party $party, ?PlaybackState $state, int $depth): void
     {
-        Cache::put($this->depthKey($party), ['trackId' => $state?->trackId, 'depth' => $depth], 3600);
+        Cache::put($this->depthKey($party), ['trackId' => $state?->trackId, 'depth' => $depth, 'readAt' => Carbon::now()->getTimestamp()], self::QUEUE_RECHECK_SECONDS);
     }
 
     protected function depthKey(Party $party): string

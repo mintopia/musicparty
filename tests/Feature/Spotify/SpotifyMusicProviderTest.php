@@ -265,3 +265,23 @@ it('names playback contexts and caches the lookup', function () {
         ->and($api->callsTo('getPlaylist'))->toHaveCount(1)
         ->and($provider->playlistContextUri('pl1'))->toBe('spotify:playlist:pl1');
 });
+
+it('lists the tracks the player holds, or null when nothing is playing', function (?string $playing, array $queued, ?array $held) {
+    $api = FakeSpotify::install();
+    $api->respond('getMyQueue', (object) ['currently_playing' => $playing === null ? null : FakeSpotify::track($playing), 'queue' => array_map(fn (string $id) => FakeSpotify::track($id), $queued)]);
+
+    expect(spotifyProvider($api)->heldTrackIds())->toBe($held);
+})->with([
+    'nothing playing' => [null, ['X'], null],
+    'playing with an empty queue' => ['NOW', [], ['NOW']],
+    'playing with queued tracks' => ['NOW', ['X', 'Y', 'X'], ['NOW', 'X', 'Y']],
+]);
+
+it('counts the requested id of a relinked track as held', function () {
+    $api = FakeSpotify::install();
+    $relinked = FakeSpotify::track('MARKET');
+    $relinked->linked_from = (object) ['id' => 'ASKED'];
+    $api->respond('getMyQueue', (object) ['currently_playing' => FakeSpotify::track('NOW'), 'queue' => [$relinked]]);
+
+    expect(spotifyProvider($api)->heldTrackIds())->toBe(['NOW', 'MARKET', 'ASKED']);
+});

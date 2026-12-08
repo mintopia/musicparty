@@ -186,3 +186,58 @@ it('sends nothing while another worker holds the selection lock', function () {
 
     expect($this->provider->sentToPlayer())->toBe([]);
 });
+
+it('rereads the provider queue during a long track once the last read is old', function () {
+    $this->provider->withQueueDepth(1);
+
+    depthRun($this->party, depthState(PlaybackSource::Polling));
+    $this->travel(31)->seconds();
+    depthRun($this->party, depthState(PlaybackSource::Polling));
+
+    expect($this->provider->callsTo('queueDepth'))->toHaveCount(2);
+});
+
+function sentRequest(Party $party, string $trackId): UpcomingSong
+{
+    return UpcomingSong::factory()->for($party)->for(Song::factory()->create(['provider_track_id' => $trackId]))->create(['queued_at' => now()->subMinutes(3)]);
+}
+
+it('deletes a Sent request removed from the player and sends the next request', function () {
+    $gone = sentRequest($this->party, 'GONE');
+    $this->provider->withHeldTracks(['T1']);
+
+    depthRun($this->party, depthState(PlaybackSource::Polling));
+
+    expect(UpcomingSong::find($gone->id))->toBeNull()
+        ->and($this->provider->sentToPlayer())->toHaveCount(1);
+});
+
+it('keeps a Sent request the player still holds', function (array $held) {
+    $sent = sentRequest($this->party, 'SENT');
+    $this->provider->withHeldTracks($held);
+
+    depthRun($this->party, depthState(PlaybackSource::Polling));
+
+    expect(UpcomingSong::find($sent->id))->not->toBeNull();
+})->with([
+    'playing before the state caught up' => [['SENT']],
+    'still queued' => [['T1', 'SENT']],
+]);
+
+it('keeps a Sent request while the player reports no current track', function () {
+    $sent = sentRequest($this->party, 'SENT');
+    $this->provider->withHeldTracks(null);
+
+    depthRun($this->party, depthState(PlaybackSource::Polling));
+
+    expect(UpcomingSong::find($sent->id))->not->toBeNull();
+});
+
+it('keeps a request it just sent that the player has not reported yet', function () {
+    $this->provider->withHeldTracks(['T1']);
+
+    depthRun($this->party, depthState(PlaybackSource::Polling));
+    depthRun($this->party, depthState(PlaybackSource::Polling));
+
+    expect(UpcomingSong::query()->whereNotNull('queued_at')->count())->toBe(1);
+});
