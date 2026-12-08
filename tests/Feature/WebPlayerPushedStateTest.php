@@ -458,3 +458,17 @@ it('reads the provider queue on a manual refresh while the Web Player is fresh',
     expect($gone->fresh())->toBeNull()
         ->and($fake->callsTo('sendToPlayer'))->toHaveCount(1);
 });
+
+it('sends once while lagging Web Player frames still report nothing next after a send', function () {
+    [$party, $fake] = webPlayerParty();
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+
+    webPlayerSend($party, ['next' => null]);
+    foreach ([6200, 8200, 10200] as $position) {
+        $this->travel(2)->seconds();
+        webPlayerSend($party, ['next' => null, 'position' => $position]);
+    }
+
+    expect($fake->sentToPlayer())->toHaveCount(1);
+});
