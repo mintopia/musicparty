@@ -5,6 +5,7 @@ use App\Events\User\SpotifyAccessTokenUpdatedEvent;
 use App\Events\WebPlayerTokenRefreshed;
 use App\Http\Controllers\WebPlayerController;
 use App\Jobs\ApplyPushedPlaybackState;
+use App\Jobs\RefreshPartyPlayback;
 use App\Models\Party;
 use App\Models\PlayedSong;
 use App\Models\Song;
@@ -343,3 +344,131 @@ it('does not let the unknown-track negative cache mask polling or webhook syncs'
 
     expect($fake->callsTo('getTrack'))->toHaveCount(1);
 })->with([PlaybackSource::Polling, PlaybackSource::Webhook]);
+
+it('maps the next track the SDK reports as the upcoming queue', function (array $frame, ?array $upcoming) {
+    [$party] = webPlayerParty();
+
+    $state = app(WebPlayerStateMapper::class)->map($party, 'client-state', webPlayerFrame($frame));
+
+    expect($state->upcomingTrackIds)->toBe($upcoming);
+})->with([
+    'next track' => [['next' => 'fake:track:B'], ['B']],
+    'nothing next' => [['next' => null], []],
+    'older client without next' => [[], null],
+]);
+
+function webPlayerSend(Party $party, array $frame): void
+{
+    new ApplyPushedPlaybackState("private-webplayer.{$party->code}", 'client-state', json_encode(webPlayerFrame(['timestamp' => now()->getTimestampMs(), ...$frame])))
+        ->handle(app(PushedStateRouter::class), app(PlaybackSync::class));
+}
+
+function webPlayerSent(Party $party, string $trackId): UpcomingSong
+{
+    $song = Song::factory()->create(['provider_id' => 'fake', 'provider_track_id' => $trackId]);
+
+    return UpcomingSong::factory()->for($party)->create(['song_id' => $song->id, 'queued_at' => now()->subMinutes(3)]);
+}
+
+it('does not read the provider queue while the Web Player reports a next track', function () {
+    [$party, $fake] = webPlayerParty();
+    $fake->withQueueDepth(1);
+    webPlayerSend($party, ['next' => 'fake:track:B']);
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+    $reads = count($fake->callsTo('queueDepth'));
+
+    $this->travel(8)->seconds();
+    webPlayerSend($party, ['next' => 'fake:track:B', 'position' => 12200]);
+
+    expect($fake->callsTo('queueDepth'))->toHaveCount($reads)
+        ->and($fake->callsTo('heldTrackIds'))->toBe([])
+        ->and($fake->callsTo('sendToPlayer'))->toBe([]);
+});
+
+it('sends the next request without reading the provider queue once the Web Player reports nothing next', function () {
+    [$party, $fake] = webPlayerParty();
+    $fake->withQueueDepth(1);
+    webPlayerSend($party, ['next' => 'fake:track:GONE']);
+    $gone = webPlayerSent($party, 'GONE');
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+    $reads = count($fake->callsTo('queueDepth'));
+
+    $this->travel(8)->seconds();
+    webPlayerSend($party, ['next' => null, 'position' => 12200]);
+
+    expect($fake->callsTo('sendToPlayer'))->toHaveCount(1)
+        ->and($fake->callsTo('queueDepth'))->toHaveCount($reads)
+        ->and($fake->callsTo('heldTrackIds'))->toBe([])
+        ->and($gone->fresh())->not->toBeNull();
+});
+
+it('deletes a Sent request missing from the provider queue when the Web Player changes track', function () {
+    [$party, $fake] = webPlayerParty();
+    webPlayerSend($party, ['uri' => 'fake:track:A', 'next' => null]);
+    $gone = webPlayerSent($party, 'GONE');
+    $fake->withHeldTracks(['B']);
+
+    $this->travel(8)->seconds();
+    webPlayerSend($party, ['uri' => 'fake:track:B', 'next' => null, 'position' => 0]);
+
+    expect($gone->fresh())->toBeNull();
+});
+
+it('reads the provider queue on a Web Player track change even when it reports a next track', function () {
+    [$party, $fake] = webPlayerParty();
+    $fake->withQueueDepth(1);
+    webPlayerSend($party, ['uri' => 'fake:track:A', 'next' => 'fake:track:B']);
+    $fake->withQueueDepth(0);
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+    $reads = count($fake->callsTo('queueDepth'));
+
+    $this->travel(8)->seconds();
+    webPlayerSend($party, ['uri' => 'fake:track:B', 'next' => 'fake:track:STALE', 'position' => 0]);
+
+    expect($fake->callsTo('queueDepth'))->toHaveCount($reads + 1)
+        ->and($fake->callsTo('sendToPlayer'))->toHaveCount(1);
+});
+
+it('acts on a removal right after sending once the Web Player has shown the sent track next', function () {
+    [$party, $fake] = webPlayerParty();
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+    webPlayerSend($party, ['next' => null]);
+    $sent = $fake->sentToPlayer()[0]->id;
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+
+    $this->travel(2)->seconds();
+    webPlayerSend($party, ['next' => "fake:track:{$sent}", 'position' => 6200]);
+    $this->travel(2)->seconds();
+    webPlayerSend($party, ['next' => null, 'position' => 8200]);
+
+    expect($fake->sentToPlayer())->toHaveCount(2);
+});
+
+it('reads the provider queue on a manual refresh while the Web Player is fresh', function () {
+    [$party, $fake] = webPlayerParty();
+    webPlayerSend($party, ['next' => 'fake:track:B']);
+    $gone = webPlayerSent($party, 'GONE');
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+    $fake->withPlayback(new PlaybackState(true, 'A', null, 200000, 9000, CarbonImmutable::now(), true, 'context', 'dev-1', 'Dev', PlaybackSource::Polling))
+        ->withQueueDepth(0)
+        ->withHeldTracks(['A']);
+
+    new RefreshPartyPlayback($party->fresh())->handle(app(PlaybackSync::class));
+
+    expect($gone->fresh())->toBeNull()
+        ->and($fake->callsTo('sendToPlayer'))->toHaveCount(1);
+});
+
+it('sends once while lagging Web Player frames still report nothing next after a send', function () {
+    [$party, $fake] = webPlayerParty();
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+
+    webPlayerSend($party, ['next' => null]);
+    foreach ([6200, 8200, 10200] as $position) {
+        $this->travel(2)->seconds();
+        webPlayerSend($party, ['next' => null, 'position' => $position]);
+    }
+
+    expect($fake->sentToPlayer())->toHaveCount(1);
+});

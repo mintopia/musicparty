@@ -51,6 +51,9 @@ class FakeMusicProvider implements MusicProvider, ProviderPlayback
 
     protected int $queueDepth = 0;
 
+    /** @var list<string>|null */
+    protected ?array $heldTrackIds = null;
+
     protected ?Throwable $queueDepthFailure = null;
 
     /** @var list<string> */
@@ -165,6 +168,16 @@ class FakeMusicProvider implements MusicProvider, ProviderPlayback
     {
         $this->playlists[$playlist->id] = $playlist;
         $this->playlistTracks[$playlist->id] = $tracks;
+
+        return $this;
+    }
+
+    /**
+     * @param  list<string>|null  $trackIds
+     */
+    public function withHeldTracks(?array $trackIds): self
+    {
+        $this->heldTrackIds = $trackIds;
 
         return $this;
     }
@@ -559,6 +572,16 @@ class FakeMusicProvider implements MusicProvider, ProviderPlayback
         }
 
         return array_any($this->sentToPlayer, fn (Track $track): bool => $track->id === $trackId);
+    }
+
+    public function heldTrackIds(): ?array
+    {
+        $this->record(__FUNCTION__, func_get_args());
+        if ($this->queueDepthFailure !== null) {
+            throw $this->queueDepthFailure;
+        }
+
+        return $this->heldTrackIds;
     }
 
     /**

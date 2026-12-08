@@ -132,7 +132,10 @@ function state(overrides: Record<string, unknown> = {}) {
         timestamp: 1700000000,
         shuffle: true,
         repeat_mode: 2,
-        track_window: {current_track: {uri: 'spotify:track:1', name: 'Song', artists: [{name: 'A'}, {name: 'B'}]}},
+        track_window: {
+            current_track: {uri: 'spotify:track:1', name: 'Song', artists: [{name: 'A'}, {name: 'B'}]},
+            next_tracks: [],
+        },
         ...overrides,
     };
 }
@@ -198,6 +201,7 @@ describe('WebPlayer', () => {
                     shuffle: true,
                     repeat: 'track',
                     deviceId: 'dev1',
+                    next: null,
                 },
             ],
         ]);
@@ -205,6 +209,22 @@ describe('WebPlayer', () => {
         expect(axios.post).not.toHaveBeenCalled();
         expect(wrapper.get('[data-test="track-name"]').text()).toBe('Song');
         expect(wrapper.get('[data-test="track-artists"]').text()).toBe('A, B');
+    });
+
+    it('whispers the next track so a queue change is not a progress-only frame', async () => {
+        await mountPlayer();
+        spotify.listeners.ready({device_id: 'dev1'});
+        spotify.listeners.player_state_changed(
+            state({
+                track_window: {
+                    current_track: {uri: 'spotify:track:1', name: 'Song', artists: []},
+                    next_tracks: [{uri: 'spotify:track:2', name: 'Next', artists: []}],
+                },
+            }),
+        );
+        await flushPromises();
+
+        expect(echo.whispers.filter(([event]) => event === 'state')[0][1]).toMatchObject({next: 'spotify:track:2'});
     });
 
     it('ignores a null state', async () => {
@@ -742,6 +762,7 @@ describe('WebPlayer', () => {
                         artists: [{name: 'A'}],
                         album: {name: 'Album', images: [{url: 'a.jpg'}]},
                     },
+                    next_tracks: [],
                 },
             }),
         );

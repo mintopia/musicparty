@@ -279,6 +279,7 @@ export function useWebPlayer(props: WebPlayerOptions) {
             shuffle: state.shuffle,
             repeat: REPEAT_MODES[state.repeat_mode] ?? 'off',
             deviceId,
+            next: state.track_window.next_tracks[0]?.uri ?? null,
         });
     }
 

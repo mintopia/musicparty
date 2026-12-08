@@ -11,7 +11,7 @@ export type SpotifyState = {
     timestamp: number;
     shuffle: boolean;
     repeat_mode: 0 | 1 | 2;
-    track_window: {current_track: SpotifyTrack};
+    track_window: {current_track: SpotifyTrack; next_tracks: SpotifyTrack[]};
 };
 export type SpotifyPlayer = {
     addListener(event: string, cb: (payload: never) => void): boolean;

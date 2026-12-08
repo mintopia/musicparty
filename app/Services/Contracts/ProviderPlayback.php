@@ -25,6 +25,13 @@ interface ProviderPlayback
      */
     public function isTrackQueued(string $trackId): bool;
 
+    /**
+     * The playing track and the tracks queued behind it, or null when nothing is playing and the queue cannot be trusted.
+     *
+     * @return list<string>|null
+     */
+    public function heldTrackIds(): ?array;
+
     public function transferPlayback(string $deviceId): void;
 
     public function play(?string $deviceId = null, ?Track $track = null, int $positionMs = 0): void;
