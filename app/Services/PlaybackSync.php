@@ -479,7 +479,7 @@ class PlaybackSync
     }
 
     /**
-     * A full queue only drains when the track changes, which always re-checks, so progress-only frames skip it for a short window.
+     * Progress-only frames can arrive every second, so once the queue is found full they skip re-reading it for a short window.
      */
     private function selectAndRememberFull(Party $party): void
     {

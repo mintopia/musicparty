@@ -51,14 +51,14 @@ it('takes the queue depth from a pushed state instead of reading the provider qu
         ->and($this->provider->sentToPlayer())->toBe([]);
 });
 
-it('does not reread the provider queue on a progress-only frame once it holds a track', function () {
+it('reads the provider queue on every update, even while it holds a track', function () {
     $this->provider->withQueueDepth(1);
 
     depthRun($this->party, depthState(PlaybackSource::Polling));
     depthRun($this->party, depthState(PlaybackSource::Polling));
     depthRun($this->party, depthState(PlaybackSource::Polling));
 
-    expect($this->provider->callsTo('queueDepth'))->toHaveCount(1);
+    expect($this->provider->callsTo('queueDepth'))->toHaveCount(3);
 });
 
 it('rereads the queue when the track changed', function () {
@@ -187,16 +187,6 @@ it('sends nothing while another worker holds the selection lock', function () {
     expect($this->provider->sentToPlayer())->toBe([]);
 });
 
-it('rereads the provider queue during a long track once the last read is old', function () {
-    $this->provider->withQueueDepth(1);
-
-    depthRun($this->party, depthState(PlaybackSource::Polling));
-    $this->travel(31)->seconds();
-    depthRun($this->party, depthState(PlaybackSource::Polling));
-
-    expect($this->provider->callsTo('queueDepth'))->toHaveCount(2);
-});
-
 function sentRequest(Party $party, string $trackId): UpcomingSong
 {
     return UpcomingSong::factory()->for($party)->for(Song::factory()->create(['provider_track_id' => $trackId]))->create(['queued_at' => now()->subMinutes(3)]);
@@ -241,3 +231,26 @@ it('keeps a request it just sent that the player has not reported yet', function
 
     expect(UpcomingSong::query()->whereNotNull('queued_at')->count())->toBe(1);
 });
+
+it('deletes a Sent request missing from the active Encore queue without reading the provider', function () {
+    activateEncore($this->party);
+    $gone = sentRequest($this->party, 'GONE');
+
+    depthRun($this->party, depthState(PlaybackSource::Encore, 'T1', []));
+
+    expect(UpcomingSong::find($gone->id))->toBeNull()
+        ->and($this->provider->callsTo('heldTrackIds'))->toBe([])
+        ->and($this->provider->sentToPlayer())->toHaveCount(1);
+});
+
+it('keeps a Sent request the active Encore still holds', function (string $trackId, array $upcoming) {
+    activateEncore($this->party);
+    $sent = sentRequest($this->party, 'SENT');
+
+    depthRun($this->party, depthState(PlaybackSource::Encore, $trackId, $upcoming));
+
+    expect(UpcomingSong::find($sent->id))->not->toBeNull();
+})->with([
+    'playing' => ['SENT', []],
+    'queued' => ['T1', ['SENT']],
+]);
