@@ -4,6 +4,7 @@ namespace App\Services\Playback;
 
 use App\Enums\Purpose;
 use App\Models\Party;
+use App\Services\Contracts\MusicProvider;
 use App\Services\Music\Data\PlaybackSource;
 use App\Services\Music\Data\PlaybackState;
 use App\Services\Music\MusicProviderFactory;
@@ -23,6 +24,22 @@ class WebPlayerStateMapper implements PushedStateMapper
     public function source(): PlaybackSource
     {
         return PlaybackSource::WebPlayer;
+    }
+
+    /**
+     * The SDK only exposes the next track, not the whole queue.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<string>|null
+     */
+    private function upcoming(MusicProvider $provider, array $data): ?array
+    {
+        if (! array_key_exists('next', $data)) {
+            return null;
+        }
+        $next = is_string($data['next']) ? $provider->resolveTrackReference($data['next']) : null;
+
+        return $next === null ? [] : [$next];
     }
 
     public function map(Party $party, string $event, array $data): ?PlaybackState
@@ -53,6 +70,7 @@ class WebPlayerStateMapper implements PushedStateMapper
             deviceId: is_string($data['deviceId'] ?? null) ? $data['deviceId'] : null,
             deviceName: null,
             source: PlaybackSource::WebPlayer,
+            upcomingTrackIds: $this->upcoming($provider, $data),
         );
     }
 }

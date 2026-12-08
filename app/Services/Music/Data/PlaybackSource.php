@@ -23,4 +23,9 @@ enum PlaybackSource: string
     {
         return $this === self::WebPlayer || $this === self::Encore;
     }
+
+    public function reportsWholeQueue(): bool
+    {
+        return $this === self::Encore;
+    }
 }

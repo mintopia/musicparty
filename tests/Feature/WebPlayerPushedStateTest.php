@@ -343,3 +343,70 @@ it('does not let the unknown-track negative cache mask polling or webhook syncs'
 
     expect($fake->callsTo('getTrack'))->toHaveCount(1);
 })->with([PlaybackSource::Polling, PlaybackSource::Webhook]);
+
+it('maps the next track the SDK reports as the upcoming queue', function (array $frame, ?array $upcoming) {
+    [$party] = webPlayerParty();
+
+    $state = app(WebPlayerStateMapper::class)->map($party, 'client-state', webPlayerFrame($frame));
+
+    expect($state->upcomingTrackIds)->toBe($upcoming);
+})->with([
+    'next track' => [['next' => 'fake:track:B'], ['B']],
+    'nothing next' => [['next' => null], []],
+    'older client without next' => [[], null],
+]);
+
+function webPlayerSend(Party $party, array $frame): void
+{
+    new ApplyPushedPlaybackState("private-webplayer.{$party->code}", 'client-state', json_encode(webPlayerFrame(['timestamp' => now()->getTimestampMs(), ...$frame])))
+        ->handle(app(PushedStateRouter::class), app(PlaybackSync::class));
+}
+
+function webPlayerSent(Party $party, string $trackId): UpcomingSong
+{
+    $song = Song::factory()->create(['provider_id' => 'fake', 'provider_track_id' => $trackId]);
+
+    return UpcomingSong::factory()->for($party)->create(['song_id' => $song->id, 'queued_at' => now()->subMinutes(3)]);
+}
+
+it('does not read the provider queue while the Web Player reports a next track', function () {
+    [$party, $fake] = webPlayerParty();
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+
+    webPlayerSend($party, ['next' => 'fake:track:B']);
+    $this->travel(8)->seconds();
+    webPlayerSend($party, ['next' => 'fake:track:B', 'position' => 12200]);
+
+    expect($fake->callsTo('queueDepth'))->toBe([])
+        ->and($fake->callsTo('heldTrackIds'))->toBe([])
+        ->and($fake->callsTo('sendToPlayer'))->toBe([]);
+});
+
+it('sends the next request without reading the provider queue once the Web Player reports nothing next', function () {
+    [$party, $fake] = webPlayerParty();
+    $gone = webPlayerSent($party, 'GONE');
+    UpcomingSong::factory()->for($party)->create(['queued_at' => null]);
+    webPlayerSend($party, ['next' => 'fake:track:GONE']);
+
+    $this->travel(8)->seconds();
+    webPlayerSend($party, ['next' => null, 'position' => 12200]);
+
+    expect($fake->callsTo('sendToPlayer'))->toHaveCount(1)
+        ->and($fake->callsTo('queueDepth'))->toBe([])
+        ->and($fake->callsTo('heldTrackIds'))->toBe([])
+        ->and($gone->fresh())->not->toBeNull();
+});
+
+it('deletes a Sent request missing from the provider queue when the Web Player changes track', function () {
+    [$party, $fake] = webPlayerParty();
+    webPlayerSend($party, ['uri' => 'fake:track:A', 'next' => null]);
+    $gone = webPlayerSent($party, 'GONE');
+    $fake->withHeldTracks(['B']);
+
+    $this->travel(8)->seconds();
+    webPlayerSend($party, ['uri' => 'fake:track:B', 'next' => null, 'position' => 0]);
+
+    expect($gone->fresh())->toBeNull()
+        ->and($fake->callsTo('heldTrackIds'))->toHaveCount(1)
+        ->and($fake->callsTo('queueDepth'))->toBe([]);
+});

@@ -349,7 +349,7 @@ class PlaybackSync
 
         try {
             $this->updateCurrentTrack($party, $provider, $state);
-            $this->selectAndRememberFull($party);
+            $this->selectAndRememberFull($party, $previous?->trackId !== $state->trackId);
         } finally {
             $this->touchLastUpdated($party);
         }
@@ -481,9 +481,9 @@ class PlaybackSync
     /**
      * Progress-only frames can arrive every second, so once the queue is found full they skip re-reading it for a short window.
      */
-    private function selectAndRememberFull(Party $party): void
+    private function selectAndRememberFull(Party $party, bool $trackChanged = false): void
     {
-        if ($this->selector->run($party)) {
+        if ($this->selector->run($party, $trackChanged)) {
             Cache::put($this->queueFullKey($party), true, self::PROGRESS_SELECT_SECONDS);
         }
     }

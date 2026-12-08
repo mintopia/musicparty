@@ -55,27 +55,27 @@ class QueueSelector
      * Sends the next Requests to the Player and tops the Party up from its Fallback Playlist.
      * Returns true when the Player's queue was already full, so nothing needed sending.
      */
-    public function run(Party $party): bool
+    public function run(Party $party, bool $trackChanged = false): bool
     {
-        $full = $this->sendNext($party);
+        $full = $this->sendNext($party, $trackChanged);
         $this->fallback->backfill($party);
 
         return $full;
     }
 
-    public function sendNext(Party $party): bool
+    public function sendNext(Party $party, bool $trackChanged = false): bool
     {
         $this->modifiers = [];
         $this->selecting = true;
         try {
-            return $this->sendNextRequests($party);
+            return $this->sendNextRequests($party, $trackChanged);
         } finally {
             $this->selecting = false;
             $this->modifiers = [];
         }
     }
 
-    protected function sendNextRequests(Party $party): bool
+    protected function sendNextRequests(Party $party, bool $trackChanged): bool
     {
         $lock = Cache::lock("party.{$party->id}.queue-select", 30);
         if (! $lock->get()) {
@@ -85,13 +85,13 @@ class QueueSelector
         }
 
         try {
-            return $this->sendNextRequestsLocked($party);
+            return $this->sendNextRequestsLocked($party, $trackChanged);
         } finally {
             $lock->release();
         }
     }
 
-    protected function sendNextRequestsLocked(Party $party): bool
+    protected function sendNextRequestsLocked(Party $party, bool $trackChanged): bool
     {
         Log::debug("{$party}: Checking if we need to add tracks to queue");
         $current = $party->fresh() ?? $party;
@@ -104,12 +104,16 @@ class QueueSelector
             $pushed = $this->pushedQueue($current, $state);
             if ($pushed !== null && $state !== null) {
                 $depth = count(array_unique([...array_filter($pushed, fn (string $id): bool => $id !== $state->trackId), ...$inFlight]));
-                $held = fn (): ?array => $state->trackId === null ? null : [$state->trackId, ...$pushed];
+                $held = match (true) {
+                    $state->source->reportsWholeQueue() => fn (): ?array => $state->trackId === null ? null : [$state->trackId, ...$pushed],
+                    $trackChanged => $provider->heldTrackIds(...),
+                    default => null,
+                };
             } else {
                 $depth = $this->withInFlight($provider->queueDepth($played), $inFlight);
                 $held = $provider->heldTrackIds(...);
             }
-            if ($depth < self::QUEUE_LENGTH) {
+            if ($held !== null && $depth < self::QUEUE_LENGTH) {
                 $this->deleteSentRequestsGoneFromPlayer($party, $held, $inFlight);
             }
         } catch (ProviderUnavailableException $exception) {
@@ -312,11 +316,11 @@ class QueueSelector
      */
     protected function pushedQueue(Party $party, ?PlaybackState $state): ?array
     {
-        if ($state?->source === PlaybackSource::Encore && $party->isEncoreActive()) {
-            return $state->upcomingTrackIds;
-        }
-
-        return null;
+        return match ($state?->source) {
+            PlaybackSource::Encore => $party->isEncoreActive() ? $state->upcomingTrackIds : null,
+            PlaybackSource::WebPlayer => $party->playback_source === PlaybackSource::WebPlayer && $party->hasFreshPushedPlayback() ? $state->upcomingTrackIds : null,
+            default => null,
+        };
     }
 
     /**
