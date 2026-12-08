@@ -21,6 +21,7 @@ use App\Services\Music\Data\PlaybackState;
 use App\Services\Music\Data\Track;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\Playback\PartyDashboardCache;
+use App\Services\Queue\QueueCheckReason;
 use App\Services\Requests\RequestLocks;
 use Closure;
 use Illuminate\Support\Carbon;
@@ -55,27 +56,27 @@ class QueueSelector
      * Sends the next Requests to the Player and tops the Party up from its Fallback Playlist.
      * Returns true when the Player's queue was already full, so nothing needed sending.
      */
-    public function run(Party $party, bool $trackChanged = false): bool
+    public function run(Party $party, QueueCheckReason $reason = QueueCheckReason::Update): bool
     {
-        $full = $this->sendNext($party, $trackChanged);
+        $full = $this->sendNext($party, $reason);
         $this->fallback->backfill($party);
 
         return $full;
     }
 
-    public function sendNext(Party $party, bool $trackChanged = false): bool
+    public function sendNext(Party $party, QueueCheckReason $reason = QueueCheckReason::Update): bool
     {
         $this->modifiers = [];
         $this->selecting = true;
         try {
-            return $this->sendNextRequests($party, $trackChanged);
+            return $this->sendNextRequests($party, $reason);
         } finally {
             $this->selecting = false;
             $this->modifiers = [];
         }
     }
 
-    protected function sendNextRequests(Party $party, bool $trackChanged): bool
+    protected function sendNextRequests(Party $party, QueueCheckReason $reason): bool
     {
         $lock = Cache::lock("party.{$party->id}.queue-select", 30);
         if (! $lock->get()) {
@@ -85,13 +86,13 @@ class QueueSelector
         }
 
         try {
-            return $this->sendNextRequestsLocked($party, $trackChanged);
+            return $this->sendNextRequestsLocked($party, $reason);
         } finally {
             $lock->release();
         }
     }
 
-    protected function sendNextRequestsLocked(Party $party, bool $trackChanged): bool
+    protected function sendNextRequestsLocked(Party $party, QueueCheckReason $reason): bool
     {
         Log::debug("{$party}: Checking if we need to add tracks to queue");
         $current = $party->fresh() ?? $party;
@@ -100,8 +101,11 @@ class QueueSelector
         $played = $this->playedTrackIds($party);
         try {
             $this->reconcileAmbiguousSends($party, $current, $provider);
+            if ($reason === QueueCheckReason::ManualRefresh) {
+                Cache::forget($this->inFlightKey($party));
+            }
             $inFlight = $this->inFlightTrackIds($party, $state, $played);
-            $pushed = $trackChanged && $state?->source === PlaybackSource::WebPlayer ? null : $this->pushedQueue($current, $state);
+            $pushed = $reason === QueueCheckReason::TrackChanged && $state?->source === PlaybackSource::WebPlayer ? null : $this->pushedQueue($current, $state);
             if ($pushed !== null && $state !== null) {
                 $inFlight = $this->dropReportedFromInFlight($party, $inFlight, $pushed);
                 $depth = count(array_unique([...array_filter($pushed, fn (string $id): bool => $id !== $state->trackId), ...$inFlight]));

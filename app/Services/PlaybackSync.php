@@ -16,6 +16,7 @@ use App\Services\Music\Data\Track;
 use App\Services\Music\MusicProviderFactory;
 use App\Services\Playback\ContextPlaylist;
 use App\Services\Playback\PartyDashboardCache;
+use App\Services\Queue\QueueCheckReason;
 use Carbon\CarbonInterface;
 use Illuminate\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -80,7 +81,7 @@ class PlaybackSync
                 $this->refreshLock();
                 $playback = $this->forcePlayback($party, $provider, $provider->currentPlayback());
                 $this->refreshLock();
-                $progressOnly = $this->applyState($party, $provider, $playback?->withSource($source) ?? PlaybackState::idle($source));
+                $progressOnly = $this->applyState($party, $provider, $playback?->withSource($source) ?? PlaybackState::idle($source), $force);
             } finally {
                 Cache::put($party->debounceKey(), true, Party::UPDATE_DEBOUNCE_SECONDS);
                 if (! $progressOnly) {
@@ -305,7 +306,7 @@ class PlaybackSync
     /**
      * Returns true when only progress changed, in which case nothing is persisted or broadcast.
      */
-    protected function applyState(Party $party, MusicProvider&ProviderPlayback $provider, PlaybackState $state): bool
+    protected function applyState(Party $party, MusicProvider&ProviderPlayback $provider, PlaybackState $state, bool $manualRefresh = false): bool
     {
         $this->refreshLock();
         $previous = $this->status->recall($party);
@@ -325,8 +326,8 @@ class PlaybackSync
         $this->status->remember($party, $state);
         $this->status->markSynced($party);
         if ($progressOnly) {
-            if ($party->active && ! Cache::has($this->queueFullKey($party))) {
-                $this->selectAndRememberFull($party);
+            if ($party->active && ($manualRefresh || ! Cache::has($this->queueFullKey($party)))) {
+                $this->selectAndRememberFull($party, $manualRefresh ? QueueCheckReason::ManualRefresh : QueueCheckReason::Update);
             }
 
             return true;
@@ -349,7 +350,11 @@ class PlaybackSync
 
         try {
             $this->updateCurrentTrack($party, $provider, $state);
-            $this->selectAndRememberFull($party, $previous?->trackId !== $state->trackId);
+            $this->selectAndRememberFull($party, match (true) {
+                $manualRefresh => QueueCheckReason::ManualRefresh,
+                $previous?->trackId !== $state->trackId => QueueCheckReason::TrackChanged,
+                default => QueueCheckReason::Update,
+            });
         } finally {
             $this->touchLastUpdated($party);
         }
@@ -481,9 +486,9 @@ class PlaybackSync
     /**
      * Progress-only frames can arrive every second, so once the queue is found full they skip re-reading it for a short window.
      */
-    private function selectAndRememberFull(Party $party, bool $trackChanged = false): void
+    private function selectAndRememberFull(Party $party, QueueCheckReason $reason): void
     {
-        if ($this->selector->run($party, $trackChanged)) {
+        if ($this->selector->run($party, $reason)) {
             Cache::put($this->queueFullKey($party), true, self::PROGRESS_SELECT_SECONDS);
         }
     }
